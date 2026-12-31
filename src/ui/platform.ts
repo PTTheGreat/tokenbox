@@ -19,8 +19,12 @@ export interface Site {
 
 /** Where the extension's save and fill cards appear. */
 export interface Cards {
+  /** What it reads has been explained, and answered with yes or no. */
+  asked: boolean;
   on: boolean;
   everywhere: boolean;
+  /** Platforms it knows but may not run on, such as ones that came with an update. */
+  missing: number;
   /** Sites added by hand, as match patterns. */
   added: string[];
 }
@@ -34,6 +38,8 @@ export interface Platform {
   cache: Cache;
   /** Where the vault lives on the web, for the recovery kit. */
   site: string;
+  /** What to put in front of the website's own paths, such as "/privacy". */
+  base: string;
   lang: { initial: Lang; save(l: Lang): void };
   /** When each key was last copied or filled. Stays on this device, and only sorts the list. */
   used: { load(): Promise<Used>; mark(id: string): Promise<void> };
@@ -62,5 +68,5 @@ export interface Platform {
   /** Extension popup: copying is usually all you came for. */
   done?: () => void;
   /** Extension: where its cards appear. */
-  cards?: { load(): Promise<Cards>; setOn(on: boolean): Promise<void>; setEverywhere(on: boolean): Promise<void>; remove(site: string): Promise<void> };
+  cards?: { load(): Promise<Cards>; /** False when Chrome's own question was answered with no. */ setOn(on: boolean): Promise<boolean>; setEverywhere(on: boolean): Promise<void>; remove(site: string): Promise<void> };
 }

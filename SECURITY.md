@@ -48,11 +48,11 @@ Each edit must directly follow the revision the server holds. If two devices cha
 
 ### The browser extension
 
-**Where it runs.** On the key pages of the platforms it knows (`SITES` in `src/core/providers.ts`; about 85 addresses) and on any site you add yourself. Everywhere else it does nothing until you use its right-click menu, which gives it that one page for that one visit. Cards can be turned off completely in Settings.
+**Where it runs.** On no web page at all until you've read what it does there and agreed. Chrome then asks you once more. After that, on the sites of the platforms it knows (`SITES` in `src/core/providers.ts`; about 85 addresses) and on any site you add yourself. Everywhere else it does nothing until you use its right-click menu, which gives it that one page for that one visit. You can switch it off again in Settings, and then nothing runs.
 
 **What it reads there.** Two scripts run in the page, `src/extension/page.ts` and `src/extension/hook.ts`:
 
-- Text at the moment you copy it, and the words next to the button you pressed, to tell whether it's a key and what it's called. Text that isn't a key is forgotten right away.
+- Text at the moment you copy it, the words next to the button or in the dialog, and the page's title and address, to tell whether it's a key, whose it is and what it's called. Text that isn't a key is forgotten right away.
 - The label of an input you click, to tell whether it wants a key. While you name a key on the platform's own form, that name is remembered to fill in the card.
 
 Neither script can use the network, and neither has the vault. What they find goes to the extension's own memory and nowhere else: a key you've copied but not saved waits there for about ten minutes, is never written to disk, and is gone when the browser quits.
@@ -90,4 +90,4 @@ It hasn't had an independent security audit.
 
 ## Reporting a vulnerability
 
-Please open a private security advisory on GitHub rather than a public issue.
+Please [report it privately on GitHub](https://github.com/PTTheGreat/tokenbox/security/advisories/new) rather than in a public issue.

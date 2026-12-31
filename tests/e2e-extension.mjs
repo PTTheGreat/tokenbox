@@ -5,16 +5,29 @@
  * No real site is contacted, and every key is made up.
  */
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { SITE_MATCHES } from "../src/core/providers.ts";
 import { KEYS, servePages } from "./pages.mjs";
 
-const BASE = "http://localhost:5173";
+const BASE = process.env.BASE ?? "http://localhost:5173";
+/** Extra switches for Chrome, for tests/rehearse.mjs. */
+const EXTRA = process.env.CHROME_ARGS?.split("|") ?? [];
 const SHOTS = process.env.SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
-const EXT = resolve(import.meta.dirname, "../dist-extension");
+const BUILT = resolve(import.meta.dirname, "../dist-extension");
+/** Nobody can answer Chrome's own permission question here, so this copy starts out allowed on the platforms' sites. */
+const EXT = mkdtempSync(join(tmpdir(), "keysquirrel-build-"));
+cpSync(BUILT, EXT, { recursive: true });
+{
+  const manifest = JSON.parse(readFileSync(join(EXT, "manifest.json"), "utf8"));
+  assert.deepEqual(manifest.host_permissions, [`${new URL(BASE).protocol}//${new URL(BASE).hostname}/*`], "as shipped, it can only reach its own site");
+  assert.equal(manifest.content_scripts, undefined, "and runs on no page");
+  manifest.host_permissions.push(...SITE_MATCHES);
+  writeFileSync(join(EXT, "manifest.json"), JSON.stringify(manifest));
+}
 const AUTHENTICATOR = { protocol: "ctap2", ctap2Version: "ctap2_1", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: true };
 
 /** One browser with the extension, a tab to browse in, and a passkey device that tab can use. */
@@ -35,7 +48,7 @@ async function start(name) {
       ...(process.env.DARK ? ["--force-dark-mode"] : []),
       // The sites are stand-ins, so nothing but the local server may be reached.
       "--no-proxy-server",
-      "--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost",
+      ...(EXTRA.length ? EXTRA : ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"]),
     ],
   });
   ctx.setDefaultTimeout(8000);
@@ -70,6 +83,8 @@ async function start(name) {
     await p.goto(b.url(q));
     return p;
   };
+  // Installing it opens its introduction. Passkeys only work in the tab in front, so let that come first.
+  if (!ctx.pages().some((p) => p.url() === b.url("?full=1"))) await ctx.waitForEvent("page", (p) => p.url() === b.url("?full=1"));
   b.page = await ctx.newPage();
   await b.passkeys(b.page);
   return b;
@@ -119,6 +134,21 @@ async function everyday(b) {
   let code = "";
   await b.check("create a vault with a passkey", async () => {
     code = await create(b);
+  });
+
+  await b.check("nothing runs on any page until you've read what it reads and said yes", async () => {
+    await page.goto("https://openrouter.ai/settings/keys");
+    await makeKey(page, "还没同意");
+    await none(page);
+    assert.deepEqual(await b.sw.evaluate(() => chrome.scripting.getRegisteredContentScripts()), []);
+    // It opened this by itself when it was installed.
+    const p = b.ctx.pages().find((p) => p.url() === b.url("?full=1"));
+    await p.getByText("它会读").waitFor();
+    await b.shot(p, "39-intro");
+    await p.getByRole("button", { name: "打开自动弹出" }).click();
+    await p.locator(".rows, .empty").first().waitFor();
+    assert.equal((await b.sw.evaluate(() => chrome.scripting.getRegisteredContentScripts())).length, 2);
+    await p.close();
   });
 
   await b.check("copy a new key: the card comes up over the page's own dialog, with the name already in it", async () => {
@@ -210,7 +240,7 @@ async function everyday(b) {
   });
 
   await b.check("Vercel: click the key field and it's there; both the name and the value go in", async () => {
-    await page.goto("https://vercel.com/tim/blog/settings/environment-variables");
+    await page.goto("https://vercel.com/acme/blog/settings/environment-variables");
     await page.getByLabel("environment variable key").click();
     const c = await card(page);
     await c.locator(".fill-row").first().waitFor();
@@ -292,6 +322,8 @@ async function everyday(b) {
     await p.locator(".side").getByText("设置").click();
     await p.getByRole("switch", { name: "自动出现" }).click();
     await b.shot(p, "52-settings");
+    await page.waitForTimeout(200);
+    assert.deepEqual(await b.sw.evaluate(() => chrome.scripting.getRegisteredContentScripts()), []);
     await page.reload();
     await page.evaluate(() => (key[0] = key[0].replace("9f3a", "2d2d")));
     await makeKey(page, "x");
@@ -327,6 +359,15 @@ async function everyday(b) {
 
 async function corners(b) {
   const { page, sw } = b;
+  await b.check("saying yes in the popup works too", async () => {
+    const p = await b.popup();
+    await p.setViewportSize({ width: 392, height: 580 });
+    await b.shot(p, "38-intro-popup");
+    await p.getByRole("button", { name: "打开自动弹出" }).click();
+    await p.getByRole("button", { name: "用 passkey 创建保险箱" }).waitFor();
+    await p.close();
+  });
+
   await b.check("the very first key, before there's a vault", async () => {
     await page.goto("https://openrouter.ai/settings/keys");
     await makeKey(page, "第一把");

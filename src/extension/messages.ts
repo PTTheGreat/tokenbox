@@ -3,8 +3,8 @@ import type { Capture } from "../core/capture";
 export const SESSION_KEY = "ks:session";
 export const LANG_KEY = "ks:lang";
 export const USED_KEY = "ks:used";
-/** Set when someone turns the cards on web pages off. */
-export const QUIET_KEY = "ks:quiet";
+/** Whether cards may appear on web pages: true or false once someone has answered, missing until then. */
+export const CARDS_KEY = "ks:cards";
 export const LOCK_ALARM = "ks-lock";
 export const CLIP_ALARM = "ks-clear-clipboard";
 export const SWEEP_ALARM = "ks-sweep";
@@ -71,6 +71,8 @@ export const LAST_KEY = "ks:last";
 
 export const KEEP = 10 * 60_000;
 
+export const cardsOn = async () => (await chrome.storage.local.get(CARDS_KEY))[CARDS_KEY] as boolean | undefined;
+
 export async function tickets(): Promise<Ticket[]> {
   const all = await chrome.storage.session.get(null);
   return Object.entries(all).flatMap(([k, v]) => (k.startsWith(TICKET) && Date.now() - (v as Ticket).at < KEEP ? [v as Ticket] : []));
@@ -88,7 +90,9 @@ export type Message =
   | { type: "cancel-lock" }
   /** The sign-in window is done: close it, and bring the popup back if that's where it came from. */
   | { type: "opened"; popup: boolean }
-  | { type: "answered"; ticket: string };
+  | { type: "answered"; ticket: string }
+  /** Cards were turned on or off, so what runs in web pages has to follow. */
+  | { type: "sites" };
 
 /** To the page a card is on. */
 export type ToPage =

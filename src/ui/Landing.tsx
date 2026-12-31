@@ -4,7 +4,7 @@ import { randomBytes } from "../core/encoding";
 import { KINDS, PROVIDERS } from "../core/providers";
 import { LangSwitch, PasskeyButton } from "./Gate";
 import { Icon } from "./icons";
-import { ErrorNote, PlatformLogo, useApp } from "./parts";
+import { DocLink, ErrorNote, PlatformLogo, useApp } from "./parts";
 import { Squirrel, Wordmark } from "./Squirrel";
 
 const REPO = "https://github.com/PTTheGreat/tokenbox";
@@ -226,7 +226,7 @@ export function Landing({ onCreate, onOpen, onRecover }: { onCreate: () => Promi
         </section>
 
         <section className="l-trust">
-          <div><h2>{t.trust_t}</h2><p>{t.trust_b}</p><a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">{t.security_doc}<Icon.External width={15} height={15} /></a></div>
+          <div><h2>{t.trust_t}</h2><p>{t.trust_b}</p><DocLink to="security" /></div>
           <TwoSides />
         </section>
 
@@ -247,7 +247,9 @@ export function Landing({ onCreate, onOpen, onRecover }: { onCreate: () => Promi
         <Squirrel pose="asleep" width={150} />
         <p>{t.foot}</p>
         <nav>
-          <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">{t.security_doc}</a>
+          <DocLink to="privacy" />
+          <DocLink to="security" />
+          <DocLink to="support" />
           <a href={REPO} target="_blank" rel="noreferrer">{t.source}</a>
         </nav>
       </footer>

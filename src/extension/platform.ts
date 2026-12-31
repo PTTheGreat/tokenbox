@@ -5,10 +5,12 @@ import { fromB64, toB64 } from "../core/encoding";
 import { isKnownSite, SITE_MATCHES } from "../core/providers";
 import { guessLang } from "../ui/i18n";
 import type { Intent, News, Platform, Site } from "../ui/platform";
-import { LANG_KEY, QUIET_KEY, SESSION_KEY, USED_KEY, type Message, type SessionEntry } from "./messages";
+import { CARDS_KEY, cardsOn, LANG_KEY, SESSION_KEY, USED_KEY, type Message, type SessionEntry } from "./messages";
 
 /** Set by vite.extension.config.ts: the site this extension signs in to. */
 declare const __SITE__: string;
+
+const OWN = `${new URL(__SITE__).protocol}//${new URL(__SITE__).hostname}/*`;
 
 /** Every site at once, as Chrome's own prompt words it. */
 export const EVERYWHERE = ["https://*/*", "http://*/*"];
@@ -33,6 +35,7 @@ export async function extensionPlatform(): Promise<Platform> {
     api,
     cache: new ChromeCache(),
     site: new URL(__SITE__).host,
+    base: __SITE__,
     lang: { initial: guessLang(kept[LANG_KEY]), save: (l) => void chrome.storage.local.set({ [LANG_KEY]: l }) },
     used: {
       load: async () => ((await chrome.storage.local.get(USED_KEY))[USED_KEY] as Record<string, number> | undefined) ?? {},
@@ -81,15 +84,24 @@ export async function extensionPlatform(): Promise<Platform> {
     clearsClipboard: true,
     cards: {
       async load() {
-        const { origins = [] } = await chrome.permissions.getAll();
-        const own = chrome.runtime.getManifest().host_permissions ?? [];
+        const [on, { origins = [] }] = await Promise.all([cardsOn(), chrome.permissions.getAll()]);
+        const everywhere = EVERYWHERE.every((o) => origins.includes(o));
+        const known = SITE_MATCHES.filter((m) => origins.includes(m)).length;
         return {
-          on: !(await chrome.storage.local.get(QUIET_KEY))[QUIET_KEY],
-          everywhere: EVERYWHERE.every((o) => origins.includes(o)),
-          added: origins.filter((o) => !own.includes(o) && !SITE_MATCHES.includes(o) && !EVERYWHERE.includes(o)),
+          asked: on !== undefined,
+          on: !!on && (everywhere || origins.length > 1),
+          everywhere,
+          missing: everywhere ? 0 : SITE_MATCHES.length - known,
+          added: origins.filter((o) => o !== OWN && !SITE_MATCHES.includes(o) && !EVERYWHERE.includes(o)),
         };
       },
-      setOn: (on) => chrome.storage.local.set({ [QUIET_KEY]: !on }),
+      async setOn(on) {
+        // Chrome only listens right after a click, so its question comes before anything else.
+        const ok = !on || (await chrome.permissions.request({ origins: SITE_MATCHES }));
+        await chrome.storage.local.set({ [CARDS_KEY]: on && ok });
+        send({ type: "sites" });
+        return ok;
+      },
       setEverywhere: async (on) => void (await chrome.permissions[on ? "request" : "remove"]({ origins: EVERYWHERE })),
       remove: async (site) => void (await chrome.permissions.remove({ origins: [site] })),
     },
@@ -105,7 +117,8 @@ export async function siteBehind(): Promise<Site | undefined> {
   const url = new URL(tab.url);
   if (!/^https?:$/.test(url.protocol)) return;
   const origins = [`${url.protocol}//${url.hostname}/*`];
-  const covered = isKnownSite(url.host) || (await chrome.permissions.contains({ origins }));
-  const looksRight = /^(console|dash|dashboard|platform|app|developers?|cloud|account)\./.test(url.host) || KEY_PAGE.test(`${url.pathname} ${tab.title ?? ""}`);
+  if (url.origin === new URL(__SITE__).origin) return;
+  const covered = await chrome.permissions.contains({ origins });
+  const looksRight = isKnownSite(url.host) || /^(console|dash|dashboard|platform|app|developers?|cloud|account)\./.test(url.host) || KEY_PAGE.test(`${url.pathname} ${tab.title ?? ""}`);
   return { host: url.host, add: !covered && looksRight ? () => chrome.permissions.request({ origins }) : undefined };
 }

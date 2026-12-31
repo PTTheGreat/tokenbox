@@ -105,6 +105,12 @@ export function explain(e: unknown, t: T): string {
   return t.e_failed;
 }
 
+/** The website's own pages. They follow the language of the app you came from. */
+export function DocLink({ to }: { to: "privacy" | "security" | "support" }) {
+  const { t, lang, platform } = useApp();
+  return <a href={`${platform.base}/${to}?lang=${lang}`} target={platform.kind === "web" ? undefined : "_blank"} rel="noreferrer">{t[`doc_${to}`]}</a>;
+}
+
 /** Run one async action at a time and keep its error for display. */
 export function useAction() {
   const { t } = useApp();
