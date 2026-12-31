@@ -40,7 +40,9 @@ async function png(file, source, width, height = width) {
 const icons = new URL("../public/icons/", import.meta.url).pathname;
 writeFileSync(`${icons}icon.svg`, icon(0.74, 230));
 // The smaller it's shown, the more of the square the squirrel needs.
-for (const [size, share] of [[16, 0.86], [32, 0.8], [48, 0.76], [128, 0.72], [192, 0.72], [512, 0.72]]) await png(`${icons}icon-${size}.png`, icon(share, 230), size);
+for (const [size, share] of [[16, 0.86], [32, 0.8], [48, 0.76], [192, 0.72], [512, 0.72]]) await png(`${icons}icon-${size}.png`, icon(share, 230), size);
+// The Chrome Web Store wants the picture 96 pixels wide in a square of 128, with nothing around it.
+await png(`${icons}icon-128.png`, icon(0.72, 230).replace('viewBox="0 0 1024 1024"', 'viewBox="-171 -171 1366 1366"'), 128);
 for (const size of [16, 32]) await png(`${icons}toolbar-${size}.png`, svg("0 0 1024 1024", placed(COLORS.squirrel, 1)), size);
 // iOS and Android cut their own corners.
 await png(`${icons}icon-180.png`, icon(0.68, 0), 180);

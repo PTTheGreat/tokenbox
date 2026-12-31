@@ -42,9 +42,9 @@ You can turn this off in the extension's settings at any time, or take back its 
 
 KeySquirrel's use of this information complies with the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements: it's used only for the features above, not passed on, not used for advertising, and not read by people.
 
-## What the iOS app reads
+## What the website and the iOS app read
 
-When you add a key, the app reads the clipboard to fill it in for you. Face ID and Touch ID are checked by the system, and the app never receives them.
+They read the clipboard only when you press Paste or paste something yourself. On iOS, a key you copy stays on this device (it isn't shared through Universal Clipboard) and is cleared after the time set in Settings. Face ID and Touch ID are checked by the system, and the app never receives them.
 
 ## What stays on your device
 

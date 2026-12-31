@@ -8,6 +8,10 @@ const run = (cmd, args, options = {}) => execFileSync(cmd, args, { stdio: "inher
 run("npx", ["vite", "build", "-c", "vite.extension.config.ts"], { env: { ...process.env, STORE: "1" } });
 const { version, key, host_permissions } = JSON.parse(readFileSync("dist-extension/manifest.json", "utf8"));
 if (key || host_permissions.some((h) => h.includes("localhost"))) throw new Error("This isn't a build for the store.");
+for (const locale of ["en", "zh_CN"]) {
+  const { name, summary } = JSON.parse(readFileSync(`dist-extension/_locales/${locale}/messages.json`, "utf8"));
+  if (name.message.length > 75 || summary.message.length > 132) throw new Error(`The store cuts the ${locale} name or summary short.`);
+}
 const zip = `release/keysquirrel-${version}.zip`;
 mkdirSync("release", { recursive: true });
 rmSync(zip, { force: true });

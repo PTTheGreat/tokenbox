@@ -38,7 +38,7 @@ function article(page: string, lang: Lang): string {
 
 const both = (page: string) => (Object.keys(LANGS) as Lang[]).map((l) => `<span lang="${LANGS[l]}">${NAMES[page][l]}</span>`).join(" ");
 
-const html = (page: string) => `<!doctype html>
+export const html = (page: string) => `<!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />

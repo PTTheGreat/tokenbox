@@ -10,7 +10,7 @@
 
 ## 它怎么用
 
-- **复制了就问你存不存。** 装上插件后，在平台网页上复制新 key，卡片自己弹出来，平台和名字已经填好。同一份凭证的两半会放在一起，换掉的旧 key 留在记录里。
+- **复制了就问你存不存。** 装上插件，看过它读什么并同意之后，在平台网页上复制新 key，卡片自己弹出来，平台和名字已经填好。同一份凭证的两半会放在一起，换掉的旧 key 留在记录里。
 - **要填的地方，点一下就填好。** 在 Vercel、GitHub 这类页面点到 key 的输入框，选一把，变量名和值一起填上。
 - **不只是大模型。** 认识 69 家平台，包括爬虫、云服务、开发工具和支付。没有的也能加，名字会从网页上认出来。
 - **找得到。** 按用途、平台、标签或 key 的后四位搜。当前网站的和最近用过的排在前面，按回车就复制。
@@ -34,7 +34,7 @@
 
 key 在你的设备上加密后才上传，服务器只有密文。能解开它的只有你的 passkey 和一个只显示一次的恢复码，两样都不会发给服务器。
 
-插件只在认识的平台和你自己加过的网站上运行，判断都在你的电脑上完成。它具体读什么、防不住什么、服务器能知道什么，都写在 [SECURITY.md](SECURITY.md) 里。目前没有做过第三方安全审计。
+插件安装时只能访问自己的网站。它先告诉你会读什么，你同意之后，才在认识的平台和你自己加过的网站上运行，判断都在你的电脑上完成。它具体读什么、防不住什么、服务器能知道什么，都写在[安全说明](docs/site/security.zh.md)（[English](SECURITY.md)）和[隐私政策](docs/site/privacy.zh.md)里。目前没有做过第三方安全审计。
 
 ## 在本地运行
 
@@ -44,12 +44,12 @@ key 在你的设备上加密后才上传，服务器只有密文。能解开它�
 npm install
 npm run dev              # http://localhost:5173，网页、服务端和本地数据库一起启动
 npm test                 # 单元测试和服务端测试
-npm run build:extension  # 插件，输出到 dist-extension/
+npm run build:extension -- --mode local  # 插件，输出到 dist-extension/
 ```
 
 安装插件：打开 `chrome://extensions`，开启开发者模式，选“加载已解压的扩展程序”，选中 `dist-extension/`。本地版插件连接的是 `localhost:5173`，要先运行网页。
 
-端到端测试需要 Chrome：先 `npm run build:extension`，在一个终端运行 `npm run preview`，再在另一个终端运行 `npm run test:e2e`。插件测试用的是仿照平台做的页面（`tests/pages.mjs`）和假 key，不会访问真的网站。
+端到端测试需要 Chrome：先 `npm run build:extension -- --mode local`，在一个终端运行 `npm run preview`，再在另一个终端运行 `npm run test:e2e`。插件测试用的是仿照平台做的页面（`tests/pages.mjs`）和假 key，不会访问真的网站。
 
 ```
 src/core/       加密、同步、passkey、平台识别，和界面无关
@@ -58,14 +58,14 @@ src/web/        网页入口和离线支持
 src/extension/  插件
 worker/         服务端（Cloudflare Workers + D1）
 migrations/     数据库结构
+docs/site/      隐私政策、安全说明和帮助页的文字
 ```
 
 ## 上线（还没有执行过）
 
-1. 在 `site.config.ts` 填域名。**有人注册之后就不能再换**，因为 passkey 绑定域名。
-2. `npx cf d1 create keysquirrel`，把得到的 id 填进 `cloudflare.config.ts`。
-3. `npx cf d1 migrations apply <id>`，然后 `npm run build && npx cf deploy`。
-4. 插件上架后，把商店分配的插件 id 加进 `cloudflare.config.ts` 的 `EXTENSION_ORIGINS`。
+步骤在 [docs/launch.md](docs/launch.md)，Chrome 商店要填的内容在 [docs/store/listing.md](docs/store/listing.md)。
+
+`npm run rehearse` 用正式域名的配置打包，在本机冒充那个域名，把上面的端到端测试跑一遍，不碰线上。
 
 ## License
 
