@@ -18,6 +18,10 @@ passkey 会跟着 iCloud 钥匙串、Google 密码管理器或 1Password 走。�
 
 用创建保险箱时存下的恢复码：打开 {{host}}，选“用恢复码打开”。恢复码和 passkey 都没有了的话，谁也打不开，包括我们。
 
+### 网址会变吗？
+
+{{host}} 是试用期的网址，以后会换成正式的。passkey 是跟着网址走的，换之后可能要用一次恢复码，再添加新的 passkey，所以请把恢复码收好。保存的 key 不受影响。
+
 ### 提示这个 passkey 工具不能用来打开保险箱
 
 保险箱需要 passkey 的一项新功能（PRF）。可以用的有：iOS 18、macOS 15 或更新版本上的 iCloud 钥匙串，Google 密码管理器，1Password，以及更新过的 Windows 11。Windows 10 自带的不行，可以改用手机扫码。

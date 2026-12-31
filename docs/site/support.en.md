@@ -18,6 +18,10 @@ Your passkey travels with iCloud Keychain, Google Password Manager or 1Password.
 
 Use the recovery code you saved when you made the vault: open {{host}} and choose "Use a recovery code". Without the code and without a passkey nobody can open it, including us.
 
+### Will the address change?
+
+{{host}} is the address for the trial. A permanent one will follow. Passkeys belong to an address, so after the move you may need your recovery code once to add a new passkey. Keep that code safe. Your saved keys aren't affected.
+
 ### It says my passkey provider can't open a vault
 
 The vault needs a recent passkey feature called PRF. These have it: iCloud Keychain on iOS 18, macOS 15 or later, Google Password Manager, 1Password, and up-to-date Windows 11. The one built into Windows 10 doesn't. Scan with your phone there instead.

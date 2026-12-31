@@ -8,3 +8,8 @@
 
 /assets/*
   Cache-Control: public, max-age=31536000, immutable
+
+# Lets the iOS app use this site's passkeys. TEAMID and the bundle id must match ios/Config/App.xcconfig.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+  Cache-Control: public, max-age=3600

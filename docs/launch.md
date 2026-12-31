@@ -1,29 +1,30 @@
 # 上线步骤
 
-还没有执行过。标了“要所有者同意”的几步会改动线上的东西，或者花钱，或者撤不回来。
+先在试用网址 `keysquirrel.tokendance.life` 上线，把流程走通，以后换成正式域名。标了“要所有者同意”的几步会改动线上的东西，或者花钱，或者撤不回来。
 
-上线前随时可以跑 `npm run rehearse`：它用正式域名的配置打包，在本机冒充那个域名，把网页和插件的全部流程走一遍，不会碰到线上。
+部署前随时可以跑 `npm run rehearse`：它用 `site.config.ts` 里的域名打包，在本机冒充那个域名，把网页和插件的全部流程走一遍，不会碰到线上。
 
 ## 1. 域名（要所有者同意）
 
-在要放这个服务的 Cloudflare 账号里买 `keysquirrel.dev`。域名和 Worker 必须在同一个账号。
+试用网址是 `tokendance.life` 的子域名，部署时自动建一条 DNS 记录和一张证书，不动主站和其他记录。Worker 必须放在 `tokendance.life` 所在的 Cloudflare 账号。
 
-有人注册之后，域名就不能再换了：passkey 绑定域名，换了之后每个人都要用恢复码进来，重新添加 passkey。
+正式域名（例如 `keysquirrel.dev`）买在同一个账号里最省事。换的时候照最后一节做。
 
 ## 2. 填配置
 
 `site.config.ts`：
 
-- `PRODUCTION_HOST = "keysquirrel.dev"`
-- `OPERATOR`：隐私政策里写的运营者名字，和 App Store、Chrome 商店的开发者名字用同一个。
+- `PRODUCTION_HOST`：现在用的域名。
+- `OPERATOR`：隐私政策里写的运营者名字，和 App Store、Chrome 商店的开发者名字用同一个。没填时，页面上写的是“它的开发者”，也打不出商店用的包。
+- `CONTACT`：联系邮箱，第 5 步做完再填。没填时，页面请大家去 GitHub 留言。
 
-把 `docs/site/privacy.*.md` 里的更新日期改成上线那天。
+改了 `docs/site/privacy.*.md` 的内容，要一起改更新日期。
 
 ## 3. 数据库（要所有者同意）
 
 ```bash
 npx cf auth login                # 在浏览器里点同意
-npx cf auth whoami               # 确认是买域名的那个账号
+npx cf auth whoami               # 确认有 tokendance.life 所在的账号
 npx cf d1 create --name keysquirrel --primary-location-hint apac
 ```
 
@@ -45,7 +46,8 @@ npx cf deploy
 
 域名的 DNS 和证书由 Cloudflare 自动配好，可能要等几分钟。之后检查：
 
-- `https://keysquirrel.dev`、`/privacy`、`/security`、`/support` 都能打开。
+- 首页、`/privacy`、`/security`、`/support` 都能打开。
+- `/.well-known/apple-app-site-association` 返回 200 和 `application/json`，没有跳转。
 - 响应里有 `content-security-policy` 和 `strict-transport-security`。
 - 用真的指纹创建一个保险箱，存一把假的 key，再换一台设备打开。
 
@@ -53,7 +55,7 @@ npx cf deploy
 
 ## 5. 联系邮箱（要所有者同意）
 
-隐私政策和帮助页上写的是 `support@keysquirrel.dev`。在 Cloudflare 后台打开 Email Routing，把它转发到所有者的邮箱。免费，收件邮箱会收到一封确认信，要点一下。
+等有了正式域名再做。在 Cloudflare 后台打开 Email Routing，把 `support@正式域名` 转发到所有者的邮箱，然后填进 `CONTACT`。免费，收件邮箱会收到一封确认信，要点一下。
 
 ## 6. GitHub（要所有者同意）
 
@@ -61,6 +63,8 @@ npx cf deploy
 - 仓库设置 › Security 里打开 **Private vulnerability reporting**。安全说明里的“私下报告”链接要靠它。
 
 ## 7. Chrome 商店（要所有者同意）
+
+还在试用网址上时，只发给受信任的测试者，或者不公开。换域名会让已经装好的插件要多要一次新网址的权限。
 
 1. 注册[开发者账号](https://chrome.google.com/webstore/devconsole)，一次性收费，要先给 Google 账号打开两步验证。
 2. `npm run pack`，得到 `release/keysquirrel-<版本>.zip`。
@@ -72,6 +76,25 @@ npx cf deploy
 ## 8. iOS
 
 `/.well-known/apple-app-site-association` 和 App Store 的步骤见 [ios.md](ios.md)。
+
+## 换域名
+
+passkey 跟着域名走，保险箱里的数据不跟着走。换的时候数据库和 Worker 都不变，只是多一个网址，所以已经存的 key 都在。要处理的只是“怎么打开”。
+
+**可行的办法**：旧网址放一个文件 `/.well-known/webauthn`，写明新网址可以用它的 passkey（WebAuthn 的 [Related Origin Requests](https://web.dev/articles/webauthn-related-origin-requests)）。用户在新网址上用旧 passkey 打开一次，马上添加一个新网址的 passkey，以后就不再需要旧的。Chrome 和 Edge 128、Safari 18、Firefox 152 起支持。在 Chrome 159 里试过：旧 passkey 在新网址上能用，算出的解密钥匙和原来一样；没写进文件的网站用不了。用真的 iCloud 钥匙串还没试过。
+
+不支持的浏览器用恢复码打开，再添加 passkey。
+
+要做的事：
+
+1. 买好新域名之后，才能把它写进那个文件。写一个还没买的域名，等于让买下它的人能用大家的 passkey。
+2. 服务器同时认两个域名的 passkey（`expectedRPID`），记下每个 passkey 属于哪个。
+3. 新网址的打开页多一行“以前在旧网址用过？”，打开之后请用户添加新的 passkey。
+4. 旧网址至少留一年，首页改成指向新网址。浏览器里只存在本机、还没同步的改动不会跟过去，所以旧网址要先同步完再跳转。
+5. 插件的 `host_permissions` 换成新网址。Chrome 会停用插件，直到用户同意新的权限。旧网址先留在里面，才能用旧 passkey 打开。
+6. iOS 的关联域名两个都写，发一个新版本。
+
+人越少，换起来越省事，所以公开推广之前先换好。
 
 ## 以后更新
 

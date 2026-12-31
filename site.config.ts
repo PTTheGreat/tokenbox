@@ -1,16 +1,15 @@
 /**
- * The domain KeySquirrel runs on. Not chosen yet, so nothing can be deployed by accident.
+ * The domain KeySquirrel runs on. This one is for trying it out; a domain of its own comes later.
  *
- * Once people have signed up this is permanent. Passkeys belong to a domain: on a new one,
- * everyone would have to come in with their recovery code and add a new passkey.
+ * Passkeys belong to a domain, so moving is not free: see "换域名" in docs/launch.md before changing it.
  */
-export const PRODUCTION_HOST: string | null = null;
+export const PRODUCTION_HOST: string | null = "keysquirrel.tokendance.life";
 
 /** Who runs the service, as the privacy policy names them. The same name as in the app stores. */
 export const OPERATOR: string | null = null;
 
-/** Where people can write to. Set up with Cloudflare Email Routing, see docs/launch.md. */
-export const CONTACT = PRODUCTION_HOST && `support@${PRODUCTION_HOST}`;
+/** An address people can write to. Without one, the pages point to GitHub. Only name one that is really read, see docs/launch.md. */
+export const CONTACT: string | null = null;
 
 /**
  * The extension's public key, which decides its id. This one is for development. Once the store

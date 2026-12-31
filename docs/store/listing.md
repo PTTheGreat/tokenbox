@@ -1,6 +1,6 @@
 # Chrome 应用商店：要填的内容
 
-网址按 `keysquirrel.dev` 写，域名变了要一起改。名称和摘要来自插件包（`vite.extension.config.ts` 的 `LOCALES`），不用在后台填。图片用 `npm run preview` 加 `node scripts/store.mjs` 重新生成。
+网址按正式域名 `keysquirrel.dev` 写，用别的域名提交时要一起改。名称和摘要来自插件包（`vite.extension.config.ts` 的 `LOCALES`），不用在后台填。图片用 `npm run preview` 加 `node scripts/store.mjs` 重新生成。
 
 ## 商品详情
 
