@@ -81,7 +81,8 @@ final class AppModel {
         let order = Demo.items().map(\.title)
         let base = Date().timeIntervalSince1970 * 1000 + 60_000
         used = Dictionary(uniqueKeysWithValues: items.map { ($0.id, base - Double(order.firstIndex(of: $0.title) ?? order.count) * 1000) })
-        lastSynced = Date()
+        // 9:41 today, to match the status bar in screenshots.
+        lastSynced = Calendar.current.date(bySettingHour: 9, minute: 41, second: 0, of: Date())
         syncState = .synced
         let changes = await vault.changes()
         watch = Task { [weak self] in for await _ in changes { await self?.reload() } }
