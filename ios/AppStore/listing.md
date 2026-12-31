@@ -18,7 +18,7 @@ Everything App Store Connect asks for, ready to paste. Domain-dependent URLs ass
 | Privacy policy URL | https://keysquirrel.dev/privacy |
 | Support URL | https://keysquirrel.dev/support |
 | Marketing URL | https://keysquirrel.dev |
-| Copyright | 2026 （填你的名字或公司名） |
+| Copyright | 2026 + the operator name in site.config.ts (OPERATOR) |
 
 ## 简体中文
 
@@ -89,15 +89,21 @@ api key,token,secret,developer,passkey,openai,claude,github,aws,vault,env,dotenv
 
 ## App privacy (the "nutrition label")
 
-Answer: **Data Not Collected.**
+Apple counts data as collected when it leaves the device and is kept longer than one request,
+readable or not, so declare what the server keeps:
 
-Why this is accurate under Apple's definition ("transmitting data off the device and storing it
-in a readable form"): what reaches the server is ciphertext the developer can't read, a random
-account id with no name or email, and passkey public keys. Rate limiting uses the IP address
-without storing it. There is no analytics, advertising or tracking SDK, and the privacy manifest
-(App/PrivacyInfo.xcprivacy) declares no tracking and no collected data types.
+| Data type | Linked to the user | Tracking | Purpose |
+|---|---|---|---|
+| Identifiers → **User ID** (the random account id) | Yes | No | App Functionality |
+| User Content → **Other User Content** (encrypted records) | Yes | No | App Functionality |
 
-If the server ever starts storing IP addresses, crash reports or anything readable, revisit this.
+Not collected: contact info, location, usage data, diagnostics, contacts, browsing history.
+The IP address is used for rate limiting and not stored. There is no analytics, advertising or
+tracking SDK. App/PrivacyInfo.xcprivacy declares the same two types.
+
+In App Store Connect: "Do you or your third-party partners collect data from this app?" → Yes,
+then tick only those two types, and for each: App Functionality; linked to identity: Yes;
+used for tracking: No.
 
 ## Export compliance
 

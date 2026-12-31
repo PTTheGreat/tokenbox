@@ -35,8 +35,14 @@ struct ItemEditorView: View {
                             ForEach(candidates, id: \.self) { Text(Providers.get($0)?.name ?? $0).tag($0) }
                         }
                     }
-                    if original == nil, let paste = UIPasteboard.general.string, item.secret.isEmpty, paste.count < 400 {
-                        Button("从剪贴板粘贴", systemImage: "doc.on.clipboard") { item.secret = paste.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    if original == nil, item.secret.isEmpty {
+                        // The system paste button: the clipboard is read only when it's tapped, with no prompt.
+                        PasteButton(payloadType: String.self) { strings in
+                            guard let s = strings.first?.trimmingCharacters(in: .whitespacesAndNewlines), !s.isEmpty else { return }
+                            item.secret = s
+                        }
+                        .buttonBorderShape(.capsule)
+                        .tint(.ksAccent)
                     }
                 } footer: {
                     if !item.secret.isEmpty { Text(Providers.mask(item.secret)) }
