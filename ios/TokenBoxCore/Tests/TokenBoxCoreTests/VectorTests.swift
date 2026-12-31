@@ -7,7 +7,9 @@ import Testing
 struct Vectors: Decodable {
     struct Record: Decodable { var id: String; var rev: Int; var iv: String; var ct: String; var doc: Doc }
     struct Merge: Decodable { var a: Doc; var b: Doc; var merged: Doc }
-    struct Detect: Decodable { var secret: String; var providers: [String]; var prefix: String; var fingerprint: String }
+    struct Detect: Decodable { var secret: String; var providers: [String]; var prefix: String }
+    struct Named: Decodable { var item: Doc; var platformName: String; var isUnnamed: Bool; var variables: [Variable]; var dotenv: String }
+    struct Legacy: Decodable { var doc: Doc; var completed: Doc }
     var accountId: String
     var prf: String
     var vaultKey: String
@@ -19,6 +21,8 @@ struct Vectors: Decodable {
     var records: [Record]
     var merge: Merge
     var detect: [Detect]
+    var names: [Named]
+    var legacy: Legacy
 
     static func load() throws -> Vectors {
         let url = Bundle.module.url(forResource: "vectors", withExtension: "json", subdirectory: "Resources")!
@@ -90,10 +94,22 @@ struct Vectors: Decodable {
         for d in v.detect {
             #expect(Providers.detect(d.secret).providers == d.providers, "\(d.secret)")
             #expect(Providers.detect(d.secret).prefix == d.prefix, "\(d.secret)")
-            #expect(Providers.fingerprint(d.secret) == d.fingerprint, "\(d.secret)")
         }
-        #expect(Providers.get("anthropic").name == "Anthropic")
-        #expect(Providers.get("nope").id == "custom")
+        #expect(Providers.get("anthropic")?.name == "Anthropic")
+        #expect(Providers.get("nope") == nil)
+        #expect(Providers.mask("sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123") == "sk-ant-api03-••••0123")
+        #expect(Providers.mask("short") == "•••••")
+    }
+
+    @Test func namesAndVariablesLikeTheWeb() throws {
+        for n in v.names {
+            let item = try #require(n.item.item)
+            #expect(item.platformName == n.platformName)
+            #expect(item.isUnnamed == n.isUnnamed, "\(item.title)")
+            #expect(item.variables == n.variables, "\(item.title)")
+            #expect(toDotenv(item.variables) == n.dotenv)
+        }
+        #expect(complete(v.legacy.doc) == v.legacy.completed)
     }
 
     @Test func padsToHideLength() throws {
@@ -125,6 +141,8 @@ func SymmetricKeyFor(_ b64: String) -> SymmetricKey { SymmetricKey(data: try! En
         let key = SymmetricKeyFor(v.vaultKey)
         var item = Item.blank()
         item.title = "从 iPhone 保存"
+        item.provider = "anthropic"
+        item.url = "https://platform.claude.com/settings/keys"
         item.secret = "sk-ant-api03-fromswiftfromswiftfromswift"
         item.tags = ["personal"]
         item.fields = [ExtraField(id: "f", label: "Region", value: "us-east-1")]

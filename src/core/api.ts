@@ -1,4 +1,4 @@
-/** Thin client for the TokenBox server. The only network code in the app. */
+/** Thin client for the KeySquirrel server. The only network code in the app. */
 
 export class ApiError extends Error {
   constructor(

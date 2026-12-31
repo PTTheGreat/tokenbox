@@ -15,20 +15,21 @@ struct ItemDetailView: View {
     var body: some View {
         if let item {
             let p = Providers.get(item.provider)
+            let vars = item.variables
             List {
                 Section {
                     HStack(spacing: 14) {
-                        ProviderAvatar(provider: p, size: 48)
+                        ProviderAvatar(item: item, size: 48)
                         VStack(alignment: .leading) {
-                            Text(item.title.isEmpty ? p.name : item.title).font(.title3.bold())
-                            Text(p.name).foregroundStyle(.secondary)
+                            Text(item.displayTitle).font(.title3.bold())
+                            if !item.title.isEmpty { Text(item.platformName).foregroundStyle(.secondary) }
                         }
                     }
                     .listRowBackground(Color.clear)
                 }
                 Section("Key") {
                     HStack {
-                        Text(reveal ? item.secret : Providers.fingerprint(item.secret))
+                        Text(reveal ? item.secret : Providers.mask(item.secret, dots: 8))
                             .font(.system(.body, design: .monospaced))
                             .textSelection(.enabled)
                             .lineLimit(reveal ? nil : 1)
@@ -37,17 +38,16 @@ struct ItemDetailView: View {
                             .buttonStyle(.borderless).accessibilityLabel(reveal ? "隐藏" : "显示")
                     }
                     Button("复制 key", systemImage: "doc.on.doc") { model.copy(item.secret) }
-                    if !p.env.isEmpty {
-                        Button("复制为 \(p.env)=…", systemImage: "terminal") { model.copy("\(p.env)=\(item.secret)") }
+                    Button(vars.count > 1 ? "复制为 .env（\(vars.count) 行）" : "复制为 \(vars[0].name)=…", systemImage: "terminal") {
+                        model.copy(toDotenv(vars))
                     }
                 }
                 Section {
-                    row("用途", item.purpose)
-                    row("项目", item.project)
-                    row("环境", item.environment.rawValue)
+                    row("变量名", vars[0].name)
                     row("账号", item.account)
                     row("Base URL", item.baseUrl, copy: true)
                     row("标签", item.tags.joined(separator: "、"))
+                    row("创建页面", item.url, copy: true)
                     row("签发日期", item.issuedAt ?? "")
                     row("到期日期", item.expiresAt ?? "")
                 }
@@ -64,7 +64,7 @@ struct ItemDetailView: View {
                         ForEach(item.history, id: \.self) { h in
                             HStack {
                                 VStack(alignment: .leading) {
-                                    Text(Providers.fingerprint(h.secret)).font(.system(.subheadline, design: .monospaced))
+                                    Text(Providers.mask(h.secret)).font(.system(.subheadline, design: .monospaced))
                                     Text("替换于 \(ISODate.date(h.replacedAt)?.formatted(date: .abbreviated, time: .shortened) ?? h.replacedAt)")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
@@ -75,8 +75,8 @@ struct ItemDetailView: View {
                     }
                 }
                 Section {
-                    if let c = p.console, let url = URL(string: c) {
-                        Button("打开 \(p.name) 的 key 管理页", systemImage: "arrow.up.right.square") { openURL(url) }
+                    if let c = p?.console ?? (item.url.isEmpty ? nil : item.url), let url = URL(string: c), url.scheme == "https" {
+                        Button("打开 \(item.platformName.isEmpty ? "创建它的" : item.platformName + " 的") key 管理页", systemImage: "arrow.up.right.square") { openURL(url) }
                     }
                     Button(item.archived ? "取消归档" : "归档", systemImage: "archivebox") {
                         var i = item

@@ -30,35 +30,48 @@ struct ItemEditorView: View {
                         .onChange(of: item.secret) { _, s in detect(s) }
                     if candidates.count > 1 {
                         Picker("可能是", selection: $item.provider) {
-                            ForEach(candidates, id: \.self) { Text(Providers.get($0).name).tag($0) }
+                            ForEach(candidates, id: \.self) { Text(Providers.get($0)?.name ?? $0).tag($0) }
                         }
                     }
                     if original == nil, let paste = UIPasteboard.general.string, item.secret.isEmpty, paste.count < 400 {
                         Button("从剪贴板粘贴", systemImage: "doc.on.clipboard") { item.secret = paste.trimmingCharacters(in: .whitespacesAndNewlines) }
                     }
                 } footer: {
-                    if !item.secret.isEmpty { Text(Providers.fingerprint(item.secret)) }
+                    if !item.secret.isEmpty { Text(Providers.mask(item.secret)) }
                 }
                 Section {
-                    TextField("名称", text: $item.title)
-                    Picker("服务", selection: $item.provider) {
+                    TextField("它用来做什么，比如“博客自动摘要”", text: $item.title, axis: .vertical)
+                } header: {
+                    Text("用途")
+                } footer: {
+                    Text("写清楚用途，半年后还找得到。")
+                }
+                Section("平台") {
+                    Picker("平台", selection: $item.provider) {
+                        Text("其他").tag("")
                         ForEach(Providers.all) { Text($0.name).tag($0.id) }
                     }
-                    TextField("用途：它用在哪里", text: $item.purpose, axis: .vertical)
-                } footer: {
-                    Text("记下用途，半年后还找得到。")
+                    if item.provider.isEmpty {
+                        TextField("平台名称", text: $item.service)
+                    }
+                    TextField("变量名（默认 \(defaultEnv)）", text: $item.env)
+                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                        .font(.system(.body, design: .monospaced))
                 }
                 Section {
-                    TextField("项目", text: $item.project)
-                    Picker("环境", selection: $item.environment) {
-                        Text("不区分").tag(TokenBoxCore.Environment.none)
-                        Text("dev").tag(TokenBoxCore.Environment.dev)
-                        Text("staging").tag(TokenBoxCore.Environment.staging)
-                        Text("prod").tag(TokenBoxCore.Environment.prod)
-                    }
-                    TextField("账号或邮箱", text: $item.account).textInputAutocapitalization(.never)
-                    TextField("Base URL", text: $item.baseUrl).textInputAutocapitalization(.never).keyboardType(.URL)
                     TextField("标签，用逗号分开", text: $tagsText)
+                    HStack {
+                        ForEach(["工作", "个人"], id: \.self) { t in
+                            Button(t) { addTag(t) }.buttonStyle(.bordered).controlSize(.small)
+                        }
+                    }
+                } header: {
+                    Text("标签")
+                }
+                Section("更多") {
+                    TextField("账号或邮箱", text: $item.account).textInputAutocapitalization(.never)
+                    TextField("创建它的网页", text: $item.url).textInputAutocapitalization(.never).keyboardType(.URL)
+                    TextField("Base URL", text: $item.baseUrl).textInputAutocapitalization(.never).keyboardType(.URL)
                 }
                 Section {
                     DatePicker("签发日期", selection: day(\.issuedAt), displayedComponents: .date)
@@ -102,14 +115,24 @@ struct ItemEditorView: View {
         )
     }
 
+    /// What the variable is called if left blank.
+    private var defaultEnv: String {
+        var probe = item
+        probe.env = ""
+        return probe.variables[0].name
+    }
+
+    private func addTag(_ t: String) {
+        var tags = tagsText.split(whereSeparator: { $0 == "," || $0 == "，" }).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        if !tags.contains(t) { tags.append(t) }
+        tagsText = tags.joined(separator: ", ")
+    }
+
     private func detect(_ secret: String) {
         let d = Providers.detect(secret)
         candidates = d.providers
         guard original == nil, let first = d.providers.first else { return }
         if !d.providers.contains(item.provider) { item.provider = first }
-        if item.title.isEmpty || Providers.all.contains(where: { $0.name == item.title }) {
-            item.title = Providers.get(item.provider).name
-        }
     }
 
     private func save() async {
@@ -117,7 +140,7 @@ struct ItemEditorView: View {
         i.secret = i.secret.trimmingCharacters(in: .whitespacesAndNewlines)
         i.tags = tagsText.split(whereSeparator: { $0 == "," || $0 == "，" }).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         if !hasExpiry { i.expiresAt = nil } else if i.expiresAt == nil { i.expiresAt = DayFormat.string(Date()) }
-        if i.title.isEmpty { i.title = Providers.get(i.provider).name }
+        if !i.provider.isEmpty { i.service = "" }
         if await model.save(i) != nil { dismiss() }
     }
 }

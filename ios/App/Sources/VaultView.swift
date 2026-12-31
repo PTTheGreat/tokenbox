@@ -23,7 +23,7 @@ struct VaultView: View {
             case .archived: if !i.archived { return false }
             }
             guard !q.isEmpty else { return true }
-            let hay = [i.title, i.purpose, i.project, i.account, i.notes, Providers.get(i.provider).name, i.tags.joined(separator: " ")].joined(separator: " ").lowercased()
+            let hay = [i.title, i.platformName, i.env, i.account, i.notes, i.url, i.tags.joined(separator: " ")].joined(separator: " ").lowercased()
             return hay.contains(q)
         }
         .sorted { ($0.favorite ? 1 : 0, $0.updatedAt) > ($1.favorite ? 1 : 0, $1.updatedAt) }
@@ -78,7 +78,7 @@ struct VaultView: View {
                     ContentUnavailableView.search(text: query)
                 }
             }
-            .searchable(text: $query, prompt: "搜索名称、用途、项目")
+            .searchable(text: $query, prompt: "搜索用途、平台、标签")
             .refreshable { await model.syncNow() }
             .navigationTitle(AppConfig.appName)
             .navigationDestination(for: String.self) { id in ItemDetailView(id: id) }
@@ -128,15 +128,17 @@ struct SyncFooter: View {
 }
 
 struct ProviderAvatar: View {
-    let provider: Provider
+    let item: Item
     var size: CGFloat = 36
 
     var body: some View {
-        Text(String(provider.name.prefix(1)).uppercased())
+        let p = Providers.get(item.provider)
+        let name = item.platformName.isEmpty ? "?" : item.platformName
+        Text(String(name.prefix(1)).uppercased())
             .font(.system(size: size * 0.45, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(Color(hex: provider.color), in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
+            .background(p.map { Color(hex: $0.color) } ?? Color.gray, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -145,16 +147,18 @@ struct ItemRow: View {
     let item: Item
 
     var body: some View {
-        let p = Providers.get(item.provider)
         HStack(spacing: 12) {
-            ProviderAvatar(provider: p)
+            ProviderAvatar(item: item)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
-                    Text(item.title.isEmpty ? p.name : item.title).font(.body.weight(.medium)).lineLimit(1)
+                    Text(item.displayTitle).font(.body.weight(.medium)).lineLimit(1)
                     if item.favorite { Image(systemName: "star.fill").font(.caption2).foregroundStyle(.yellow) }
                 }
-                Text(item.purpose.isEmpty ? Providers.fingerprint(item.secret) : item.purpose)
+                Text([item.title.isEmpty ? "" : item.platformName, Providers.mask(item.secret)].filter { !$0.isEmpty }.joined(separator: " · "))
                     .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
+                if !item.tags.isEmpty {
+                    Text(item.tags.joined(separator: " · ")).font(.caption).foregroundStyle(.tertiary).lineLimit(1)
+                }
             }
             Spacer()
             if let d = item.daysToExpiry(), d <= 30 {

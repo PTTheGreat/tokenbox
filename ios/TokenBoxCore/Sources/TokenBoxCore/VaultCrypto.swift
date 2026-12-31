@@ -14,14 +14,14 @@ import Foundation
 ///    authenticated data, so a server can't swap, relabel or splice records.
 public enum VaultCrypto {
     /// Input for the WebAuthn PRF extension. Constant: each passkey mixes in its own secret.
-    public static let prfInput = Data("tokenbox/v1/prf".utf8)
+    public static let prfInput = Data("keysquirrel/v1/prf".utf8)
 
     static func hkdf(_ secret: Data, salt: String, info: String) -> SymmetricKey {
         HKDF<SHA256>.deriveKey(inputKeyMaterial: SymmetricKey(data: secret), salt: Data(salt.utf8), info: Data(info.utf8), outputByteCount: 32)
     }
 
     public static func passkeyWrappingKey(prf: Data, accountId: String) -> SymmetricKey {
-        hkdf(prf, salt: accountId, info: "tokenbox/v1/passkey")
+        hkdf(prf, salt: accountId, info: "keysquirrel/v1/passkey")
     }
 
     // MARK: recovery code
@@ -41,12 +41,12 @@ public enum VaultCrypto {
 
     /// What the server sees when someone signs in with a recovery code.
     public static func recoveryAuth(_ code: String) throws -> String {
-        let key = hkdf(try recoveryBytes(code), salt: "", info: "tokenbox/v1/recovery-auth")
+        let key = hkdf(try recoveryBytes(code), salt: "", info: "keysquirrel/v1/recovery-auth")
         return key.withUnsafeBytes { Encoding.b64url(Data($0)) }
     }
 
     public static func recoveryWrappingKey(_ code: String, accountId: String) throws -> SymmetricKey {
-        hkdf(try recoveryBytes(code), salt: accountId, info: "tokenbox/v1/recovery-key")
+        hkdf(try recoveryBytes(code), salt: accountId, info: "keysquirrel/v1/recovery-key")
     }
 
     // MARK: AES-256-GCM
@@ -86,7 +86,7 @@ public enum VaultCrypto {
 
     public enum WrappedBy: String, Sendable { case passkey, recovery }
 
-    static func wrapAAD(_ accountId: String, _ by: WrappedBy) -> String { "tokenbox/v1/vault-key/\(accountId)/\(by.rawValue)" }
+    static func wrapAAD(_ accountId: String, _ by: WrappedBy) -> String { "keysquirrel/v1/vault-key/\(accountId)/\(by.rawValue)" }
 
     public static func wrapVaultKey(_ kek: SymmetricKey, vaultKey: Data, accountId: String, by: WrappedBy) throws -> Sealed {
         try seal(kek, vaultKey, aad: wrapAAD(accountId, by))
@@ -96,5 +96,5 @@ public enum VaultCrypto {
         try open(kek, wrapped, aad: wrapAAD(accountId, by))
     }
 
-    static func recordAAD(_ accountId: String, _ id: String, _ rev: Int) -> String { "tokenbox/v1/record/\(accountId)/\(id)/\(rev)" }
+    static func recordAAD(_ accountId: String, _ id: String, _ rev: Int) -> String { "keysquirrel/v1/record/\(accountId)/\(id)/\(rev)" }
 }

@@ -1,4 +1,4 @@
--- TokenBox server schema. Everything a person types is ciphertext by the time it gets here.
+-- KeySquirrel server schema. Everything a person types is ciphertext by the time it gets here.
 
 CREATE TABLE accounts (
   id            TEXT PRIMARY KEY,          -- random 128-bit id, no email or name

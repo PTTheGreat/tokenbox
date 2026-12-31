@@ -3,36 +3,36 @@
   "prf": "AQgPFh0kKzI5QEdOVVxjanF4f4aNlJuiqbC3vsXM09o=",
   "vaultKey": "//z59vPw7ern5OHe29jV0s/MycbDwL26t7SxrquopaI=",
   "keyWrap": {
-    "iv": "qTwimpfhHy8rmtrl",
-    "ct": "Xy5xowdzD3tghu9ORZp3RsqWAmpX7WVFCT0c/GDf9oxY+wgbbOzLvroaJm7oW+T6"
+    "iv": "rCTq4/ZFp9AiiOYU",
+    "ct": "gSLg3oui3i5sZ0zjyYQcosRLNEebe8lNsO8tHn4dCrsktNvdnGJp58yQKnlkpPsS"
   },
   "recoveryCode": "ABCD-EFGH-IJKL-MNOP-QRST-UVWX-YZ23-4567",
   "recoveryCodeTyped": " abcd efgh 1jkl mn0p qrst uvwx yz23 4567 ",
-  "recoveryAuth": "a3sO0KiggyanCE_69hTBRvzKNavj6DIqZtCJIAekLd4",
+  "recoveryAuth": "4BfXLUqO5M8xZXMguRo_Q_AQNEc6aI4rLOT9jlBZ9XQ",
   "recoveryWrap": {
-    "iv": "j8GS6jHvtvkcXj9r",
-    "ct": "ZKQErn4WJKDeyo0Fc/HQ9fNgmUUafEXoGN38U+wVaKWJPltW7CtIebarGBnCPh+a"
+    "iv": "wXCLQibjAIaXqWK/",
+    "ct": "wcquVPmtoq2LdQRVpVltt4j85dLvGIy05DwoJjL0HQT0fI2Bnr5EVsqSgiNxB2eN"
   },
   "records": [
     {
       "id": "11111111-2222-4333-8444-555555555555",
       "rev": 3,
-      "iv": "O8BfXVZkJrIwgniz",
-      "ct": "1CVi+FOYVFAg70vbm4gHT21sb7i14GDbU3c5ylpUpprTPuFSqEK38bmPqGpxIJ20m/IZeh7bNlJkLlBsERNZ7yD+YGE5KpylJhzHVB0+UpTmi9u32stOkos1OC/52RkndUj7Pfsy++6JUxkSTRhBS6qTmDYqEKVY0ahWiVTmv2XaLKfciTeuo3sPUa7VjKUmC7KjgDWzUqHY4vdwsMB5XCy5irrTLL4hRlE4AP9L3yOLh7ycM1WmC58sBRWoyk+klYMhU+pfrPNFds2L15tFYocShscZi3H5R8F6NhZ64d5TA7E5h5Kpf5ipQkQ5d3T3dt3licrKbpEUpjqjGQz3kZhWhUbW2PB8BKT7G5F9UzTGQYQe+vG+f+XkOdp5d5IJB8s3CpQc0U9pAyf0LVAxFlwpxDpP0TsurVE4rUCJ/9PeXX+KVJxxDD2TemzdMiwRXTYONPZsHRwYF4/VkIwOt3Bw+LobasnwyJibHS6/+zCs3EPctQ0groCFRsZ951MpQr9BYTmrqYisODkCTxcqyvKWepHT+mvQIBZYoBLoRMC3P19yoAeyrCnAv3/2jyDun6NFcsu/ZZgho0Nog19A9nJEnJq4KdmIvYDWg4L4MownD6pC3sXggDg3Ip3DEEYKMAgFqN39/za50+mj9oMxGjAwrLrBDm84mzy2qY8rIIiJD/WeJeIoqtz9pi8BHIGd2o/uXbKaskowQ+aGs52dKe4gl/pFNWEN24qdW/DMc2yOG7B9xnlJWdYqthUXixCJBNAp6Kn6kO9vvA/AXJZFKFz8V6IhenFYXOdsgqGErcvoxMwRNnfypocF0BQp5AJ/Ra2XLiBUCwFiDcaPqhXnBuP6G0GcZrS466wRUq/Nkq+FSZ0XJ02W31hwP1V5uIc41dgtcnOjeg32MvnC950CmUdVPAHgoMqhvOG1pARjbVIX7MOG1N7Mq6gQXGjtujd64IxRH+5Zwmpur6qpO3eqxZ1iGZAy/SH4KAccjzXXgTKcea1ET0l4ITGiHoVwHtdGHm+DZ+w0dfSZc1/d2kvIJRXrNe+oShnnzKaEu+N7Y2gGUk2DQqD8K0/ntqwOQCwU2Z4evgeiDwlFQAyb6gddnYQqpL5iKPX7GcrCYfWHpjngV/qShDvScoXzKYfNKws3xlfK+DTHkBu6mmcBWfN+/v2OO49Et0VAsN550gYB0+EA8q2u6cm1zXaBL0zODR/ZAerTGp9wwNxVhy/LmU4O7JKh0KuSKKiVEU6RODK5SbrE05UXPpXBSM1rHt+DhP6+CNizGX/i7sQqhIOiK4lMKGnbTOM27GbF34+47SZFpT9TcOU2rlixxQ3C1oWr9N+iP2mcjr9z3F4ltCvisuaTSQKbPqXUYCEKj2ClWmXYk4I=",
+      "iv": "yjc1SwbaZvgXZ0Kx",
+      "ct": "0PwSLfip9vZFQKNtv4U/KYVjNRhzVBZ1UzdZ0vUKbhP7HuWukElGzN7k+oCc0Qfb/rUOpNWDbhti4P6H/2xigGyNLWIqVdZBJYEibOrgEG4V3u1k0rfmOai8cm2JOksc+OXalR6HtBdt3n+UC5Csuy0E4s//weEFbG+cg/XHBStel7mHLiUs1bC8l0G+LcjEnejU7I1lTMo2rAOu5uhSz3pFjlitQD1IpLs1TeHmvrN1YAgVFGZAZ3smIU2xBIGvgN9xYkc55x/uno/lOvPSGOZrgP5zrYU3F8W+14EoMfGSQQ6qb7XB8XBe4UrkrvLNAqsdhsMP5Ldo8JnrS/x6An7VHjh4tMQlG3uVm9J9CB44jp226+IladMyRnpn1Dp+WW2N7qav5XbwO/lnDlYh7up/8FYE0rsQ6rA18BPZfdH1wDfjPTsuBduY8W52Y+90lysPiBildahg4VWrmWYgYeCTSoSqvvFzJ0oM97f8wlcXA4hGhGqLIva/Lj7g5NgM1ZiK2CrIfr80IusK4y8Nqg+xHb8xV4UxGq+UTrjM4ntpVuHUQg0HJbNAKV20ApHUTEl9xQIVcvnAVLo6SJCZiTaPCG6yVXPtJCrfiQZxfWadh9J62iLly7otIXyx4cCPTqpzK/412x5zgwN6/loiXMSVK7XmCDwCtUvO5FCy7k3tli7YZZdVfGUbQaZ/adfMbuugaZC+lASfLPsDzGs629lOQcUBAVhYk0pBma2Fn2dKrC/PsCttYPMb0MSLY8WHPVpzqn4VgLbL5z2wvkv20r7glhVlqhwNQAwVArPi78IXw1M/4h9XXkojxhFrUKEi22HkaJRhV3/7cGNKoWkDmw5+BfOOe6PSfccRRcbI9IItFCd04s16dFrAsJ94VerQNP0FiiZI1/Y1j8T36llLOKp6aBdNlLXPcPOGjq9Cdhx9/tnYIcYn3Uq0Aw7xxSmg8t7ruMuqymbQnMQdYYhO8ATYKTgxnnMx5EzYH82cqDlaQobw9XdbkGQc5K98zQHwCMKUwMUt27PBDtuBpYpDUoWniXpU68zzvEhKhaNjh4xvlyW5hVmng4QImWVDASKt4hcKIqOtFnsvpSSYy3Jz41/wPqjrpky3nZbKd3+6NtbHKdfMdf1EzN9EGj/qm4uCFWfoSr1aufjQeXKVMj5phPDii1fMvDSIDgx5OUtn6R7ogGOiSWD7Z4qQoEWyd3ff7q4LNZ0GhcEUnpEO4VO4pOgNbfc0+ivVbqyW/0aJ/Lqm2R5qHF96j4KbCfSx6tsYgpRFo8QfBoa1iGQ+FS9eOf/Ciq8SAdVgFSJG/dD4gcDtG2qULJubl1kj6w2wIUlZyx2OO61q6lXR/mTZTwsTf+mxQQjXhLPBt4kSKgJ+734=",
       "doc": {
         "type": "item",
         "id": "11111111-2222-4333-8444-555555555555",
         "provider": "openai",
+        "service": "",
         "title": "博客机器人",
         "secret": "sk-proj-AAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "purpose": "summaries",
-        "project": "",
-        "environment": "",
-        "account": "",
-        "baseUrl": "",
         "tags": [
           "work"
         ],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
         "notes": "",
         "fields": [
           {
@@ -44,36 +44,36 @@
         ],
         "favorite": false,
         "archived": false,
-        "createdAt": "2026-12-01T08:00:00.000Z",
-        "updatedAt": "2026-12-02T08:00:00.000Z",
-        "issuedAt": "2026-12-01",
         "history": [
           {
             "secret": "sk-old",
             "replacedAt": "2026-12-02T08:00:00.000Z"
           }
-        ]
+        ],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-02T08:00:00.000Z",
+        "issuedAt": "2026-12-01"
       }
     },
     {
       "id": "future",
       "rev": 1,
-      "iv": "WC8i1oExaz28DioR",
-      "ct": "432/9lQUSXnAGvNC8MeS6AMHx9Pai8LaDbGkv1rgeF9VFY8HQPbphUeM0ZL0OJA1btTC7MaTZ0pKTuAn2rpfTYt09NL9gZ32da8U/EncqvhSjovHLXUXq0HA7BsVsH5DK8LjPk38+KnpnvCrlx7ndLv/ldOII/lFDB1hbBOkbILkSHfk6Ay6MaBFCmyBs6/um1MuPoZmesmobOIJqrKRfcQsyALTgqisNvcuTxYPvCGfxYH4biMCpYBar0ZD9Uye6IlFf41uUbnU7vCTc4YFHcDXot8cf2CMO0pG0s9EQkJnGSSpXRoxwmk36C3MslnFZjNuP0HWFPCnX36sELFxPIv8D/bXt5Gai5KGOEvy/ifEcl84BtWHubQCA51wUT6CGCKSzBFQMMv1A7YohjtyCNDAOtUEvv5eTOM31W71yfDhAInxiHzpqWCxKtdtMFx+WWTPznK9S55lFGOA6Zfg178r34ITq+X+2ZIx1bx3HTnj/pn5YbHwYDnz7BznflpfrsJB4pzpUfWM4iqm5XY9GIHzELrYWEvmKPuv0wCb30dm6RQavVEkKQnfl+ifSsYh+750I5xpt9/BOSmK816P4/jcUSCKDjpTQ2Cg+PUbL+R9PWeEyj7eABTildujW4Bk2u902M69Z3jH+HNCNaZhtM2q5QG4keL7DHS5V75Hkoe/71f61jybT/m7R5ix4mIBXf2nV7SGHZup7SfOWnSZxot0lH2AO5QvgSggUHLpZ+M1zOERCWvxlpynT++fxQUaQuSvEbYtWt7ly5ZHOfUVG3XAX2nF7oUkXV/0OFrqimJgzYX3urP6BtO+BziQg9P7Wv1/rajE0V07y+COo4RMRdviruUL7n0zs6KzBDQXxcwRQSYsq3AQG7ob8tIcaLTz+J190Ec+WprRTBpG+iE6LgtPHhf/KxDiXX/tN4ovhfjGnMzliMEBJcHFhT+MXHsk2J2eZJLMuE0OTQxYFh9C6fI0PhZGxWdKAza+l571ILGqi8WVg44+iGTtbh7Y4mhDymscCWN1yQIIrtkMZboWofq4o+9xz3u5ZXmYYgxjS74OKr3fZqvlFlfO/gcq4pmI2gfv3qEF+OCm5LzXoW9vPk5slJHYgUqime96PYEOopvW1gUTbONC1P4ze1c8U+vE8All2/TBmdQPa38Piq/e4IzZ/U4x3jyhjJ/Gi4l3xmkWxU95xhoYvwkB+nJ0PHJvB/BGv5GjbUiOHcHsxJ9w5Owsho99AYppNbP5dgPNW5gD7n6gIICDBHwuzwDxjhaP2VVGn+tzN2AKnDKD5eqi/ZYm7azryph8HPJt8r0OcZd6PpTlNFbvNH+YCnSt4ahJZrxKKXwwUPJyOHCZ0dBewVrKaNVyH0a00l/5KTRqadQ=",
+      "iv": "gkR/Hw/VMwViz24j",
+      "ct": "51S0A2/fzFAESIPvNujzXb7IvUpljmY0pSlNZvGBkIe15pLdqTBpzjEP7SvWeG9jx3mruQil3PYOIU7jsv2nI1RhuSQLqR+be7BzbAQJWHYNqqnhAv656ba5V4m2eLUUO1m4i87d0pGul/XCapGDMAtPA2gheMOyw2wlNDXXjzD2lIQzvZoi2+ew6s8RBbijlA9VmgaybsoXRMePd4jNxlRC0DCYd/DYSIUWt/obEK+CioOynp7/0PmXZXXUeljd7rwVNY2oAqH21Sfbld4mPq1xJ4iwuVeKshfAtDeV4xFlPl5hC1rpW3cghjrvtvcwUdiu5MXBvRg0UQu6AfGpdWUBjDV+19WOjLCZvSPJ373ciqgxLgb1IjdPdU9KJH7GS7CdH6o19VsZ/z71XsXPRtplI5nUAbTB7r0/0bkJJITO1i7q1ntTOIfZNUKJUfFook+nM/46lPttQAz7iCz6KjU/EAFTiNjlDxKlsnVgCbA9IyjeIRVrwR4UT2tTgMEwFU3Rg+1FRa7sWTebRXaii0U/pPxsPa1EhvxI4nFmx/SieEwxccxw96Gx3v+AYFU9tPe7JhutwK3G8kddQ35WnO1haUD8Qe9jPjgvFipXqpb0pM6SsVXe5U+QmdLL+ZLbjuV935ybg8SyP5BPOhFIVgN6Od4Oqq27iYCJSKLjq+dg8twN5wxPFqNpNi5roJ+GK9vpmeTVuHzHct9snyRxHo9Jz8gx1c9xuSbs2VENIpsSbwmnUMNpGL5PCb6xosP0LUz/KuwS1JgdDIvqf700ZJIeMTBidiEe6D2noqMa0igGSg6IF7QE5/6AM62ltaQdumCM5dgjwgwe/WLRG7SEzKmrDdorSH1CRE8j8FwOUhONxYTZFu192TkdJ3qDxFKMVz2Z0xLAt+w/l2s3zVh1a5sDh1NaoWfXbPz9m1c1COy4VFXkXUzXAjd2pFpQ12a7Ycm0hor8Dn9mG9pD4o0PLg/MvfIwuMWnT45QKu2+U3Ni2VU18W9BC2VQftXlKR/tVrzqUcA+RZYfsvogN2WuWQpN3FJdNaP3g6uKQ1/a+5t0haqAeyt9crCxWsZ4COqgIdisny0XG7vfnM0WslkKkGegHhfrVlEYOZj6CC+RZjXOam7b9mMR1Fa70Qs38/tzjQawHaoczm4gX+9R2LOaZqnb+S9j4Wu6Y/DH8DJdmzoeVlV0j4l3uly5HXuLHZJhsI6UgUpeIREagQ0BnH3B+3dQ01ocomGBIJ6LRm/nXd8AR8Q4DSb9rRxl5sIyHZYaZ8m3xol8iS2z/FW3MMgoefHVD7dBHXQYBuVowZj6X2Lk8gJtKGRzvGjwJ/73yrJc8A7sC+/nvujC6sXYLCfHaPbDrmKwnJUQz2fgDp6FqK0=",
       "doc": {
         "type": "item",
         "id": "future",
         "provider": "openai",
+        "service": "",
         "title": "博客机器人",
         "secret": "sk-proj-AAAAAAAAAAAAAAAAAAAAAAAAAAAA",
-        "purpose": "summaries",
-        "project": "",
-        "environment": "",
-        "account": "",
-        "baseUrl": "",
         "tags": [
           "work"
         ],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
         "notes": "",
         "fields": [
           {
@@ -85,15 +85,15 @@
         ],
         "favorite": false,
         "archived": false,
-        "createdAt": "2026-12-01T08:00:00.000Z",
-        "updatedAt": "2026-12-02T08:00:00.000Z",
-        "issuedAt": "2026-12-01",
         "history": [
           {
             "secret": "sk-old",
             "replacedAt": "2026-12-02T08:00:00.000Z"
           }
         ],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-02T08:00:00.000Z",
+        "issuedAt": "2026-12-01",
         "futureField": {
           "nested": [
             1,
@@ -106,8 +106,8 @@
     {
       "id": "gone",
       "rev": 2,
-      "iv": "tpQ1GGTwhHyVVXg4",
-      "ct": "PacuW59c0ubWrLZYfGx/19FgmYKe24MzIXialhtaHTMo0wbYxwI6jKreE1CvJuNyqAPq8yTp5mDkBFBD1NHLP6xQkmntSBV938UWdxgg8ETNePZ6hwrlEiAaJHP4t59T/yT8nKITbXxxb/+9esHfnYBiWWg3RsJ7bFbZmhXohwT625TbHMVPwXnX6EIIuoMpUkbQeI7lOstH5pJy1OLLEezuTLygAAENfbP33OlVstXgOeRZ+/f7s/6ZYGKoLQNKtlvFvAa2UTRN/wsitTP17Se4H94mMEO40/vRNCujZ3n2WQb6MBcJBy7qL0VQ7qYok7g798S75SK0he7/RRPjuGkk5gV6Ve3uJgxqWXrV16YPbe8ycU3Hjeja/i9DspAtba6UXLz1u850wKVGFLYaqtStocHWRMTNNCkjamILi0A1N0Ds2dvs68KQK16T/9LCmFSst0X3R+WE8Y5FH4PJKx9oM9FOEwsYMBoANa2HtpFgBGOdZUWiczwheiQtZBykOplXWfYnGPcOErnhq3zqAA3H2y2X09YgPOH0UXgXvSTYN2ip0PHPvujZW4vWMKN//IlbSD+iC241slFM6mSZAKjGLL3uDsAZIndzf8XsiRh1cBdLp9tHPZOP7EtuyAxfLOp6yUgBe5QzRSv0kjz3/7Zk+B0uVfVZlOg1kfrkIMt2kyfO+aB9GAk0iuymy/5W",
+      "iv": "Cj5l0/JOxFCXOQ+u",
+      "ct": "GE/tQtGikbBsltWrD9L2omLGEa9VLXyImrVZD8O8Tf1GY751SElJVYAyG1T/FsXL2VJPc9pJEyTipqi3mKFQL7aZJr/1I4x18NP6ZsqbJr0AhvPVdAWWeTqsl7W7Ydq3/22ZbckG/Z8JHyG56+SpKlzXAgEFN5el9PTJXt2YSYQ4w2scB6isO3UYEOuPh02GXOjZpp8NHh93C3j/TCBltC9QoDqgHz6UFXxsNfBzLE6FQwk2yeU4jbqEMIEdAD8vmCsDXDfw/Mt8R0VDvjd8w+ofQq3cK0zzPCJyiVO8L4m30wocAiP9wNWbR2sNeiDtmUwt4Qqox2mng2vIOGbfjS2wYXl0b7UxlusyP2uyoH6KLpdOcg/qglzhsM8DEzeKYAc3eM/0/hzuIWVQr5VG68yBvIOrNl+/CzLiIr4upkPEypmAZh/C90tp//gXlT1LsTqb8HZRjYVSRUJubta6PJvnZS+d63lSnnYEze89o8wD7VYNAMERjXPS1l+wi4YI7qIjAhsIhIXPdI6UoW7px0zO9WBNvjuBRRLvc2cpBbDimmDrXq37vCiUEN4UdCG/xodUtW99eYNmt1Bxi4IgIfxd46lFWjh9oC5GMHcgpGX2ouFdY0gNbklpCaKwjWUr6FVlQxCM8HY7BEtjVaCbMtKtSdfdWJDK9mqQoV6zt55yecegSynBeuHVZWkDaxjF",
       "doc": {
         "type": "deleted",
         "id": "gone",
@@ -117,8 +117,8 @@
     {
       "id": "settings",
       "rev": 1,
-      "iv": "E5bNM0yGtqshhhiy",
-      "ct": "6Wr0GW/Sx5INp2vx95RDmj/H4xkN8RV8eNE58S0/iKE+fhDcrjtD0MBrvEiQ4XvolfVYOCPaDcs26+xerHLh2IuGx2xZmC+C9mvuSRSTmkrHYCKiE8pnxcHMs1kx5ZhypjV+I0Q2k2NtTs/b7ynxEz9x9Jra+pZX9jmoXXx5RGoiXkH/+Fd5AQB6gNvkIzW9i9faC9Eq4aHVQINPE8muiBhDvCTgtqWiBgfypr6Qn0pbbDIA9Kk3bRlfrdal3gJel1S4GCbW7TLummj6gzIh8aoZlAJwDmyWPXsyeecsWO7nbpC0YZLCyfTCGMRQXpRciopYojeai+bSvXHpA2bD/dhpVpqfqoehWqWho7XYpH73n4chSrBd+EuRx71/j0j804i7zuBSgvBSdu5AvBeMLROVtIfQnFZbdBOYaJ4N3oSHwtQaIe42kjMz49th5N7EEz9548aBapdWi0ovVzW9uO4Szx6JgSmVXMUC/OMj+wIvvSIU3bs1DMnfdVfEDwqNstRHP1SzrsqXBd90lrjKe6NMYhb72I4fyhMoXPT1oA0QSlmyrqVp3bUlgN+9ESFpmJeH/dqgUBhBm8u2KOEYmbWF3Y3FRTvoXoYK242pFY2lW42E7wcb7B1YiYGwN6CSVgdnY63ZaIvbxuPoXrlmAfExdAfaJTgETtI/XbnKB8ac2JFWHy6PY/+2oCG9U9fl",
+      "iv": "cdLWeFJMDtMmgvLW",
+      "ct": "GtZW99bqZhB/8qKfE9BBmIjM6+fUd2//SQgqsuHfNtOfLdewR1fMMqEvQuWegV8s+pALtyiHuM7iUNR/Cu+LrWZQ7fNCXQPK1lFmTXTiW11r1+gn8On6CrmjPE5ofzDlxR7Zq6MsDEgOGUMCAoUYYln/6ly7KSXry23Kfj8Tjt2M9ZcMzfYtlzbhQKOnemNQB28QO1yaLvHD5NjM/ioPTIPi2bKsAXAUorcXd01rtitzbe0O6HNmJc6zWwgoqdK1OlsPbgz88g1le6BuagdltVHwtAxR/bnZdEtr53uTsKxgfaGtxKpF7j/Om29opgwuQXgeyehDRoT6/fmHwxT9L9syqw0OHDKky5sje4u1+Bn9+HhU4Yk1k6bA5dlGU9PX3b0jKrFo4Asf9tW9NaGKAGZeiK7buCcEjTd02DoW3arPrCalbeJXS8rQIQ9zS5nvSd86jzObmPoqat2rh5Rok24hcJuu3BzY2pFWzIRe7VnhQMRRTgWtJAXn2CcCyGmf43qszaGizMmLqH7zTsCMlFuNXpffKsnBvc5ycErplt0RkVya7wTxGoN3OUxqvRNKrpo5VGxSyk8z3Lb1kXVkrh5ZQXWiZEvcwyOnmSe7OkkB8tLP0iKtF36q8CJiL9NwUx7fHkhyS9cKNskDeQL5P9/M89PBAcSjZi9mdSN7fKqITHzvnD98Q3iY7mYtMpS4",
       "doc": {
         "type": "settings",
         "id": "settings",
@@ -133,16 +133,16 @@
       "type": "item",
       "id": "11111111-2222-4333-8444-555555555555",
       "provider": "openai",
+      "service": "",
       "title": "博客机器人",
       "secret": "sk-a",
-      "purpose": "summaries",
-      "project": "",
-      "environment": "",
-      "account": "",
-      "baseUrl": "",
       "tags": [
         "work"
       ],
+      "env": "",
+      "url": "",
+      "account": "",
+      "baseUrl": "",
       "notes": "",
       "fields": [
         {
@@ -154,25 +154,25 @@
       ],
       "favorite": false,
       "archived": false,
+      "history": [],
       "createdAt": "2026-12-01T08:00:00.000Z",
       "updatedAt": "2026-12-05T00:00:00.000Z",
-      "issuedAt": "2026-12-01",
-      "history": []
+      "issuedAt": "2026-12-01"
     },
     "b": {
       "type": "item",
       "id": "11111111-2222-4333-8444-555555555555",
       "provider": "openai",
+      "service": "",
       "title": "other",
       "secret": "sk-b",
-      "purpose": "summaries",
-      "project": "",
-      "environment": "",
-      "account": "",
-      "baseUrl": "",
       "tags": [
         "work"
       ],
+      "env": "",
+      "url": "",
+      "account": "",
+      "baseUrl": "",
       "notes": "",
       "fields": [
         {
@@ -184,30 +184,30 @@
       ],
       "favorite": false,
       "archived": false,
-      "createdAt": "2026-12-01T08:00:00.000Z",
-      "updatedAt": "2026-12-04T00:00:00.000Z",
-      "issuedAt": "2026-12-01",
       "history": [
         {
           "secret": "sk-z",
           "replacedAt": "2026-11-01T00:00:00.000Z"
         }
-      ]
+      ],
+      "createdAt": "2026-12-01T08:00:00.000Z",
+      "updatedAt": "2026-12-04T00:00:00.000Z",
+      "issuedAt": "2026-12-01"
     },
     "merged": {
       "type": "item",
       "id": "11111111-2222-4333-8444-555555555555",
       "provider": "openai",
+      "service": "",
       "title": "博客机器人",
       "secret": "sk-a",
-      "purpose": "summaries",
-      "project": "",
-      "environment": "",
-      "account": "",
-      "baseUrl": "",
       "tags": [
         "work"
       ],
+      "env": "",
+      "url": "",
+      "account": "",
+      "baseUrl": "",
       "notes": "",
       "fields": [
         {
@@ -219,9 +219,6 @@
       ],
       "favorite": false,
       "archived": false,
-      "createdAt": "2026-12-01T08:00:00.000Z",
-      "updatedAt": "2026-12-05T00:00:00.000Z",
-      "issuedAt": "2026-12-01",
       "history": [
         {
           "secret": "sk-b",
@@ -231,7 +228,10 @@
           "secret": "sk-z",
           "replacedAt": "2026-11-01T00:00:00.000Z"
         }
-      ]
+      ],
+      "createdAt": "2026-12-01T08:00:00.000Z",
+      "updatedAt": "2026-12-05T00:00:00.000Z",
+      "issuedAt": "2026-12-01"
     }
   },
   "detect": [
@@ -240,24 +240,21 @@
       "providers": [
         "anthropic"
       ],
-      "prefix": "sk-ant-api03-",
-      "fingerprint": "sk-ant-api03-…0123"
+      "prefix": "sk-ant-api03-"
     },
     {
       "secret": "sk-proj-abcdefghijklmnopqrstuvwxyz",
       "providers": [
         "openai"
       ],
-      "prefix": "sk-proj-",
-      "fingerprint": "sk-proj-…wxyz"
+      "prefix": "sk-proj-"
     },
     {
       "secret": "ghp_abcdefghijklmnopqrstuvwxyz0123456789",
       "providers": [
         "github"
       ],
-      "prefix": "ghp_",
-      "fingerprint": "ghp_…6789"
+      "prefix": "ghp_"
     },
     {
       "secret": "sk-0123456789abcdef0123456789abcdef",
@@ -265,20 +262,314 @@
         "deepseek",
         "dashscope"
       ],
-      "prefix": "sk-",
-      "fingerprint": "sk-…cdef"
+      "prefix": "sk-"
     },
     {
       "secret": "just-a-password",
       "providers": [],
-      "prefix": "",
-      "fingerprint": "…word"
+      "prefix": ""
     },
     {
       "secret": "short",
       "providers": [],
-      "prefix": "",
-      "fingerprint": "•••••"
+      "prefix": ""
     }
-  ]
+  ],
+  "names": [
+    {
+      "item": {
+        "type": "item",
+        "id": "n",
+        "provider": "openai",
+        "service": "",
+        "title": "OpenAI",
+        "secret": "sk-proj-abc",
+        "tags": [],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-01T08:00:00.000Z",
+        "issuedAt": "2026-12-31"
+      },
+      "platformName": "OpenAI",
+      "isUnnamed": true,
+      "variables": [
+        {
+          "name": "OPENAI_API_KEY",
+          "value": "sk-proj-abc",
+          "label": ""
+        }
+      ],
+      "dotenv": "OPENAI_API_KEY=sk-proj-abc"
+    },
+    {
+      "item": {
+        "type": "item",
+        "id": "n",
+        "provider": "openai",
+        "service": "",
+        "title": "blog summaries",
+        "secret": "sk-proj-abc",
+        "tags": [],
+        "env": "BLOG_OPENAI_KEY",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-01T08:00:00.000Z",
+        "issuedAt": "2026-12-31"
+      },
+      "platformName": "OpenAI",
+      "isUnnamed": false,
+      "variables": [
+        {
+          "name": "BLOG_OPENAI_KEY",
+          "value": "sk-proj-abc",
+          "label": ""
+        }
+      ],
+      "dotenv": "BLOG_OPENAI_KEY=sk-proj-abc"
+    },
+    {
+      "item": {
+        "type": "item",
+        "id": "n",
+        "provider": "",
+        "service": "My Crawler",
+        "title": "",
+        "secret": "abc def#1",
+        "tags": [],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-01T08:00:00.000Z",
+        "issuedAt": "2026-12-31"
+      },
+      "platformName": "My Crawler",
+      "isUnnamed": true,
+      "variables": [
+        {
+          "name": "MY_CRAWLER_API_KEY",
+          "value": "abc def#1",
+          "label": ""
+        }
+      ],
+      "dotenv": "MY_CRAWLER_API_KEY=\"abc def#1\""
+    },
+    {
+      "item": {
+        "type": "item",
+        "id": "n",
+        "provider": "",
+        "service": "",
+        "title": "x",
+        "secret": "plain",
+        "tags": [],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-01T08:00:00.000Z",
+        "issuedAt": "2026-12-31"
+      },
+      "platformName": "",
+      "isUnnamed": false,
+      "variables": [
+        {
+          "name": "API_KEY",
+          "value": "plain",
+          "label": ""
+        }
+      ],
+      "dotenv": "API_KEY=plain"
+    },
+    {
+      "item": {
+        "type": "item",
+        "id": "n",
+        "provider": "aws",
+        "service": "",
+        "title": "deploy bot",
+        "secret": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+        "tags": [],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [
+          {
+            "id": "a",
+            "label": "Access key ID",
+            "value": "AKIAIOSFODNN7EXAMPLE",
+            "secret": false
+          },
+          {
+            "id": "b",
+            "label": "Region",
+            "value": "us-east-1",
+            "secret": false
+          },
+          {
+            "id": "c",
+            "label": "",
+            "value": "",
+            "secret": false
+          }
+        ],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-01T08:00:00.000Z",
+        "issuedAt": "2026-12-31"
+      },
+      "platformName": "AWS",
+      "isUnnamed": false,
+      "variables": [
+        {
+          "name": "AWS_SECRET_ACCESS_KEY",
+          "value": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+          "label": ""
+        },
+        {
+          "label": "Access key ID",
+          "value": "AKIAIOSFODNN7EXAMPLE",
+          "name": "AWS_ACCESS_KEY_ID"
+        },
+        {
+          "label": "Region",
+          "value": "us-east-1",
+          "name": "AWS_REGION"
+        }
+      ],
+      "dotenv": "AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY\nAWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE\nAWS_REGION=us-east-1"
+    },
+    {
+      "item": {
+        "type": "item",
+        "id": "n",
+        "provider": "aws",
+        "service": "",
+        "title": "AWS",
+        "secret": "AKIAIOSFODNN7EXAMPLE",
+        "tags": [],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-01T08:00:00.000Z",
+        "issuedAt": "2026-12-31"
+      },
+      "platformName": "AWS",
+      "isUnnamed": true,
+      "variables": [
+        {
+          "name": "AWS_ACCESS_KEY_ID",
+          "value": "AKIAIOSFODNN7EXAMPLE",
+          "label": ""
+        }
+      ],
+      "dotenv": "AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE"
+    },
+    {
+      "item": {
+        "type": "item",
+        "id": "n",
+        "provider": "",
+        "service": "Ünïcode 服务",
+        "title": "",
+        "secret": "a\"b",
+        "tags": [],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-01T08:00:00.000Z",
+        "issuedAt": "2026-12-31"
+      },
+      "platformName": "Ünïcode 服务",
+      "isUnnamed": true,
+      "variables": [
+        {
+          "name": "N_CODE_API_KEY",
+          "value": "a\"b",
+          "label": ""
+        }
+      ],
+      "dotenv": "N_CODE_API_KEY=\"a\\\"b\""
+    }
+  ],
+  "legacy": {
+    "doc": {
+      "type": "item",
+      "id": "old",
+      "provider": "openai",
+      "title": "old one",
+      "secret": "sk-old-1",
+      "purpose": "kept as is",
+      "tags": [],
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z",
+      "history": []
+    },
+    "completed": {
+      "provider": "openai",
+      "service": "",
+      "title": "old one",
+      "secret": "sk-old-1",
+      "tags": [],
+      "env": "",
+      "url": "",
+      "account": "",
+      "baseUrl": "",
+      "notes": "",
+      "fields": [],
+      "favorite": false,
+      "archived": false,
+      "history": [],
+      "type": "item",
+      "id": "old",
+      "purpose": "kept as is",
+      "createdAt": "2026-01-01T00:00:00.000Z",
+      "updatedAt": "2026-01-01T00:00:00.000Z"
+    }
+  }
 }

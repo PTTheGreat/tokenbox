@@ -1,18 +1,18 @@
 {
   "accountId" : "Qm9iIHRoZSBTcXVpcnJlbA",
   "keyWrap" : {
-    "ct" : "okUnwONjyP39vcnYvGKUXXQz+WAB1HNHnwC0gzADOmOgYS5BRRRlufSOQ8h68uz4",
-    "iv" : "b/sQ38PSrW/IZ455"
+    "ct" : "7pLfQQ65VQfDOSu8+DbhHsn8hRfDNiy2gw3c8nSlAlCkZsmDhdha6ZkQbUAPyt0y",
+    "iv" : "ONUvZXELYEIzP6X2"
   },
-  "prf" : "Cb/Img04F3TWD4xn2FdVoKG7gOOVPlcUOOAk4yXXa/c=",
+  "prf" : "xJJBqvmMgqXKtqRlbZAXDMoIB48DtwKRVR44C6VT4Bc=",
   "record" : {
-    "ct" : "8Of/fjcfnd9p9mUlYYX3O8Ng/I9hqAQM+9PpyHlLwUEqUwQ060aCFs6kNZomU6ttT4CKszzByUWoGTaeTs8cZWCgxDVCIaAA05Qu8+rJt+IcClDXcb917coS1TB8qvaRRhBMr8GD4U8PK9dd++2vToWw9cJYO4qxSi0MhqJ8qLAC78Flj6LAY6EFx4CpDPK8A/U6Qd7MMh8Xh0AXE5TizEHSh8wOKAg4/tz9RQtAtFbFj2oyvYN61KQFS4paf8ygb7GmsMG0rULrvFioBrn+uP47Y4SdSq3uimeiFqB+IT4ZpyoJ6DyuWDBTV1UnufKCx6zcSu4z5p6ynDMrIzlWzT+HxoLTyCA3VNbGyLClfiL7CJawNbrEkQ2TTj7BjoJYAudA1YLhwd+KKw5E93B/MxYOieQOzf2l0TOtoHIsXvCKDIizg3R8gHJqwJOQBbUiDFhhtbIJZD4GBh1mBGYehpiJkNEU7/dSkypdLxAb3UbFMP7j0tuoborXffpGijbjIOfCyDmqmSTeNf9wUD6EEpjj7VVlBPBZoNt58qgjnPLLB8xvdkmU1ZowGPD7skn1vKXfmocuZ0fHSH8gsDMeWNNstgU2sP1O3Q+XAWiehp1V8jwACCUPmTikDqczf7jWlkkdNc6QiC0oBanyO12d+26U+7WAhR0BuhUYsy15dTP44WOebpMGtwGuBV58WGJA",
+    "ct" : "++l+uiqNjMrBRblKzHBV+ZhUNhGWTmvbOe2lp8Ak0GR8VjYMM3zjq5QDJhXPEofPvJlrhUp+QnlA9jyv+XMBTW9KVRLjb45gAJprt021hOIdW6LTJwW4uOJYoHXFW5wtAQTHUAtYGyPiDfVUFeAYB9BakvI4KQxu6VcNFZmxPqj6vKhW2Bj3+vBZ4vN7gtpOhweAegTyMbVYbkDQl7Gu1xszGteqcDl4NqpI+e7mnfL/ElGVmkrue/u32KutrlfpfTCLxAHZBfB7iMf06wqf8vCE8TeEU8ekcXfLPKqx0fxSGbm6wv0pScKlxXezstIixN1967VvZtda/XBLCQ4tZVJ06Ou9RO/skh/W4VC4n6to2CkgFGjkUBOIm7r86owbuM7qFo7W5ATTM3Gt6PzOs5L5ddK4GDxOAb04KbRCYgMusspXoR+xsd3LlSxTSbXpfwktUJCROiEstNR6dJHimXxs+K3MMxIRDl2/R1jiWwC4qfD5JkpQnVV2wLEycb2XkCdEoLeWtj5yL4CLpIgRTbw0aeMRBFIwL+2dEGq+YbSZX00NiJ6nWOHD8dZd9lNjjnSWMwKWif9Mtl/9M+p+FeTRehpFI/6tXtbu/NKI7bY/FBjS65qUQOxxO0khM2+K+H6KwehkP/dZvi23HWK2y0gMToWQBTyBdRRWMHd19EdnNZlC29MfMxTcSt8Okw6Zrmt2OxWTNYMnx6WFXDtVqHXu/8tC7o0EhMYmFeOAi401BgrIWFHYdugQjMoEFUiVov1lCxzD+MRqlr2t+91sFeJEBFN/lbUaYeVxofOCmWfnmcSI5UkgYG3MFkD3lWUhMGV7z722Rwa2SiFcgCgYFUiRpWbjsu0JZsXAGZ7T7SepNkdKHACLD9TJ+J5pQfnZX2dsHIGBwbTA2sAAVRZYprdN2mwXtLrKipXersOPHBuUy1ar/IkrsQBS+HC1ASgV6GL0N6hVYavH82lU5a/P8vNB5lzni37gqhuw8I06aLpbvlL3oK07aKCNd2Y4eoc9vHcFTL7bV02NuQf6QmDQzc5JxLa6akV1V4hi/IDMaar+ShyEE4L+Vx7lBU4YPqp61DBhBt+oPThknBJiuKMbh7lXRyzcY0BfdxfzSAicTzE/ZCEvCgoRzffOeN00SKrzqFouAzmFQqo+ofpe/PToZM7mxH1rXPHf9T9vQVDohKy+xLoQmQ1/AlWmhZIS0kd/5CehokneLK755HXnVs1khJ1In/OH7YpdKkHNu7a7e6jWqBHxpi+zVaIekMqsVakAwxiCia2zHSyj4OmODZaZdY8uLA8OKzB9nDNM8n7FcwMVdmzZm7Lrfy5uUdqz6RxL4MXdU6i1ipCax+c4gY2fSYvORvr7KNpmx//otsRuihw=",
     "doc" : {
       "account" : "",
       "archived" : false,
       "baseUrl" : "",
-      "createdAt" : "2026-12-31T15:03:56.911Z",
-      "environment" : "",
+      "createdAt" : "2026-12-31T15:12:06.641Z",
+      "env" : "",
       "favorite" : false,
       "fields" : [
         {
@@ -25,28 +25,28 @@
       "history" : [
 
       ],
-      "id" : "da2af044-dbb0-48f5-95ed-9bf9d3e0e74e",
+      "id" : "56c684e8-db37-44ca-b601-5d4bc9421b64",
       "issuedAt" : "2026-12-31",
       "notes" : "",
-      "project" : "",
-      "provider" : "custom",
-      "purpose" : "",
+      "provider" : "anthropic",
       "secret" : "sk-ant-api03-fromswiftfromswiftfromswift",
+      "service" : "",
       "tags" : [
         "personal"
       ],
       "title" : "从 iPhone 保存",
       "type" : "item",
-      "updatedAt" : "2026-12-31T15:03:56.911Z"
+      "updatedAt" : "2026-12-31T15:12:06.641Z",
+      "url" : "https://platform.claude.com/settings/keys"
     },
-    "id" : "da2af044-dbb0-48f5-95ed-9bf9d3e0e74e",
-    "iv" : "LR2CLHba4pu/mrsU",
+    "id" : "56c684e8-db37-44ca-b601-5d4bc9421b64",
+    "iv" : "AIEuOzOydf0eoUkA",
     "rev" : 1
   },
-  "recoveryAuth" : "H-wxpxQPDfenkN8mbbRqZa3te94vp_aaBHY_EVmWqt8",
-  "recoveryCode" : "ZG3B-IMWS-LPAL-HHAT-B3PN-EFO5-OV52-PUDQ",
+  "recoveryAuth" : "zMBIFeoqyug9-tcnsz7zmgWF3yFUxQopSQZGYpEiuKM",
+  "recoveryCode" : "BOZN-3FLS-DDMZ-2OAJ-4AVQ-TLUJ-RVF3-RULE",
   "recoveryWrap" : {
-    "ct" : "fklR9Dr9XiC7AE0pHx5FtBwRUA6OVGgw+bqvYJvdm2TEoGamTAFCDMTC9j7PHjSP",
-    "iv" : "J5iq/15fYvah+bTP"
+    "ct" : "mIlA+RsMC99bD0jTh3PtAhTlCkp6Z8Uz25ICi0zH8vrsyqguK40Y8oekcxvb07TR",
+    "iv" : "1ZeEAMj8QlYaT0Qz"
   }
 }

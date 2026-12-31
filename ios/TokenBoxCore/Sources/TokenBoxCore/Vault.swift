@@ -68,7 +68,7 @@ public actor Vault {
     /// nil when a record fails authentication: tampered with or damaged, so it is never shown.
     private func decrypt(_ r: WireRecord) throws -> Doc? {
         let k = try requireKey()
-        return try? VaultCrypto.openJSON(k, r.sealed, aad: VaultCrypto.recordAAD(accountId, r.id, r.rev), as: Doc.self)
+        return (try? VaultCrypto.openJSON(k, r.sealed, aad: VaultCrypto.recordAAD(accountId, r.id, r.rev), as: Doc.self)).map(complete)
     }
 
     private func encrypt(_ doc: Doc, rev: Int) throws -> CachedRecord {

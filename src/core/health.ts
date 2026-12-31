@@ -1,7 +1,7 @@
 import { sha256Hex } from "./crypto";
-import type { Item } from "./items";
+import { isUnnamed, type Item } from "./items";
 
-export type IssueKind = "expired" | "expiring" | "duplicate" | "no-purpose" | "old";
+export type IssueKind = "expired" | "expiring" | "duplicate" | "unnamed" | "old";
 
 export interface Issue {
   kind: IssueKind;
@@ -17,7 +17,7 @@ export function daysUntil(dateIso: string, now = Date.now()): number {
   return Math.ceil((new Date(dateIso).getTime() - now) / DAY);
 }
 
-/** Local-only checks, the TokenBox equivalent of a password-manager security report. */
+/** Local-only checks, the KeySquirrel equivalent of a password-manager security report. */
 export async function analyze(items: Item[], now = Date.now()): Promise<Issue[]> {
   const issues: Issue[] = [];
   const live = items.filter((i) => !i.archived);
@@ -32,7 +32,7 @@ export async function analyze(items: Item[], now = Date.now()): Promise<Issue[]>
       if (d < 0) issues.push({ kind: "expired", itemId: it.id, days: -d });
       else if (d <= 14) issues.push({ kind: "expiring", itemId: it.id, days: d });
     }
-    if (!it.purpose.trim()) issues.push({ kind: "no-purpose", itemId: it.id });
+    if (isUnnamed(it)) issues.push({ kind: "unnamed", itemId: it.id });
     const issued = it.issuedAt ?? it.createdAt;
     const age = Math.floor((now - new Date(issued).getTime()) / DAY);
     if (age > 180) issues.push({ kind: "old", itemId: it.id, days: age });
