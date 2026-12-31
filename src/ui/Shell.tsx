@@ -1,54 +1,30 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { readPaste, type Line } from "../core/capture";
+import { wipe } from "../core/encoding";
+import { byRecent, isFrom, matches } from "../core/find";
 import { analyze, type Issue } from "../core/health";
-import { blankItem, type Item } from "../core/items";
-import { detectKey, getProvider, parseDotenv, providerFromEnvName } from "../core/providers";
+import { blankItem, platformName, type Item } from "../core/items";
+import { detectKey } from "../core/providers";
 import type { Syncer } from "../core/sync";
 import type { Vault } from "../core/vault";
-import { wipe } from "../core/encoding";
 import { Detail } from "./Detail";
 import { Editor } from "./Editor";
-import { Health } from "./Health";
-import { Icon, Logo } from "./icons";
 import { EnvImport } from "./EnvImport";
-import { Button, Confirm, IconButton, ProviderLogo, explain, maskKey, useApp } from "./parts";
+import { Health } from "./Health";
+import { Icon } from "./icons";
+import { Button, Confirm, IconButton, PlatformLogo, explain, lastFour, useApp } from "./parts";
 import { Settings } from "./Settings";
+import { Squirrel, Wordmark } from "./Squirrel";
 
-export type View = { kind: "all" | "favorites" | "archived" | "health" | "settings" } | { kind: "project" | "provider"; value: string };
+type View = { kind: "all" | "favorites" | "archived" | "health" | "settings" } | { kind: "tag" | "platform"; value: string };
 type Pane = { mode: "none" } | { mode: "view"; id: string } | { mode: "edit"; item: Item; isNew: boolean };
 
 const same = (a: View, b: View) => a.kind === b.kind && ("value" in a ? a.value : "") === ("value" in b ? b.value : "");
 
-function matches(it: Item, q: string): boolean {
-  const p = getProvider(it.provider);
-  const hay = [it.title, it.purpose, it.project, it.account, it.notes, p.name, p.env, ...it.tags, ...it.fields.filter((f) => !f.secret).map((f) => `${f.label} ${f.value}`)].join("\n").toLowerCase();
-  // Keys match by what's visible in a provider's dashboard: how they start and how they end.
-  const key = it.secret.toLowerCase();
-  return q.split(/\s+/).every((w) => hay.includes(w) || (w.length >= 2 && (key.endsWith(w) || key.startsWith(w))));
-}
-
-/** A new item from pasted text, or the lines of a .env file, or null for anything else. */
-export function readPaste(text: string): { item: Item } | { env: { name: string; value: string }[] } | null {
-  const s = text.trim();
-  if (!s || s.length > 200_000) return null;
-  if (!/\s/.test(s) && !/^[A-Za-z_]\w*=/.test(s)) {
-    const d = detectKey(s);
-    if (!d.providers.length && (s.length < 20 || /^https?:/.test(s))) return null;
-    const provider = d.providers[0] ?? "custom";
-    return { item: blankItem({ secret: s, provider, title: d.providers.length ? getProvider(provider).name : "" }) };
-  }
-  const env = parseDotenv(s).filter((l) => l.value.length >= 8);
-  if (env.length === 1 && s.split("\n").length === 1) {
-    const provider = detectKey(env[0].value).providers[0] ?? providerFromEnvName(env[0].name) ?? "custom";
-    return { item: blankItem({ secret: env[0].value, provider, title: provider === "custom" ? env[0].name : getProvider(provider).name }) };
-  }
-  return env.length ? { env } : null;
-}
-
-export function SyncBadge({ vault, syncer, compact }: { vault: Vault; syncer: Syncer; compact?: boolean }) {
+function SyncBadge({ vault, syncer, compact }: { vault: Vault; syncer: Syncer; compact?: boolean }) {
   const { t, account, platform, toast } = useApp();
   const s = syncer.state;
-  const pending = vault.pending;
-  const label = s === "synced" && pending ? t.s_pending(pending) : t[`s_${s}`];
+  const label = s === "synced" && vault.pending ? t.s_pending(vault.pending) : t[`s_${s}`];
   const icon = s === "offline" ? <Icon.Offline /> : s === "error" || s === "signed-out" ? <Icon.Alert /> : s === "syncing" ? <Icon.Sync className="spin" /> : <Icon.Check />;
   const again = async () => {
     if (s !== "signed-out") return syncer.run();
@@ -71,18 +47,19 @@ export function SyncBadge({ vault, syncer, compact }: { vault: Vault; syncer: Sy
 }
 
 export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer: Syncer; onLock: () => void; onGone: () => void }) {
-  const { t, platform, toast, copy } = useApp();
+  const { t, platform, toast, copy, used } = useApp();
   const version = useSyncExternalStore(vault.subscribe, () => vault.version);
   const items = useMemo(() => (vault.locked ? [] : vault.items()), [vault, version]);
   const [view, setView] = useState<View>({ kind: "all" });
   const [pane, setPane] = useState<Pane>({ mode: "none" });
   const [query, setQuery] = useState("");
-  const [env, setEnv] = useState<{ name: string; value: string }[] | null>(null);
+  const [env, setEnv] = useState<Line[] | null>(null);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
+  const [dropping, setDropping] = useState(false);
   const dirty = useRef(false);
   const search = useRef<HTMLInputElement>(null);
-  const list = useRef<HTMLUListElement>(null);
+  const list = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let on = true;
@@ -92,25 +69,28 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
   const troubled = new Set(issues.map((i) => i.itemId)).size;
 
   const live = items.filter((i) => !i.archived);
-  const counts = (pick: (i: Item) => string) => {
+  const counts = (pick: (i: Item) => string[]) => {
     const m = new Map<string, number>();
-    for (const i of live) if (pick(i)) m.set(pick(i), (m.get(pick(i)) ?? 0) + 1);
+    for (const i of live) for (const v of pick(i)) m.set(v, (m.get(v) ?? 0) + 1);
     return [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]));
   };
-  const projects = counts((i) => i.project);
-  const providers = counts((i) => i.provider);
+  const tags = counts((i) => i.tags);
+  const platforms = counts((i) => [platformName(i)].filter(Boolean));
 
   const scoped = items.filter((i) => {
     if (view.kind === "archived") return i.archived;
     if (i.archived) return false;
     if (view.kind === "favorites") return i.favorite;
-    if (view.kind === "project") return i.project === view.value;
-    if (view.kind === "provider") return i.provider === view.value;
+    if (view.kind === "tag") return i.tags.includes(view.value);
+    if (view.kind === "platform") return platformName(i) === view.value;
     return true;
   });
   const q = query.trim().toLowerCase();
   // A search looks everywhere, whatever the sidebar says.
-  const shown = q ? items.filter((i) => matches(i, q)) : scoped;
+  const shown = byRecent(q ? items.filter((i) => matches(i, q)) : scoped, used);
+  const host = platform.here?.host ?? "";
+  const fromHere = q || view.kind !== "all" ? [] : shown.filter((i) => isFrom(i, host));
+  const rest = shown.filter((i) => !fromHere.includes(i));
 
   /** Anything that would drop a half-written edit asks first. */
   const guard = (fn: () => void) => {
@@ -128,12 +108,11 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
       show({ mode: "none" });
     });
   const select = (id: string) => guard(() => show({ mode: "view", id }));
-  const add = (item = blankItem()) =>
+  const add = (item = blankItem({ tags: view.kind === "tag" ? [view.value] : [] })) =>
     guard(() => {
       if (view.kind === "health" || view.kind === "settings") setView({ kind: "all" });
       show({ mode: "edit", item, isNew: true });
     });
-
   const take = (text: string): boolean => {
     const r = readPaste(text);
     if (!r) return false;
@@ -141,19 +120,23 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
     else add(r.item);
     return true;
   };
-
-  useEffect(() => {
-    void platform.takeCapture?.().then((text) => text && take(text));
-  }, [platform]);
+  const copyItem = (it: Item) => void copy(it.secret, it.id).then((ok) => ok && platform.done?.());
 
   useEffect(() => {
     const typing = () => document.activeElement instanceof HTMLElement && document.activeElement.matches("input, textarea, select, [contenteditable]");
+    const busy = () => !!document.querySelector("dialog[open]");
     const onPaste = (e: ClipboardEvent) => {
-      if (typing() || document.querySelector("dialog[open]")) return;
-      if (take(e.clipboardData?.getData("text/plain") ?? "")) e.preventDefault();
+      if (busy() || (typing() && document.activeElement !== search.current)) return;
+      const text = e.clipboardData?.getData("text/plain") ?? "";
+      // The search box has the cursor in the popup, and a pasted key belongs in the vault rather than in there.
+      if (document.activeElement === search.current && !detectKey(text).providers.length && !/\n/.test(text.trim())) return;
+      if (take(text)) e.preventDefault();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (document.querySelector("dialog[open]")) return;
+      if (busy() || e.isComposing) return;
+      const rows = [...(list.current?.querySelectorAll<HTMLButtonElement>(".row-main") ?? [])];
+      const at = rows.indexOf(document.activeElement as HTMLButtonElement);
+      const searching = document.activeElement === search.current;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         search.current?.focus();
@@ -161,20 +144,47 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
       } else if (e.key === "/" && !typing()) {
         e.preventDefault();
         search.current?.focus();
-      } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && (document.activeElement === search.current || list.current?.contains(document.activeElement))) {
-        const rows = [...(list.current?.querySelectorAll<HTMLButtonElement>(".row-main") ?? [])];
-        const at = rows.indexOf(document.activeElement as HTMLButtonElement);
-        const next = at + (e.key === "ArrowDown" ? 1 : -1);
+      } else if ((e.key === "ArrowDown" || e.key === "ArrowUp") && (searching || at >= 0)) {
         e.preventDefault();
+        const next = at + (e.key === "ArrowDown" ? 1 : -1);
         if (next < 0) search.current?.focus();
         else rows[next]?.focus();
+      } else if (e.key === "Enter" && (searching ? q || platform.compact : at >= 0 && platform.compact)) {
+        // Looking for a key is nearly always about copying it. A click shows the details instead.
+        const it = [...fromHere, ...rest][Math.max(at, 0)];
+        if (!it) return;
+        e.preventDefault();
+        copyItem(it);
+      } else if (e.key === "Escape" && searching && query) {
+        e.preventDefault();
+        setQuery("");
       }
     };
+    const hasFile = (e: DragEvent) => !busy() && !!e.dataTransfer?.types.includes("Files");
+    const onDrag = (e: DragEvent) => {
+      if (!hasFile(e)) return;
+      e.preventDefault();
+      setDropping(e.type === "dragover");
+    };
+    const onDrop = async (e: DragEvent) => {
+      setDropping(false);
+      if (!hasFile(e)) return;
+      e.preventDefault();
+      const file = e.dataTransfer!.files[0];
+      if (file && !(file.size < 200_000 && take(await file.text()))) toast(t.import_bad);
+    };
+    const drop = (e: DragEvent) => void onDrop(e);
     window.addEventListener("paste", onPaste);
     window.addEventListener("keydown", onKey);
+    window.addEventListener("dragover", onDrag);
+    window.addEventListener("dragleave", onDrag);
+    window.addEventListener("drop", drop);
     return () => {
       window.removeEventListener("paste", onPaste);
       window.removeEventListener("keydown", onKey);
+      window.removeEventListener("dragover", onDrag);
+      window.removeEventListener("dragleave", onDrag);
+      window.removeEventListener("drop", drop);
     };
   });
 
@@ -182,11 +192,11 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
     const saved = await vault.save(it);
     show({ mode: "view", id: saved.id });
     if (q && !matches(saved, q)) setQuery("");
-    toast(t.saved);
+    toast(t.stored);
   };
 
   const current = pane.mode === "view" ? vault.get(pane.id) : undefined;
-  const title = view.kind === "project" ? view.value : view.kind === "provider" ? getProvider(view.value).name : view.kind === "all" ? t.all : t[view.kind];
+  const title = "value" in view ? view.value : t[view.kind];
   const wide = view.kind === "health" || view.kind === "settings";
   const paneOpen = pane.mode === "edit" || !!current;
 
@@ -196,6 +206,26 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
       <span>{label}</span>
       {!!n && <em className={warn ? "warn" : ""}>{n}</em>}
     </button>
+  );
+  const favorites = live.filter((i) => i.favorite).length;
+
+  const rows = (group: Item[]) => (
+    <ul>
+      {group.map((it) => (
+        <li key={it.id} className={pane.mode === "view" && pane.id === it.id ? "on" : ""}>
+          <button type="button" className="row-main" onClick={() => select(it.id)}>
+            <PlatformLogo of={it} size={38} />
+            <span className="row-text">
+              <b>{it.title}{it.favorite && <Icon.Star width={13} height={13} className="fav" />}</b>
+              <span>{[platformName(it) !== it.title && platformName(it), ...it.tags].filter(Boolean).join(" · ") || "…"}</span>
+            </span>
+            {it === (fromHere[0] ?? rest[0]) && (q || platform.compact) && <kbd>↵ {t.copy}</kbd>}
+            <code>{lastFour(it.secret)}</code>
+          </button>
+          <IconButton label={t.copy} className="row-copy" onClick={() => copyItem(it)}><Icon.Copy /></IconButton>
+        </li>
+      ))}
+    </ul>
   );
 
   const detail =
@@ -219,6 +249,7 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
         item={current}
         onBack={() => show({ mode: "none" })}
         onEdit={() => show({ mode: "edit", item: current, isNew: false })}
+        onTag={(tag) => go({ kind: "tag", value: tag })}
         onPatch={(p) => void vault.save({ ...current, ...p })}
         onDelete={async () => {
           await vault.remove(current.id);
@@ -228,19 +259,21 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
       />
     ) : null;
 
+  const top = <TopBar vault={vault} syncer={syncer} onLock={onLock} onAdd={() => add()} />;
+
   return (
     <div className={`shell ${wide ? "is-wide" : ""} ${paneOpen ? "pane-open" : ""}`}>
       <aside className="side">
-        <div className="side-top"><span className="wordmark"><Logo size={26} />TokenBox</span></div>
+        <div className="side-top"><Wordmark size={26} /></div>
         <nav>
           {nav({ kind: "all" }, <Icon.Keys />, t.all, live.length)}
-          {nav({ kind: "favorites" }, <Icon.Star />, t.favorites, live.filter((i) => i.favorite).length)}
+          {favorites > 0 && nav({ kind: "favorites" }, <Icon.Star />, t.favorites, favorites)}
           {nav({ kind: "health" }, <Icon.Health />, t.health, troubled, true)}
-          {nav({ kind: "archived" }, <Icon.Archive />, t.archived, items.length - live.length)}
-          {projects.length > 0 && <h3>{t.projects}</h3>}
-          {projects.map(([p, n]) => nav({ kind: "project", value: p }, <i className="proj" style={{ background: `oklch(0.68 0.13 ${hue(p)})` }} />, p, n))}
-          {providers.length > 1 && <h3>{t.provider}</h3>}
-          {providers.length > 1 && providers.map(([p, n]) => nav({ kind: "provider", value: p }, <ProviderLogo id={p} size={18} />, getProvider(p).name, n))}
+          {items.length > live.length && nav({ kind: "archived" }, <Icon.Archive />, t.archived, items.length - live.length)}
+          {tags.length > 0 && <h3>{t.tags}</h3>}
+          {tags.map(([v, n]) => nav({ kind: "tag", value: v }, <Icon.Tag />, v, n))}
+          {platforms.length > 1 && <h3>{t.platforms}</h3>}
+          {platforms.length > 1 && platforms.map(([v, n]) => nav({ kind: "platform", value: v }, <PlatformLogo of={live.find((i) => platformName(i) === v)!} size={18} />, v, n))}
         </nav>
         <div className="side-foot">
           <SyncBadge vault={vault} syncer={syncer} />
@@ -251,7 +284,7 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
 
       {wide ? (
         <section className="page">
-          <MobileTop vault={vault} syncer={syncer} onLock={onLock} />
+          {top}
           {view.kind === "health" ? (
             <Health
               issues={issues}
@@ -268,37 +301,35 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
       ) : (
         <>
           <section className="list-col">
-            <MobileTop vault={vault} syncer={syncer} onLock={onLock} />
+            {top}
             <div className="search">
               <Icon.Search />
-              <input ref={search} type="search" value={query} placeholder={t.search} aria-label={t.search_short} onChange={(e) => setQuery(e.target.value)} spellCheck={false} autoComplete="off" />
+              <input ref={search} type="search" value={query} placeholder={t.search_hint} aria-label={t.search} autoFocus={platform.compact} onChange={(e) => setQuery(e.target.value)} spellCheck={false} autoComplete="off" />
               {!query && <kbd>/</kbd>}
             </div>
+            {tags.length > 0 && !q && (
+              <div className="filters">
+                <button type="button" className="tag" aria-pressed={view.kind === "all"} onClick={() => go({ kind: "all" })}>{t.all}</button>
+                {tags.map(([v]) => <button type="button" key={v} className="tag" aria-pressed={view.kind === "tag" && view.value === v} onClick={() => go({ kind: "tag", value: v })}>{v}</button>)}
+              </div>
+            )}
             <div className="list-head">
-              <h1>{q ? t.search_short : title}</h1>
-              <Button className="primary small" onClick={() => add()}><Icon.Plus />{t.add}</Button>
+              <h1>{q ? t.search : title}</h1>
+              <Button className="small" onClick={() => add()}><Icon.Plus />{t.add}</Button>
             </div>
             {shown.length ? (
-              <ul className="rows" ref={list}>
-                {shown.map((it) => (
-                  <li key={it.id} className={current?.id === it.id ? "on" : ""}>
-                    <button type="button" className="row-main" onClick={() => select(it.id)}>
-                      <ProviderLogo id={it.provider} size={38} />
-                      <span className="row-text">
-                        <b>{it.title}{it.favorite && <Icon.Star className="fav" width={12} height={12} />}</b>
-                        <span className={it.purpose ? "" : "faint"}>{it.purpose || t.no_purpose}</span>
-                      </span>
-                      <code>{it.secret.slice(-4)}</code>
-                    </button>
-                    <IconButton label={t.copy} className="row-copy" onClick={() => copy(it.secret)}><Icon.Copy /></IconButton>
-                  </li>
-                ))}
-              </ul>
+              <div className="rows" ref={list}>
+                {fromHere.length > 0 && <h2>{t.from_here}</h2>}
+                {rows(fromHere)}
+                {fromHere.length > 0 && rest.length > 0 && <h2>{t.recent}</h2>}
+                {rows(rest)}
+              </div>
             ) : (
-              <Empty query={q ? query.trim() : ""} view={view} onAdd={() => add()} />
+              <Empty query={q ? query.trim() : ""} onAdd={() => add()} />
             )}
+            {platform.here?.add && <AddSite host={host} onAdd={platform.here.add} />}
           </section>
-          <section className="detail-col">{detail ?? (live.length > 0 && <div className="pick"><Logo size={40} /><p>{t.pick_one}</p></div>)}</section>
+          <section className="detail-col">{detail ?? (live.length > 0 && <p className="pick">{t.pick_one}</p>)}</section>
         </>
       )}
 
@@ -310,16 +341,17 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
         <button type="button" aria-current={view.kind === "settings" ? "page" : undefined} onClick={() => go({ kind: "settings" })}><Icon.Settings /><span>{t.settings}</span></button>
       </nav>
 
+      {dropping && <div className="dropping"><Icon.Download width={28} height={28} />{t.drop}</div>}
       {env && (
         <EnvImport
           lines={env}
-          existing={new Set(items.map((i) => i.secret))}
+          items={items}
           onClose={() => setEnv(null)}
-          onSave={async (add) => {
-            await vault.saveMany(add);
+          onSave={async (more) => {
+            await vault.saveMany(more);
             setEnv(null);
             setView({ kind: "all" });
-            toast(t.imported(add.length));
+            toast(t.stored_n(more.length));
           }}
         />
       )}
@@ -342,35 +374,42 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
   );
 }
 
-function hue(s: string): number {
-  let h = 0;
-  for (const c of s) h = (h * 31 + c.codePointAt(0)!) % 360;
-  return h;
-}
-
-/** Sync and lock live in the sidebar on wide screens and up here on narrow ones. */
-function MobileTop({ vault, syncer, onLock }: { vault: Vault; syncer: Syncer; onLock: () => void }) {
+/** What the sidebar and the list's heading hold on wide screens sits up here on narrow ones. */
+function TopBar({ vault, syncer, onLock, onAdd }: { vault: Vault; syncer: Syncer; onLock: () => void; onAdd: () => void }) {
   const { t, platform } = useApp();
   return (
     <div className="m-top">
-      <span className="wordmark"><Logo size={24} />TokenBox</span>
+      <Wordmark size={24} />
+      <span className="grow" />
       <SyncBadge vault={vault} syncer={syncer} compact={syncer.state === "synced" && !vault.pending} />
       {platform.openFull && <IconButton label={t.full_page} onClick={platform.openFull}><Icon.Expand /></IconButton>}
       <IconButton label={t.lock} onClick={onLock}><Icon.Lock /></IconButton>
+      <Button className="small" onClick={onAdd}><Icon.Plus />{t.add}</Button>
     </div>
   );
 }
 
-function Empty({ query, view, onAdd }: { query: string; view: View; onAdd: () => void }) {
-  const { t } = useApp();
+/** One line, only on a site that looks like it hands out keys and isn't covered yet. */
+function AddSite({ host, onAdd }: { host: string; onAdd: () => Promise<boolean> }) {
+  const { t, toast } = useApp();
+  const [done, setDone] = useState(false);
+  if (done) return null;
+  return (
+    <p className="add-site">
+      <span>{t.also_here(host)}</span>
+      <Button className="small" onClick={() => void onAdd().then((ok) => ok && (setDone(true), toast(t.turned_on)))}>{t.turn_on}</Button>
+    </p>
+  );
+}
+
+function Empty({ query, onAdd }: { query: string; onAdd: () => void }) {
+  const { t, platform } = useApp();
   if (query) return <div className="empty"><h2>{t.no_match}</h2><p>{t.no_match_body(query)}</p></div>;
-  if (view.kind === "archived") return <div className="empty"><p>{t.empty_archived}</p></div>;
-  if (view.kind === "favorites") return <div className="empty"><p>{t.empty_favorites}</p></div>;
   return (
     <div className="empty first">
-      <Logo size={48} />
+      <Squirrel pose="sit" width={116} />
       <h2>{t.empty_title}</h2>
-      <p>{t.empty_body}</p>
+      <p>{platform.compact ? t.empty_popup : t.empty_body}</p>
       <Button className="primary" onClick={onAdd}><Icon.Plus />{t.paste_key}</Button>
     </div>
   );

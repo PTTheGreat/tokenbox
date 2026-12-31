@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import type { PasskeyInfo } from "../shared/protocol";
+import { readPaste, type Line } from "../core/capture";
 import { wipe } from "../core/encoding";
-import { parseDotenv } from "../core/providers";
 import { openBackup } from "../core/session";
 import type { BackupFile, Vault } from "../core/vault";
 import { RecoveryCodeDialog } from "./Gate";
 import { Icon } from "./icons";
-import { Button, Confirm, Dialog, ErrorNote, download, fmtDay, useAction, useApp } from "./parts";
+import { Button, Confirm, Dialog, ErrorNote, IconButton, Switch, download, fmtDay, useAction, useApp } from "./parts";
+import type { Cards, Platform } from "./platform";
 
 type Ask = { kind: "remove"; pk: PasskeyInfo } | { kind: "recovery" } | { kind: "delete" } | { kind: "backup"; file: BackupFile };
 
-export function Settings({ vault, onGone, onEnv }: { vault: Vault; onGone: () => void; onEnv: (lines: { name: string; value: string }[]) => void }) {
+export function Settings({ vault, onGone, onEnv }: { vault: Vault; onGone: () => void; onEnv: (lines: Line[]) => void }) {
   const { t, lang, setLang, platform, account, toast } = useApp();
   const [passkeys, setPasskeys] = useState<PasskeyInfo[] | null>(null);
   const [offline, setOffline] = useState(false);
@@ -47,10 +48,10 @@ export function Settings({ vault, onGone, onEnv }: { vault: Vault; onGone: () =>
     const text = await f.text();
     try {
       const data = JSON.parse(text) as BackupFile;
-      if (data.format === "tokenbox-backup" && data.version === 1 && Array.isArray(data.records)) return setAsk({ kind: "backup", file: data });
+      if (data.format === "keysquirrel-backup" && data.version === 1 && Array.isArray(data.records)) return setAsk({ kind: "backup", file: data });
     } catch {
-      const lines = parseDotenv(text).filter((l) => l.value.length >= 8);
-      if (lines.length) return onEnv(lines);
+      const r = readPaste(text);
+      if (r && "env" in r) return onEnv(r.env);
     }
     toast(t.import_bad);
   };
@@ -104,6 +105,8 @@ export function Settings({ vault, onGone, onEnv }: { vault: Vault; onGone: () =>
         </div>
       </section>
 
+      {platform.cards && <OnPages cards={platform.cards} />}
+
       <section className="group">
         <h2>{t.protect}</h2>
         <div className="card set">
@@ -133,7 +136,7 @@ export function Settings({ vault, onGone, onEnv }: { vault: Vault; onGone: () =>
         <div className="card set">
           <div className="set-row">
             <div><b>{t.export}</b><p>{t.export_b}</p></div>
-            <Button className="small" aria-label={t.export} onClick={async () => download(`tokenbox-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await vault.backup()))}><Icon.Download /></Button>
+            <Button className="small" aria-label={t.export} onClick={async () => download(`keysquirrel-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(await vault.backup()))}><Icon.Download /></Button>
           </div>
           <div className="set-row">
             <div><b>{t.import}</b><p>{t.import_b}</p></div>
@@ -183,5 +186,39 @@ export function Settings({ vault, onGone, onEnv }: { vault: Vault; onGone: () =>
       )}
       {code && <RecoveryCodeDialog code={code} onDone={() => setCode(null)} />}
     </div>
+  );
+}
+
+const siteOf = (pattern: string) => pattern.replace(/^\w+:\/\//, "").replace(/\/\*$/, "");
+
+/** Where the extension's cards appear. The full list of platforms is in the manifest; this is about the rest. */
+function OnPages({ cards }: { cards: NonNullable<Platform["cards"]> }) {
+  const { t } = useApp();
+  const [now, setNow] = useState<Cards | null>(null);
+  const reload = () => void cards.load().then(setNow);
+  useEffect(reload, [cards]);
+  if (!now) return null;
+  return (
+    <section className="group">
+      <h2>{t.on_pages}</h2>
+      <div className="card set">
+        <div className="set-row">
+          <div><b>{t.cards_on}</b><p>{t.cards_on_b}</p></div>
+          <Switch on={now.on} label={t.cards_on} onChange={(on) => void cards.setOn(on).then(reload)} />
+        </div>
+        {now.on && (
+          <div className="set-row">
+            <div><b>{t.cards_all}</b><p>{t.cards_all_b}</p></div>
+            <Switch on={now.everywhere} label={t.cards_all} onChange={(on) => void cards.setEverywhere(on).then(reload)} />
+          </div>
+        )}
+        {now.on && !now.everywhere && now.added.map((site) => (
+          <div className="set-row sub" key={site}>
+            <b>{siteOf(site)}</b>
+            <IconButton label={t.pk_remove} onClick={() => void cards.remove(site).then(reload)}><Icon.Close /></IconButton>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }

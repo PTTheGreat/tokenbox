@@ -1,5 +1,5 @@
 {
-  "name": "tokenbox",
+  "name": "keysquirrel",
   "version": "0.2.0",
   "description": "A vault for API keys and tokens. Opens with a passkey, syncs end-to-end encrypted.",
   "directories": {

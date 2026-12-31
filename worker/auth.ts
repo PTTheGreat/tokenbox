@@ -39,6 +39,16 @@ const spend = (env: Env, purpose: Purpose, accountId = "") => async (challenge: 
 
 const origins = (env: Env) => env.ORIGINS.split(",");
 
+/**
+ * The extension's save card sits inside other sites' pages, and the browser reports whose page it was.
+ * Any page will do there, because `origin` still has to be the extension itself, whose code asks for
+ * the passkey. The website never runs inside another page, so there a frame is refused.
+ */
+function pageAroundCard(response: AuthenticationResponseJSON): string | undefined {
+  const c = JSON.parse(new TextDecoder().decode(fromB64url(response.response.clientDataJSON))) as { origin?: string; topOrigin?: string };
+  return c.origin?.startsWith("chrome-extension://") ? c.topOrigin : undefined;
+}
+
 async function verifyNewPasskey(env: Env, response: RegistrationResponseJSON, purpose: Purpose, accountId: string) {
   try {
     const v = await verifyRegistrationResponse({
@@ -139,6 +149,7 @@ export async function login(env: Env, body: { response: AuthenticationResponseJS
       response: body.response,
       expectedChallenge: spend(env, "login"),
       expectedOrigin: origins(env),
+      expectedTopOrigin: pageAroundCard(body.response),
       expectedRPID: env.RP_ID,
       credential: { id, publicKey: fromB64url(row.public_key), counter: row.counter, transports: JSON.parse(row.transports) as WebAuthnCredential["transports"] },
       requireUserVerification: true,

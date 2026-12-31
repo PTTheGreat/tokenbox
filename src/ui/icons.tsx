@@ -12,23 +12,13 @@ const line = (d: string, extra?: React.ReactNode) =>
     );
   };
 
-/** A token going into a box. Same drawing as public/icons/icon.svg. */
-export function Logo({ size = 28 }: { size?: number }) {
-  return (
-    <svg className="logo" width={size} height={size} viewBox="0 0 32 32" aria-hidden>
-      <rect width="32" height="32" rx="8.5" className="logo-bg" />
-      <circle cx="16" cy="12.6" r="5.4" className="logo-token" />
-      <path d="M7.500 15.2h17v6.6a3 3 0 0 1-3 3h-11a3 3 0 0 1-3-3Z" className="logo-box" />
-    </svg>
-  );
-}
-
 export const Icon = {
   Lock: line("M8 11V7.5a4 4 0 0 1 8 0V11", <rect x="4.5" y="11" width="15" height="9.5" rx="2.5" />),
   /** Fingerprint, from Lucide (ISC). */
   Passkey: line("M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4M14 13.12c0 2.38 0 6.38-1 8.88M17.29 21.02c.12-.6.43-2.3.5-3.02M2 12a10 10 0 0 1 18-6M2 16h.01M21.8 16c.2-2 .131-5.354 0-6M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2M8.65 22c.21-.66.45-1.32.57-2M9 6.8a6 6 0 0 1 9 5.2v2"),
   Key: line("m11 12 8.5-8.5M16.5 6.5l3 3M14 9l2 2", <circle cx="8" cy="15.5" r="4.2" />),
   Keys: line("M4 7h16M4 12h16M4 17h10"),
+  Tag: line("M12.3 4.5H5.5a1 1 0 0 0-1 1v6.8c0 .4.16.78.44 1.06l6.7 6.7a1.5 1.5 0 0 0 2.12 0l6.3-6.3a1.5 1.5 0 0 0 0-2.12l-6.7-6.7a1.5 1.5 0 0 0-1.06-.44Z", <circle cx="8.6" cy="8.6" r=".9" />),
   Star: line("m12 4 2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.6-4.8 2.6 1-5.4-4-3.8 5.4-.7L12 4Z"),
   Health: line("M3 12.5h4l2.2-5.5 4 10 2.1-4.5H21"),
   Archive: line("M5 8.5v9.7c0 .7.6 1.3 1.3 1.3h11.4c.7 0 1.3-.6 1.3-1.3V8.5M10 12.5h4", <rect x="3.5" y="4.5" width="17" height="4" rx="1.2" />),

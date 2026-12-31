@@ -8,6 +8,7 @@ import worker from "../worker/index";
 
 const RP = "localhost";
 const ORIGIN = "http://localhost:5173";
+const EXTENSION = "chrome-extension://khahlfjmocjpegfaobgfenkfjbkamdin";
 
 // ---------- D1 on node:sqlite ----------
 
@@ -47,7 +48,7 @@ beforeEach(() => {
   const db = new DatabaseSync(":memory:");
   db.exec(readFileSync("migrations/0001_init.sql", "utf8"));
   const limit = { limit: async () => ({ success: true }) };
-  env = { DB: d1(db), AUTH_LIMIT: limit, SYNC_LIMIT: limit, RP_ID: RP, ORIGINS: ORIGIN };
+  env = { DB: d1(db), AUTH_LIMIT: limit, SYNC_LIMIT: limit, RP_ID: RP, ORIGINS: `${ORIGIN},${EXTENSION}` };
 });
 
 async function call<T = Record<string, unknown>>(method: string, path: string, body?: unknown, token?: string, headers: Record<string, string> = {}) {
@@ -72,6 +73,8 @@ class Passkey {
   private key: KeyObject;
   private cose: Buffer;
   origin = ORIGIN;
+  /** Set when the passkey is used inside another site's page. */
+  topOrigin?: string;
   rp = RP;
   /** user present + verified, backed up */
   flags = 0x1d;
@@ -81,7 +84,7 @@ class Passkey {
     const { x, y } = publicKey.export({ format: "jwk" });
     this.cose = Buffer.concat([Buffer.from([0xa5, 1, 2, 3, 0x26, 0x20, 1, 0x21]), cborBytes(Buffer.from(x!, "base64url")), Buffer.from([0x22]), cborBytes(Buffer.from(y!, "base64url"))]);
   }
-  private client = (type: string, challenge: string) => Buffer.from(JSON.stringify({ type, challenge, origin: this.origin, crossOrigin: false }));
+  private client = (type: string, challenge: string) => Buffer.from(JSON.stringify({ type, challenge, origin: this.origin, crossOrigin: !!this.topOrigin, topOrigin: this.topOrigin }));
   create(challenge: string) {
     const auth = Buffer.concat([sha(this.rp), Buffer.from([this.flags | 0x40]), Buffer.alloc(4), Buffer.alloc(16), u16(this.id.length), this.id, this.cose]);
     const attestation = Buffer.concat([Buffer.from([0xa3]), cborText("fmt"), cborText("none"), cborText("attStmt"), Buffer.from([0xa0]), cborText("authData"), cborBytes(auth)]);
@@ -134,9 +137,19 @@ describe("signing in", () => {
     expect((await call("POST", "/login", { response: pk.get(old.challenge) })).status).toBe(401);
   });
 
+  it("lets the extension's card ask inside any page, and never the website", async () => {
+    const { pk } = await signup();
+    pk.topOrigin = "https://openrouter.ai";
+    expect((await login(pk)).status).toBe(401);
+    pk.origin = EXTENSION;
+    expect((await login(pk)).status).toBe(200);
+    pk.origin = "chrome-extension://someoneelsesextensionidaaaaaaaaaa";
+    expect((await login(pk)).status).toBe(401);
+  });
+
   it("refuses another site's origin, another domain, no user check, and someone else's key", async () => {
     const { pk } = await signup();
-    for (const change of [{ origin: "https://tokenb0x.example" }, { rp: "tokenb0x.example" }, { flags: 0x19 }]) {
+    for (const change of [{ origin: "https://keysquirre1.example" }, { rp: "keysquirre1.example" }, { flags: 0x19 }]) {
       const before = { origin: pk.origin, rp: pk.rp, flags: pk.flags };
       Object.assign(pk, change);
       expect((await login(pk)).status).toBe(401);

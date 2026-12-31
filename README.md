@@ -1,8 +1,8 @@
 <p align="center"><img src="public/icons/icon-192.png" width="80" alt="" /></p>
-<h1 align="center">TokenBox</h1>
+<h1 align="center">KeySquirrel</h1>
 <p align="center">只显示一次的 key，存进来就不会丢。</p>
 
-很多 AI 平台的 API key 只在创建时显示一次。关掉那个窗口就再也看不到，过几个月也记不清哪一把用在哪。TokenBox 专门保管它们：粘贴就认得出是哪家的，记下用途，用 passkey 打开，在你的设备之间同步。
+很多 AI 平台的 API key 只在创建时显示一次。关掉那个窗口就再也看不到，过几个月也记不清哪一把用在哪。KeySquirrel 专门保管它们：粘贴就认得出是哪家的，记下用途，用 passkey 打开，在你的设备之间同步。
 
 ![首页](docs/screenshots/landing.png)
 
@@ -58,7 +58,7 @@ migrations/     数据库结构
 ## 上线（还没有执行过）
 
 1. 在 `site.config.ts` 填域名。**有人注册之后就不能再换**，因为 passkey 绑定域名。
-2. `npx cf d1 create tokenbox`，把得到的 id 填进 `cloudflare.config.ts`。
+2. `npx cf d1 create keysquirrel`，把得到的 id 填进 `cloudflare.config.ts`。
 3. `npx cf d1 migrations apply <id>`，然后 `npm run build && npx cf deploy`。
 4. 插件上架后，把商店分配的插件 id 加进 `cloudflare.config.ts` 的 `EXTENSION_ORIGINS`。
 

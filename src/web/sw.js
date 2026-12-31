@@ -3,7 +3,7 @@
  * Vault data is never cached here: it lives, encrypted, in IndexedDB. /api is never touched.
  * FILES and VERSION are filled in by vite.config.ts.
  */
-const CACHE = "tokenbox-__VERSION__";
+const CACHE = "keysquirrel-__VERSION__";
 const FILES = __FILES__;
 
 self.addEventListener("install", (e) => {

@@ -1,9 +1,9 @@
 import type { Issue, IssueKind } from "../core/health";
-import type { Item } from "../core/items";
+import { platformName, type Item } from "../core/items";
 import { Icon } from "./icons";
-import { ProviderLogo, maskKey, useApp } from "./parts";
+import { PlatformLogo, maskKey, useApp } from "./parts";
 
-const ORDER: IssueKind[] = ["expired", "expiring", "duplicate", "no-purpose", "old"];
+const ORDER: IssueKind[] = ["expired", "expiring", "duplicate", "unnamed", "old"];
 
 export function Health({ issues, items, onPick }: { issues: Issue[]; items: Item[]; onPick: (id: string) => void }) {
   const { t } = useApp();
@@ -29,8 +29,8 @@ export function Health({ issues, items, onPick }: { issues: Issue[]; items: Item
                 return (
                   <li key={i.itemId}>
                     <button type="button" onClick={() => onPick(i.itemId)}>
-                      <ProviderLogo id={it.provider} size={34} />
-                      <span className="row-text"><b>{it.title}</b><span>{it.purpose || t.no_purpose}</span></span>
+                      <PlatformLogo of={it} size={34} />
+                      <span className="row-text"><b>{it.title}</b><span>{(platformName(it) !== it.title && platformName(it)) || t.unnamed}</span></span>
                       <small>{note}</small>
                       <Icon.Next />
                     </button>

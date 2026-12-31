@@ -1,6 +1,6 @@
-# TokenBox security design
+# KeySquirrel security design
 
-TokenBox stores API keys: the kind of secret a provider shows once and never again.
+KeySquirrel stores API keys: the kind of secret a provider shows once and never again.
 This document says what protects them, and what doesn't.
 
 ## In short
@@ -20,7 +20,7 @@ recovery code (160 random bits) ───────────── HKDF-SHA
 ```
 
 - The **vault key** is random and made on your device. It is stored only encrypted ("wrapped"), once per passkey and once under the recovery code.
-- **PRF** is a WebAuthn extension: the authenticator computes a secret that only this passkey can produce, after checking your fingerprint, face or PIN. The browser gives it to the page. TokenBox never sends it. `src/core/passkey.ts` builds what goes to the server field by field, and `tests/e2e.mjs` checks that no PRF output appears in any request or in the database.
+- **PRF** is a WebAuthn extension: the authenticator computes a secret that only this passkey can produce, after checking your fingerprint, face or PIN. The browser gives it to the page. KeySquirrel never sends it. `src/core/passkey.ts` builds what goes to the server field by field, and `tests/e2e.mjs` checks that no PRF output appears in any request or in the database.
 - The **recovery code** is turned into two unrelated values: a proof the server can check (it stores only a SHA-256 of it) and a wrapping key it never sees. At 160 random bits it can't be guessed.
 - Passkeys are tied to the site's domain, so a lookalike site can't ask for them.
 
@@ -48,7 +48,7 @@ Each edit must directly follow the revision the server holds. If two devices cha
 
 ### The browser extension
 
-The extension uses the website's passkeys, so it has access to that one site and no other. It can't read the pages you visit. Text you select and send with "Save to TokenBox" is the only thing it takes from a page.
+The extension uses the website's passkeys, so it has access to that one site and no other. It can't read the pages you visit. Text you select and send with "Save to KeySquirrel" is the only thing it takes from a page.
 
 A popup closes whenever it loses focus, so the vault key is kept in `chrome.storage.session` to avoid a touch every time: in memory only, hidden from web pages, gone when the browser quits, and removed when the auto-lock time passes. Other browser password managers make the same trade.
 
@@ -65,7 +65,7 @@ The extension clears the clipboard after 30 seconds by default. The website can'
 
 ## Which passkeys work
 
-The passkey has to support PRF. As of late 2026 that means iCloud Keychain (iOS 18 / macOS 15 and later), Google Password Manager, 1Password, and Windows 11 with current updates. Windows Hello on Windows 10 doesn't. If yours doesn't, TokenBox says so and creates nothing.
+The passkey has to support PRF. As of late 2026 that means iCloud Keychain (iOS 18 / macOS 15 and later), Google Password Manager, 1Password, and Windows 11 with current updates. Windows Hello on Windows 10 doesn't. If yours doesn't, KeySquirrel says so and creates nothing.
 
 ## How it's checked
 
