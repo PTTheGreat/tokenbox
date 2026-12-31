@@ -9,6 +9,7 @@ struct ItemEditorView: View {
     @State private var tagsText: String
     @State private var candidates: [String] = []
     @State private var hasExpiry: Bool
+    @State private var showMore: Bool
 
     init(original: Item?) {
         self.original = original
@@ -16,6 +17,7 @@ struct ItemEditorView: View {
         _item = State(initialValue: i)
         _tagsText = State(initialValue: i.tags.joined(separator: ", "))
         _hasExpiry = State(initialValue: i.expiresAt != nil)
+        _showMore = State(initialValue: original != nil)
     }
 
     var body: some View {
@@ -23,7 +25,7 @@ struct ItemEditorView: View {
             Form {
                 Section {
                     TextField("粘贴 key", text: $item.secret, axis: .vertical)
-                        .font(.system(.body, design: .monospaced))
+                        .font(.key())
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .lineLimit(1...4)
@@ -40,62 +42,65 @@ struct ItemEditorView: View {
                     if !item.secret.isEmpty { Text(Providers.mask(item.secret)) }
                 }
                 Section {
-                    TextField("它用来做什么，比如“博客自动摘要”", text: $item.title, axis: .vertical)
+                    TextField("比如“博客自动摘要”", text: $item.title, axis: .vertical)
                 } header: {
-                    Text("用途")
+                    Text("它用来做什么？")
                 } footer: {
                     Text("写清楚用途，半年后还找得到。")
-                }
-                Section("平台") {
-                    Picker("平台", selection: $item.provider) {
-                        Text("其他").tag("")
-                        ForEach(Providers.all) { Text($0.name).tag($0.id) }
-                    }
-                    if item.provider.isEmpty {
-                        TextField("平台名称", text: $item.service)
-                    }
-                    TextField("变量名（默认 \(defaultEnv)）", text: $item.env)
-                        .textInputAutocapitalization(.characters).autocorrectionDisabled()
-                        .font(.system(.body, design: .monospaced))
                 }
                 Section {
                     TextField("标签，用逗号分开", text: $tagsText)
                     HStack {
                         ForEach(["工作", "个人"], id: \.self) { t in
-                            Button(t) { addTag(t) }.buttonStyle(.bordered).controlSize(.small)
+                            Button(t) { addTag(t) }.buttonStyle(.bordered).controlSize(.small).tint(.ksAccent)
                         }
                     }
                 } header: {
                     Text("标签")
                 }
-                Section("更多") {
-                    TextField("账号或邮箱", text: $item.account).textInputAutocapitalization(.never)
-                    TextField("创建它的网页", text: $item.url).textInputAutocapitalization(.never).keyboardType(.URL)
-                    TextField("Base URL", text: $item.baseUrl).textInputAutocapitalization(.never).keyboardType(.URL)
-                }
                 Section {
-                    DatePicker("签发日期", selection: day(\.issuedAt), displayedComponents: .date)
-                    Toggle("有到期日期", isOn: $hasExpiry)
-                    if hasExpiry {
-                        DatePicker("到期日期", selection: day(\.expiresAt), displayedComponents: .date)
+                    DisclosureGroup("更多", isExpanded: $showMore) {
+                        Picker("平台", selection: $item.provider) {
+                            Text("其他").tag("")
+                            ForEach(Providers.all) { Text($0.name).tag($0.id) }
+                        }
+                        if item.provider.isEmpty {
+                            TextField("平台名称", text: $item.service)
+                        }
+                        TextField("变量名（默认 \(defaultEnv)）", text: $item.env)
+                            .textInputAutocapitalization(.characters).autocorrectionDisabled()
+                            .font(.key())
+                        TextField("账号或邮箱", text: $item.account).textInputAutocapitalization(.never)
+                        TextField("创建它的网页", text: $item.url).textInputAutocapitalization(.never).keyboardType(.URL)
+                        TextField("Base URL", text: $item.baseUrl).textInputAutocapitalization(.never).keyboardType(.URL)
                     }
                 }
-                Section("其他字段") {
-                    ForEach($item.fields) { $f in
-                        VStack {
-                            TextField("名称", text: $f.label)
-                            TextField("值", text: $f.value).textInputAutocapitalization(.never)
-                            Toggle("敏感", isOn: $f.secret)
+                if showMore {
+                    Section {
+                        DatePicker("签发日期", selection: day(\.issuedAt), displayedComponents: .date)
+                        Toggle("有到期日期", isOn: $hasExpiry)
+                        if hasExpiry {
+                            DatePicker("到期日期", selection: day(\.expiresAt), displayedComponents: .date)
                         }
                     }
-                    .onDelete { item.fields.remove(atOffsets: $0) }
-                    Button("添加字段", systemImage: "plus") { item.fields.append(ExtraField()) }
-                }
-                Section("备注") {
-                    TextField("备注", text: $item.notes, axis: .vertical).lineLimit(3...8)
+                    Section("其他字段") {
+                        ForEach($item.fields) { $f in
+                            VStack {
+                                TextField("名称", text: $f.label)
+                                TextField("值", text: $f.value).textInputAutocapitalization(.never)
+                                Toggle("敏感", isOn: $f.secret)
+                            }
+                        }
+                        .onDelete { item.fields.remove(atOffsets: $0) }
+                        Button("添加字段", systemImage: "plus") { item.fields.append(ExtraField()) }
+                    }
+                    Section("备注") {
+                        TextField("备注", text: $item.notes, axis: .vertical).lineLimit(3...8)
+                    }
                 }
             }
-            .navigationTitle(original == nil ? "添加 key" : "编辑")
+            .ksPage()
+            .navigationTitle(original == nil ? "收一把 key" : "编辑")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
@@ -141,6 +146,9 @@ struct ItemEditorView: View {
         i.tags = tagsText.split(whereSeparator: { $0 == "," || $0 == "，" }).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         if !hasExpiry { i.expiresAt = nil } else if i.expiresAt == nil { i.expiresAt = DayFormat.string(Date()) }
         if !i.provider.isEmpty { i.service = "" }
-        if await model.save(i) != nil { dismiss() }
+        if await model.save(i) != nil {
+            if original == nil { model.flash("收好了") }
+            dismiss()
+        }
     }
 }

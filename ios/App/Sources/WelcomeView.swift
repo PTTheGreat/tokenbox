@@ -1,55 +1,33 @@
 import SwiftUI
 
-struct AppMark: View {
-    var size: CGFloat = 72
-    var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: size * 0.265, style: .continuous).fill(Color(hex: "#0b0d10"))
-            Circle().fill(Color.accentColor).frame(width: size * 0.34).offset(y: -size * 0.1)
-            UnevenRoundedRectangle(bottomLeadingRadius: size * 0.094, bottomTrailingRadius: size * 0.094)
-                .fill(.white).frame(width: size * 0.53, height: size * 0.3).offset(y: size * 0.125)
-        }
-        .frame(width: size, height: size)
-        .accessibilityHidden(true)
-    }
-}
-
 struct WelcomeView: View {
     @Environment(AppModel.self) private var model
     @State private var showRecover = false
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 20) {
-                Spacer()
-                AppMark()
-                Text("只显示一次的 key，\n存进来就不会丢。").font(.largeTitle.bold())
-                Text("\(AppConfig.appName) 专门保管 API key 和 token。粘贴就认得出是哪家的，记下它用在哪，在网页、浏览器插件和手机上都能打开。")
-                    .foregroundStyle(.secondary)
-                VStack(alignment: .leading, spacing: 10) {
-                    Label("用面容或指纹打开，不用邮箱，也没有主密码", systemImage: "faceid")
-                    Label("在手机上加密后才上传，服务器只有密文", systemImage: "lock.shield")
-                    Label("断网也能打开，联网后自动同步", systemImage: "arrow.triangle.2.circlepath")
+            ZStack {
+                Color.ksForest.ignoresSafeArea()
+                VStack(alignment: .leading, spacing: 18) {
+                    Image("wordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 26)
+                        .foregroundStyle(.white).accessibilityLabel(AppConfig.appName)
+                    Spacer()
+                    Image("squirrel").resizable().scaledToFit().frame(maxHeight: 220).frame(maxWidth: .infinity)
+                        .accessibilityHidden(true)
+                    Spacer()
+                    Text("只显示一次的 key，\n收进来就不会丢。").font(.largeTitle.weight(.semibold)).foregroundStyle(.white)
+                    Text("粘贴就认得出是哪家的，记下它用来做什么。在网页、浏览器插件和手机上都能打开，服务器只存密文。")
+                        .foregroundStyle(Color.ksForestInk)
+                    Button(model.busy ? "等你确认…" : "用 passkey 创建保险箱") { Task { await model.create() } }
+                        .buttonStyle(PrimaryButtonStyle(onForest: true))
+                    Button("我在网页或电脑上用过") { Task { await model.unlock() } }
+                        .buttonStyle(QuietButtonStyle())
+                    Button("用恢复码打开") { showRecover = true }
+                        .font(.subheadline).foregroundStyle(Color.ksForestInk).frame(maxWidth: .infinity)
                 }
-                .font(.subheadline)
-                Spacer()
-                Button {
-                    Task { await model.create() }
-                } label: {
-                    Text("用 passkey 创建保险箱").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent).controlSize(.large)
-                Button {
-                    Task { await model.unlock() }
-                } label: {
-                    Text("我已经在网页或电脑上用过").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.bordered).controlSize(.large)
-                Button("用恢复码打开") { showRecover = true }
-                    .frame(maxWidth: .infinity)
+                .padding(24)
+                .disabled(model.busy)
             }
-            .padding(24)
-            .disabled(model.busy)
             .navigationDestination(isPresented: $showRecover) { RecoverView() }
         }
     }
@@ -62,24 +40,26 @@ struct LockView: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 18) {
-                Spacer()
-                AppMark(size: 88)
-                Text(AppConfig.appName).font(.title.bold())
-                Text("用你的 passkey 打开").foregroundStyle(.secondary)
-                Spacer()
-                Button {
-                    Task { await model.unlock() }
-                } label: {
-                    Label(model.busy ? "等你确认…" : "解锁", systemImage: "faceid").frame(maxWidth: .infinity)
+            ZStack {
+                Color.ksForest.ignoresSafeArea()
+                VStack(spacing: 18) {
+                    Image("wordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 24)
+                        .foregroundStyle(.white).accessibilityLabel(AppConfig.appName)
+                    Spacer()
+                    // No "locked" text: the sleeping squirrel says it.
+                    Image("squirrel-asleep-on-forest").resizable().scaledToFit().frame(maxHeight: 200)
+                        .accessibilityLabel("保险箱已锁上")
+                    Spacer()
+                    Button(model.busy ? "等你确认…" : "打开") { Task { await model.unlock() } }
+                        .buttonStyle(PrimaryButtonStyle(onForest: true))
+                        .disabled(model.busy)
+                    Button("改用恢复码") { showRecover = true }
+                        .foregroundStyle(Color.ksForestInk)
+                    Button("打开另一个保险箱") { confirmForget = true }
+                        .font(.footnote).foregroundStyle(Color.ksForestInk.opacity(0.8))
                 }
-                .buttonStyle(.borderedProminent).controlSize(.large)
-                .disabled(model.busy)
-                Button("改用恢复码") { showRecover = true }
-                Button("打开另一个保险箱", role: .destructive) { confirmForget = true }
-                    .font(.footnote)
+                .padding(24)
             }
-            .padding(24)
             .navigationDestination(isPresented: $showRecover) { RecoverView() }
             .confirmationDialog("这台设备上的加密副本会被移除。还没同步的修改会丢失。", isPresented: $confirmForget, titleVisibility: .visible) {
                 Button("移除并继续", role: .destructive) { Task { await model.forgetThisPhone(force: true) } }
@@ -96,7 +76,7 @@ struct RecoverView: View {
         Form {
             Section {
                 TextField("XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX", text: $code, axis: .vertical)
-                    .font(.system(.body, design: .monospaced))
+                    .font(.key())
                     .textInputAutocapitalization(.characters)
                     .autocorrectionDisabled()
                     .lineLimit(2...3)
@@ -106,6 +86,7 @@ struct RecoverView: View {
             Button("打开") { Task { _ = await model.recover(code: code) } }
                 .disabled(code.filter(\.isLetter).count + code.filter(\.isNumber).count < 32 || model.busy)
         }
+        .ksPage()
         .navigationTitle("用恢复码打开")
     }
 }
@@ -125,11 +106,11 @@ struct RecoveryCodeSheet: View {
             VStack(alignment: .leading, spacing: 18) {
                 Text("丢了所有设备时，只有它能打开保险箱。我们没有副本，也没法帮你重置。").foregroundStyle(.secondary)
                 Text(code)
-                    .font(.system(.title3, design: .monospaced).weight(.semibold))
+                    .font(.key(.title3).weight(.semibold))
                     .textSelection(.enabled)
                     .padding()
                     .frame(maxWidth: .infinity)
-                    .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
+                    .background(Color.ksSunk, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
                 HStack {
                     Button("复制", systemImage: "doc.on.doc") { Clipboard.copy(code, seconds: 120) }
                     Spacer()
@@ -137,15 +118,12 @@ struct RecoveryCodeSheet: View {
                 }
                 Toggle("我已经把它存在安全的地方", isOn: $saved)
                 Spacer()
-                Button {
-                    dismiss()
-                } label: {
-                    Text("进入保险箱").frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.borderedProminent).controlSize(.large)
-                .disabled(!saved)
+                Button("进入保险箱") { dismiss() }
+                    .buttonStyle(PrimaryButtonStyle())
+                    .disabled(!saved)
             }
             .padding(24)
+            .background(Color.ksBg)
             .navigationTitle("保存你的恢复码")
             .interactiveDismissDisabled(!saved)
         }

@@ -30,7 +30,7 @@ struct ItemDetailView: View {
                 Section("Key") {
                     HStack {
                         Text(reveal ? item.secret : Providers.mask(item.secret, dots: 8))
-                            .font(.system(.body, design: .monospaced))
+                            .font(.key())
                             .textSelection(.enabled)
                             .lineLimit(reveal ? nil : 1)
                         Spacer()
@@ -64,7 +64,7 @@ struct ItemDetailView: View {
                         ForEach(item.history, id: \.self) { h in
                             HStack {
                                 VStack(alignment: .leading) {
-                                    Text(Providers.mask(h.secret)).font(.system(.subheadline, design: .monospaced))
+                                    Text(Providers.mask(h.secret)).font(.key(.subheadline))
                                     Text("替换于 \(ISODate.date(h.replacedAt)?.formatted(date: .abbreviated, time: .shortened) ?? h.replacedAt)")
                                         .font(.caption).foregroundStyle(.secondary)
                                 }
@@ -84,6 +84,16 @@ struct ItemDetailView: View {
                         Task { _ = await model.save(i) }
                     }
                     Button("删除", systemImage: "trash", role: .destructive) { confirmDelete = true }
+                }
+            }
+            .ksPage()
+            .overlay(alignment: .bottom) {
+                if let t = model.toast {
+                    Text(t).font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .foregroundStyle(Color.ksOnPrimary)
+                        .background(Color.ksPrimary, in: Capsule())
+                        .padding(.bottom, 24)
                 }
             }
             .navigationTitle("")

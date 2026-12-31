@@ -37,7 +37,7 @@ struct VaultView: View {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("在这台设备上加一个 passkey？").font(.headline)
                             Text("下次就不用再输恢复码，碰一下就能打开。").font(.subheadline).foregroundStyle(.secondary)
-                            Button("添加 passkey") { Task { await model.addPasskeyHere() } }.buttonStyle(.borderedProminent)
+                            Button("添加 passkey") { Task { await model.addPasskeyHere() } }.buttonStyle(PrimaryButtonStyle())
                         }
                     }
                 }
@@ -67,17 +67,19 @@ struct VaultView: View {
             }
             .overlay {
                 if model.items.isEmpty {
-                    ContentUnavailableView {
-                        Label("还没有 key", systemImage: "key")
-                    } description: {
+                    VStack(spacing: 14) {
+                        Image("squirrel-empty-paws").resizable().scaledToFit().frame(height: 150).accessibilityHidden(true)
+                        Text("还没有 key").font(.title3.weight(.semibold)).foregroundStyle(Color.ksInk)
                         Text("粘贴一个 API key，它会认出是哪家的。在网页或插件里存的，也会同步过来。")
-                    } actions: {
-                        Button("添加第一个") { adding = true }.buttonStyle(.borderedProminent)
+                            .font(.subheadline).foregroundStyle(Color.ksInk2).multilineTextAlignment(.center)
+                        Button("收一把 key") { adding = true }.buttonStyle(PrimaryButtonStyle()).frame(maxWidth: 240)
                     }
+                    .padding(32)
                 } else if shown.isEmpty {
                     ContentUnavailableView.search(text: query)
                 }
             }
+            .ksPage()
             .searchable(text: $query, prompt: "搜索用途、平台、标签")
             .refreshable { await model.syncNow() }
             .navigationTitle(AppConfig.appName)
@@ -91,6 +93,17 @@ struct VaultView: View {
                     Button { adding = true } label: { Image(systemName: "plus") }.accessibilityLabel("添加")
                 }
             }
+            .overlay(alignment: .bottom) {
+                if let t = model.toast {
+                    Text(t).font(.subheadline.weight(.semibold))
+                        .padding(.horizontal, 16).padding(.vertical, 10)
+                        .foregroundStyle(Color.ksOnPrimary)
+                        .background(Color.ksPrimary, in: Capsule())
+                        .padding(.bottom, 24)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                }
+            }
+            .animation(.snappy, value: model.toast)
             .sheet(isPresented: $adding) { ItemEditorView(original: nil) }
             .sheet(isPresented: $showSettings) { SettingsView() }
         }
@@ -138,7 +151,7 @@ struct ProviderAvatar: View {
             .font(.system(size: size * 0.45, weight: .semibold))
             .foregroundStyle(.white)
             .frame(width: size, height: size)
-            .background(p.map { Color(hex: $0.color) } ?? Color.gray, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
+            .background(p.map { Color(hex: $0.color) } ?? Color.ksInk3, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
             .accessibilityHidden(true)
     }
 }
@@ -151,22 +164,23 @@ struct ItemRow: View {
             ProviderAvatar(item: item)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
-                    Text(item.displayTitle).font(.body.weight(.medium)).lineLimit(1)
-                    if item.favorite { Image(systemName: "star.fill").font(.caption2).foregroundStyle(.yellow) }
+                    Text(item.displayTitle).font(.body.weight(.semibold)).foregroundStyle(Color.ksInk).lineLimit(1)
+                    if item.favorite { Image(systemName: "star.fill").font(.caption2).foregroundStyle(Color.ksAccent) }
                 }
-                Text([item.title.isEmpty ? "" : item.platformName, Providers.mask(item.secret)].filter { !$0.isEmpty }.joined(separator: " · "))
-                    .font(.subheadline).foregroundStyle(.secondary).lineLimit(1)
-                if !item.tags.isEmpty {
-                    Text(item.tags.joined(separator: " · ")).font(.caption).foregroundStyle(.tertiary).lineLimit(1)
-                }
+                Text(([item.platformName] + item.tags).filter { !$0.isEmpty }.joined(separator: " · "))
+                    .font(.subheadline).foregroundStyle(Color.ksInk3).lineLimit(1)
             }
-            Spacer()
+            Spacer(minLength: 8)
             if let d = item.daysToExpiry(), d <= 30 {
-                Text(d < 0 ? "已过期" : "\(d) 天后过期")
+                Text(d < 0 ? "已过期" : "\(d) 天后到期")
                     .font(.caption2.weight(.medium))
                     .padding(.horizontal, 6).padding(.vertical, 2)
-                    .background((d < 0 ? Color.red : .orange).opacity(0.15), in: Capsule())
-                    .foregroundStyle(d < 0 ? .red : .orange)
+                    .background(d < 0 ? Color.ksBadSoft : .ksWarnSoft, in: Capsule())
+                    .foregroundStyle(d < 0 ? Color.ksBad : .ksWarn)
+            } else {
+                Text("••••" + item.secret.trimmingCharacters(in: .whitespacesAndNewlines).suffix(4))
+                    .font(.key(.subheadline)).foregroundStyle(Color.ksInk3)
+                    .accessibilityLabel("末四位 \(String(item.secret.suffix(4)))")
             }
         }
     }

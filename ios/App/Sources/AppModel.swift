@@ -30,6 +30,8 @@ final class AppModel {
     var recoveryCodeToShow: String?
     /// After opening with the recovery code: offer to add a passkey on this phone.
     var offerPasskeyHere = false
+    /// A short confirmation, such as "收好了" after saving.
+    var toast: String?
 
     @ObservationIgnored let api = HTTPServerAPI(base: AppConfig.origin)
     @ObservationIgnored let cache: FileCache = (try? FileCache.standard()) ?? FileCache(url: FileManager.default.temporaryDirectory.appendingPathComponent("vault.json"))
@@ -232,7 +234,16 @@ final class AppModel {
         _ = await save(i)
     }
 
+    func flash(_ text: String) {
+        toast = text
+        Task {
+            try? await Task.sleep(for: .seconds(1.6))
+            if toast == text { toast = nil }
+        }
+    }
+
     func copy(_ text: String) {
+        flash("已复制")
         Clipboard.copy(text, seconds: settings.clipboardSeconds)
     }
 

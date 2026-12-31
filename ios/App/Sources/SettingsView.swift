@@ -68,6 +68,7 @@ struct SettingsView: View {
                     Text("删除后服务器上的密文和这台设备上的副本都会清除，无法恢复。")
                 }
             }
+            .ksPage()
             .navigationTitle("设置")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { dismiss() } } }
