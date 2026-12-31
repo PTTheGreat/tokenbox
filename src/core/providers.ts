@@ -66,7 +66,7 @@ interface Rule {
 }
 
 // Order matters: specific prefixes first, generic shapes last.
-const RULES: Rule[] = [
+export const RULES: Rule[] = [
   { re: /^sk-ant-admin\d*-[\w-]{20,}$/, providers: ["anthropic"], prefix: /^sk-ant-admin\d*-/, label: "Admin key" },
   { re: /^sk-ant-api\d*-[\w-]{20,}$/, providers: ["anthropic"], prefix: /^sk-ant-api\d*-/ },
   { re: /^sk-or-v\d+-[a-f0-9]{32,}$/i, providers: ["openrouter"], prefix: /^sk-or-v\d+-/ },

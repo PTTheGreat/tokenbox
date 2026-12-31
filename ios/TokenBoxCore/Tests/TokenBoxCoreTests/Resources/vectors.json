@@ -1,0 +1,284 @@
+{
+  "accountId": "Qm9iIHRoZSBTcXVpcnJlbA",
+  "prf": "AQgPFh0kKzI5QEdOVVxjanF4f4aNlJuiqbC3vsXM09o=",
+  "vaultKey": "//z59vPw7ern5OHe29jV0s/MycbDwL26t7SxrquopaI=",
+  "keyWrap": {
+    "iv": "qTwimpfhHy8rmtrl",
+    "ct": "Xy5xowdzD3tghu9ORZp3RsqWAmpX7WVFCT0c/GDf9oxY+wgbbOzLvroaJm7oW+T6"
+  },
+  "recoveryCode": "ABCD-EFGH-IJKL-MNOP-QRST-UVWX-YZ23-4567",
+  "recoveryCodeTyped": " abcd efgh 1jkl mn0p qrst uvwx yz23 4567 ",
+  "recoveryAuth": "a3sO0KiggyanCE_69hTBRvzKNavj6DIqZtCJIAekLd4",
+  "recoveryWrap": {
+    "iv": "j8GS6jHvtvkcXj9r",
+    "ct": "ZKQErn4WJKDeyo0Fc/HQ9fNgmUUafEXoGN38U+wVaKWJPltW7CtIebarGBnCPh+a"
+  },
+  "records": [
+    {
+      "id": "11111111-2222-4333-8444-555555555555",
+      "rev": 3,
+      "iv": "O8BfXVZkJrIwgniz",
+      "ct": "1CVi+FOYVFAg70vbm4gHT21sb7i14GDbU3c5ylpUpprTPuFSqEK38bmPqGpxIJ20m/IZeh7bNlJkLlBsERNZ7yD+YGE5KpylJhzHVB0+UpTmi9u32stOkos1OC/52RkndUj7Pfsy++6JUxkSTRhBS6qTmDYqEKVY0ahWiVTmv2XaLKfciTeuo3sPUa7VjKUmC7KjgDWzUqHY4vdwsMB5XCy5irrTLL4hRlE4AP9L3yOLh7ycM1WmC58sBRWoyk+klYMhU+pfrPNFds2L15tFYocShscZi3H5R8F6NhZ64d5TA7E5h5Kpf5ipQkQ5d3T3dt3licrKbpEUpjqjGQz3kZhWhUbW2PB8BKT7G5F9UzTGQYQe+vG+f+XkOdp5d5IJB8s3CpQc0U9pAyf0LVAxFlwpxDpP0TsurVE4rUCJ/9PeXX+KVJxxDD2TemzdMiwRXTYONPZsHRwYF4/VkIwOt3Bw+LobasnwyJibHS6/+zCs3EPctQ0groCFRsZ951MpQr9BYTmrqYisODkCTxcqyvKWepHT+mvQIBZYoBLoRMC3P19yoAeyrCnAv3/2jyDun6NFcsu/ZZgho0Nog19A9nJEnJq4KdmIvYDWg4L4MownD6pC3sXggDg3Ip3DEEYKMAgFqN39/za50+mj9oMxGjAwrLrBDm84mzy2qY8rIIiJD/WeJeIoqtz9pi8BHIGd2o/uXbKaskowQ+aGs52dKe4gl/pFNWEN24qdW/DMc2yOG7B9xnlJWdYqthUXixCJBNAp6Kn6kO9vvA/AXJZFKFz8V6IhenFYXOdsgqGErcvoxMwRNnfypocF0BQp5AJ/Ra2XLiBUCwFiDcaPqhXnBuP6G0GcZrS466wRUq/Nkq+FSZ0XJ02W31hwP1V5uIc41dgtcnOjeg32MvnC950CmUdVPAHgoMqhvOG1pARjbVIX7MOG1N7Mq6gQXGjtujd64IxRH+5Zwmpur6qpO3eqxZ1iGZAy/SH4KAccjzXXgTKcea1ET0l4ITGiHoVwHtdGHm+DZ+w0dfSZc1/d2kvIJRXrNe+oShnnzKaEu+N7Y2gGUk2DQqD8K0/ntqwOQCwU2Z4evgeiDwlFQAyb6gddnYQqpL5iKPX7GcrCYfWHpjngV/qShDvScoXzKYfNKws3xlfK+DTHkBu6mmcBWfN+/v2OO49Et0VAsN550gYB0+EA8q2u6cm1zXaBL0zODR/ZAerTGp9wwNxVhy/LmU4O7JKh0KuSKKiVEU6RODK5SbrE05UXPpXBSM1rHt+DhP6+CNizGX/i7sQqhIOiK4lMKGnbTOM27GbF34+47SZFpT9TcOU2rlixxQ3C1oWr9N+iP2mcjr9z3F4ltCvisuaTSQKbPqXUYCEKj2ClWmXYk4I=",
+      "doc": {
+        "type": "item",
+        "id": "11111111-2222-4333-8444-555555555555",
+        "provider": "openai",
+        "title": "博客机器人",
+        "secret": "sk-proj-AAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "purpose": "summaries",
+        "project": "",
+        "environment": "",
+        "account": "",
+        "baseUrl": "",
+        "tags": [
+          "work"
+        ],
+        "notes": "",
+        "fields": [
+          {
+            "id": "f1",
+            "label": "Org ID",
+            "value": "org-123",
+            "secret": false
+          }
+        ],
+        "favorite": false,
+        "archived": false,
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-02T08:00:00.000Z",
+        "issuedAt": "2026-12-01",
+        "history": [
+          {
+            "secret": "sk-old",
+            "replacedAt": "2026-12-02T08:00:00.000Z"
+          }
+        ]
+      }
+    },
+    {
+      "id": "future",
+      "rev": 1,
+      "iv": "WC8i1oExaz28DioR",
+      "ct": "432/9lQUSXnAGvNC8MeS6AMHx9Pai8LaDbGkv1rgeF9VFY8HQPbphUeM0ZL0OJA1btTC7MaTZ0pKTuAn2rpfTYt09NL9gZ32da8U/EncqvhSjovHLXUXq0HA7BsVsH5DK8LjPk38+KnpnvCrlx7ndLv/ldOII/lFDB1hbBOkbILkSHfk6Ay6MaBFCmyBs6/um1MuPoZmesmobOIJqrKRfcQsyALTgqisNvcuTxYPvCGfxYH4biMCpYBar0ZD9Uye6IlFf41uUbnU7vCTc4YFHcDXot8cf2CMO0pG0s9EQkJnGSSpXRoxwmk36C3MslnFZjNuP0HWFPCnX36sELFxPIv8D/bXt5Gai5KGOEvy/ifEcl84BtWHubQCA51wUT6CGCKSzBFQMMv1A7YohjtyCNDAOtUEvv5eTOM31W71yfDhAInxiHzpqWCxKtdtMFx+WWTPznK9S55lFGOA6Zfg178r34ITq+X+2ZIx1bx3HTnj/pn5YbHwYDnz7BznflpfrsJB4pzpUfWM4iqm5XY9GIHzELrYWEvmKPuv0wCb30dm6RQavVEkKQnfl+ifSsYh+750I5xpt9/BOSmK816P4/jcUSCKDjpTQ2Cg+PUbL+R9PWeEyj7eABTildujW4Bk2u902M69Z3jH+HNCNaZhtM2q5QG4keL7DHS5V75Hkoe/71f61jybT/m7R5ix4mIBXf2nV7SGHZup7SfOWnSZxot0lH2AO5QvgSggUHLpZ+M1zOERCWvxlpynT++fxQUaQuSvEbYtWt7ly5ZHOfUVG3XAX2nF7oUkXV/0OFrqimJgzYX3urP6BtO+BziQg9P7Wv1/rajE0V07y+COo4RMRdviruUL7n0zs6KzBDQXxcwRQSYsq3AQG7ob8tIcaLTz+J190Ec+WprRTBpG+iE6LgtPHhf/KxDiXX/tN4ovhfjGnMzliMEBJcHFhT+MXHsk2J2eZJLMuE0OTQxYFh9C6fI0PhZGxWdKAza+l571ILGqi8WVg44+iGTtbh7Y4mhDymscCWN1yQIIrtkMZboWofq4o+9xz3u5ZXmYYgxjS74OKr3fZqvlFlfO/gcq4pmI2gfv3qEF+OCm5LzXoW9vPk5slJHYgUqime96PYEOopvW1gUTbONC1P4ze1c8U+vE8All2/TBmdQPa38Piq/e4IzZ/U4x3jyhjJ/Gi4l3xmkWxU95xhoYvwkB+nJ0PHJvB/BGv5GjbUiOHcHsxJ9w5Owsho99AYppNbP5dgPNW5gD7n6gIICDBHwuzwDxjhaP2VVGn+tzN2AKnDKD5eqi/ZYm7azryph8HPJt8r0OcZd6PpTlNFbvNH+YCnSt4ahJZrxKKXwwUPJyOHCZ0dBewVrKaNVyH0a00l/5KTRqadQ=",
+      "doc": {
+        "type": "item",
+        "id": "future",
+        "provider": "openai",
+        "title": "博客机器人",
+        "secret": "sk-proj-AAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "purpose": "summaries",
+        "project": "",
+        "environment": "",
+        "account": "",
+        "baseUrl": "",
+        "tags": [
+          "work"
+        ],
+        "notes": "",
+        "fields": [
+          {
+            "id": "f1",
+            "label": "Org ID",
+            "value": "org-123",
+            "secret": false
+          }
+        ],
+        "favorite": false,
+        "archived": false,
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-02T08:00:00.000Z",
+        "issuedAt": "2026-12-01",
+        "history": [
+          {
+            "secret": "sk-old",
+            "replacedAt": "2026-12-02T08:00:00.000Z"
+          }
+        ],
+        "futureField": {
+          "nested": [
+            1,
+            2,
+            3
+          ]
+        }
+      }
+    },
+    {
+      "id": "gone",
+      "rev": 2,
+      "iv": "tpQ1GGTwhHyVVXg4",
+      "ct": "PacuW59c0ubWrLZYfGx/19FgmYKe24MzIXialhtaHTMo0wbYxwI6jKreE1CvJuNyqAPq8yTp5mDkBFBD1NHLP6xQkmntSBV938UWdxgg8ETNePZ6hwrlEiAaJHP4t59T/yT8nKITbXxxb/+9esHfnYBiWWg3RsJ7bFbZmhXohwT625TbHMVPwXnX6EIIuoMpUkbQeI7lOstH5pJy1OLLEezuTLygAAENfbP33OlVstXgOeRZ+/f7s/6ZYGKoLQNKtlvFvAa2UTRN/wsitTP17Se4H94mMEO40/vRNCujZ3n2WQb6MBcJBy7qL0VQ7qYok7g798S75SK0he7/RRPjuGkk5gV6Ve3uJgxqWXrV16YPbe8ycU3Hjeja/i9DspAtba6UXLz1u850wKVGFLYaqtStocHWRMTNNCkjamILi0A1N0Ds2dvs68KQK16T/9LCmFSst0X3R+WE8Y5FH4PJKx9oM9FOEwsYMBoANa2HtpFgBGOdZUWiczwheiQtZBykOplXWfYnGPcOErnhq3zqAA3H2y2X09YgPOH0UXgXvSTYN2ip0PHPvujZW4vWMKN//IlbSD+iC241slFM6mSZAKjGLL3uDsAZIndzf8XsiRh1cBdLp9tHPZOP7EtuyAxfLOp6yUgBe5QzRSv0kjz3/7Zk+B0uVfVZlOg1kfrkIMt2kyfO+aB9GAk0iuymy/5W",
+      "doc": {
+        "type": "deleted",
+        "id": "gone",
+        "updatedAt": "2026-12-03T00:00:00.000Z"
+      }
+    },
+    {
+      "id": "settings",
+      "rev": 1,
+      "iv": "E5bNM0yGtqshhhiy",
+      "ct": "6Wr0GW/Sx5INp2vx95RDmj/H4xkN8RV8eNE58S0/iKE+fhDcrjtD0MBrvEiQ4XvolfVYOCPaDcs26+xerHLh2IuGx2xZmC+C9mvuSRSTmkrHYCKiE8pnxcHMs1kx5ZhypjV+I0Q2k2NtTs/b7ynxEz9x9Jra+pZX9jmoXXx5RGoiXkH/+Fd5AQB6gNvkIzW9i9faC9Eq4aHVQINPE8muiBhDvCTgtqWiBgfypr6Qn0pbbDIA9Kk3bRlfrdal3gJel1S4GCbW7TLummj6gzIh8aoZlAJwDmyWPXsyeecsWO7nbpC0YZLCyfTCGMRQXpRciopYojeai+bSvXHpA2bD/dhpVpqfqoehWqWho7XYpH73n4chSrBd+EuRx71/j0j804i7zuBSgvBSdu5AvBeMLROVtIfQnFZbdBOYaJ4N3oSHwtQaIe42kjMz49th5N7EEz9548aBapdWi0ovVzW9uO4Szx6JgSmVXMUC/OMj+wIvvSIU3bs1DMnfdVfEDwqNstRHP1SzrsqXBd90lrjKe6NMYhb72I4fyhMoXPT1oA0QSlmyrqVp3bUlgN+9ESFpmJeH/dqgUBhBm8u2KOEYmbWF3Y3FRTvoXoYK242pFY2lW42E7wcb7B1YiYGwN6CSVgdnY63ZaIvbxuPoXrlmAfExdAfaJTgETtI/XbnKB8ac2JFWHy6PY/+2oCG9U9fl",
+      "doc": {
+        "type": "settings",
+        "id": "settings",
+        "updatedAt": "2026-12-03T00:00:00.000Z",
+        "autoLockMinutes": 5,
+        "clipboardSeconds": 60
+      }
+    }
+  ],
+  "merge": {
+    "a": {
+      "type": "item",
+      "id": "11111111-2222-4333-8444-555555555555",
+      "provider": "openai",
+      "title": "博客机器人",
+      "secret": "sk-a",
+      "purpose": "summaries",
+      "project": "",
+      "environment": "",
+      "account": "",
+      "baseUrl": "",
+      "tags": [
+        "work"
+      ],
+      "notes": "",
+      "fields": [
+        {
+          "id": "f1",
+          "label": "Org ID",
+          "value": "org-123",
+          "secret": false
+        }
+      ],
+      "favorite": false,
+      "archived": false,
+      "createdAt": "2026-12-01T08:00:00.000Z",
+      "updatedAt": "2026-12-05T00:00:00.000Z",
+      "issuedAt": "2026-12-01",
+      "history": []
+    },
+    "b": {
+      "type": "item",
+      "id": "11111111-2222-4333-8444-555555555555",
+      "provider": "openai",
+      "title": "other",
+      "secret": "sk-b",
+      "purpose": "summaries",
+      "project": "",
+      "environment": "",
+      "account": "",
+      "baseUrl": "",
+      "tags": [
+        "work"
+      ],
+      "notes": "",
+      "fields": [
+        {
+          "id": "f1",
+          "label": "Org ID",
+          "value": "org-123",
+          "secret": false
+        }
+      ],
+      "favorite": false,
+      "archived": false,
+      "createdAt": "2026-12-01T08:00:00.000Z",
+      "updatedAt": "2026-12-04T00:00:00.000Z",
+      "issuedAt": "2026-12-01",
+      "history": [
+        {
+          "secret": "sk-z",
+          "replacedAt": "2026-11-01T00:00:00.000Z"
+        }
+      ]
+    },
+    "merged": {
+      "type": "item",
+      "id": "11111111-2222-4333-8444-555555555555",
+      "provider": "openai",
+      "title": "博客机器人",
+      "secret": "sk-a",
+      "purpose": "summaries",
+      "project": "",
+      "environment": "",
+      "account": "",
+      "baseUrl": "",
+      "tags": [
+        "work"
+      ],
+      "notes": "",
+      "fields": [
+        {
+          "id": "f1",
+          "label": "Org ID",
+          "value": "org-123",
+          "secret": false
+        }
+      ],
+      "favorite": false,
+      "archived": false,
+      "createdAt": "2026-12-01T08:00:00.000Z",
+      "updatedAt": "2026-12-05T00:00:00.000Z",
+      "issuedAt": "2026-12-01",
+      "history": [
+        {
+          "secret": "sk-b",
+          "replacedAt": "2026-12-05T00:00:00.000Z"
+        },
+        {
+          "secret": "sk-z",
+          "replacedAt": "2026-11-01T00:00:00.000Z"
+        }
+      ]
+    }
+  },
+  "detect": [
+    {
+      "secret": "sk-ant-api03-abcdefghijklmnopqrstuvwxyz0123",
+      "providers": [
+        "anthropic"
+      ],
+      "prefix": "sk-ant-api03-",
+      "fingerprint": "sk-ant-api03-…0123"
+    },
+    {
+      "secret": "sk-proj-abcdefghijklmnopqrstuvwxyz",
+      "providers": [
+        "openai"
+      ],
+      "prefix": "sk-proj-",
+      "fingerprint": "sk-proj-…wxyz"
+    },
+    {
+      "secret": "ghp_abcdefghijklmnopqrstuvwxyz0123456789",
+      "providers": [
+        "github"
+      ],
+      "prefix": "ghp_",
+      "fingerprint": "ghp_…6789"
+    },
+    {
+      "secret": "sk-0123456789abcdef0123456789abcdef",
+      "providers": [
+        "deepseek",
+        "dashscope"
+      ],
+      "prefix": "sk-",
+      "fingerprint": "sk-…cdef"
+    },
+    {
+      "secret": "just-a-password",
+      "providers": [],
+      "prefix": "",
+      "fingerprint": "…word"
+    },
+    {
+      "secret": "short",
+      "providers": [],
+      "prefix": "",
+      "fingerprint": "•••••"
+    }
+  ]
+}

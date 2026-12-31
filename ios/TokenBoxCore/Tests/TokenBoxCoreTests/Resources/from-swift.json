@@ -1,0 +1,52 @@
+{
+  "accountId" : "Qm9iIHRoZSBTcXVpcnJlbA",
+  "keyWrap" : {
+    "ct" : "okUnwONjyP39vcnYvGKUXXQz+WAB1HNHnwC0gzADOmOgYS5BRRRlufSOQ8h68uz4",
+    "iv" : "b/sQ38PSrW/IZ455"
+  },
+  "prf" : "Cb/Img04F3TWD4xn2FdVoKG7gOOVPlcUOOAk4yXXa/c=",
+  "record" : {
+    "ct" : "8Of/fjcfnd9p9mUlYYX3O8Ng/I9hqAQM+9PpyHlLwUEqUwQ060aCFs6kNZomU6ttT4CKszzByUWoGTaeTs8cZWCgxDVCIaAA05Qu8+rJt+IcClDXcb917coS1TB8qvaRRhBMr8GD4U8PK9dd++2vToWw9cJYO4qxSi0MhqJ8qLAC78Flj6LAY6EFx4CpDPK8A/U6Qd7MMh8Xh0AXE5TizEHSh8wOKAg4/tz9RQtAtFbFj2oyvYN61KQFS4paf8ygb7GmsMG0rULrvFioBrn+uP47Y4SdSq3uimeiFqB+IT4ZpyoJ6DyuWDBTV1UnufKCx6zcSu4z5p6ynDMrIzlWzT+HxoLTyCA3VNbGyLClfiL7CJawNbrEkQ2TTj7BjoJYAudA1YLhwd+KKw5E93B/MxYOieQOzf2l0TOtoHIsXvCKDIizg3R8gHJqwJOQBbUiDFhhtbIJZD4GBh1mBGYehpiJkNEU7/dSkypdLxAb3UbFMP7j0tuoborXffpGijbjIOfCyDmqmSTeNf9wUD6EEpjj7VVlBPBZoNt58qgjnPLLB8xvdkmU1ZowGPD7skn1vKXfmocuZ0fHSH8gsDMeWNNstgU2sP1O3Q+XAWiehp1V8jwACCUPmTikDqczf7jWlkkdNc6QiC0oBanyO12d+26U+7WAhR0BuhUYsy15dTP44WOebpMGtwGuBV58WGJA",
+    "doc" : {
+      "account" : "",
+      "archived" : false,
+      "baseUrl" : "",
+      "createdAt" : "2026-12-31T15:03:56.911Z",
+      "environment" : "",
+      "favorite" : false,
+      "fields" : [
+        {
+          "id" : "f",
+          "label" : "Region",
+          "secret" : false,
+          "value" : "us-east-1"
+        }
+      ],
+      "history" : [
+
+      ],
+      "id" : "da2af044-dbb0-48f5-95ed-9bf9d3e0e74e",
+      "issuedAt" : "2026-12-31",
+      "notes" : "",
+      "project" : "",
+      "provider" : "custom",
+      "purpose" : "",
+      "secret" : "sk-ant-api03-fromswiftfromswiftfromswift",
+      "tags" : [
+        "personal"
+      ],
+      "title" : "从 iPhone 保存",
+      "type" : "item",
+      "updatedAt" : "2026-12-31T15:03:56.911Z"
+    },
+    "id" : "da2af044-dbb0-48f5-95ed-9bf9d3e0e74e",
+    "iv" : "LR2CLHba4pu/mrsU",
+    "rev" : 1
+  },
+  "recoveryAuth" : "H-wxpxQPDfenkN8mbbRqZa3te94vp_aaBHY_EVmWqt8",
+  "recoveryCode" : "ZG3B-IMWS-LPAL-HHAT-B3PN-EFO5-OV52-PUDQ",
+  "recoveryWrap" : {
+    "ct" : "fklR9Dr9XiC7AE0pHx5FtBwRUA6OVGgw+bqvYJvdm2TEoGamTAFCDMTC9j7PHjSP",
+    "iv" : "J5iq/15fYvah+bTP"
+  }
+}

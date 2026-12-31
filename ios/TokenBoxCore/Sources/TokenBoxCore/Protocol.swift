@@ -1,0 +1,62 @@
+import Foundation
+
+/// Wire format shared with the server and every other client: src/shared/protocol.ts.
+
+/// AES-256-GCM output, base64.
+public struct Sealed: Codable, Hashable, Sendable {
+    public var iv: String
+    public var ct: String
+    public init(iv: String, ct: String) { self.iv = iv; self.ct = ct }
+}
+
+public struct WireRecord: Codable, Hashable, Sendable {
+    public var id: String
+    /// Starts at 1 and goes up by one per edit. Also authenticated inside the ciphertext.
+    public var rev: Int
+    public var iv: String
+    public var ct: String
+    public init(id: String, rev: Int, iv: String, ct: String) { self.id = id; self.rev = rev; self.iv = iv; self.ct = ct }
+    public var sealed: Sealed { Sealed(iv: iv, ct: ct) }
+}
+
+public struct SignupOptions: Codable, Sendable {
+    public var accountId: String
+    public var challenge: String
+    public var rpId: String
+}
+
+public struct SessionResponse: Codable, Sendable {
+    public var token: String
+    public var accountId: String
+    public var rpId: String
+    /// Vault key under the passkey that just signed in. Absent after a recovery-code sign-in.
+    public var keyWrap: Sealed?
+    public var recoveryWrap: Sealed
+}
+
+public struct PasskeyInfo: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var provider: String
+    public var synced: Bool
+    public var createdAt: Double
+    public var lastUsedAt: Double
+}
+
+public struct PullResponse: Codable, Sendable {
+    public var records: [WireRecord]
+    public var seq: Int
+    public var more: Bool
+}
+
+public struct PushResponse: Codable, Sendable {
+    public var accepted: [String]
+    public var conflicts: [WireRecord]
+}
+
+public enum Limits {
+    public static let records = 5000
+    public static let recordSize = 64 * 1024
+    public static let pushBatch = 40
+    public static let pullPage = 200
+    public static let passkeys = 10
+}
