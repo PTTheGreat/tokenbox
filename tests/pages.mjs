@@ -22,7 +22,7 @@ const STYLE = `
   .top small{margin-left:auto;font-weight:400;color:#8b8d98} .dot{width:22px;height:22px;border-radius:7px;background:var(--c)}
   main{max-width:860px;padding:44px 28px} table{width:100%;margin-top:26px;border-collapse:collapse} td,th{padding:13px 8px;text-align:left;border-bottom:1px solid #e6e8eb;font-weight:400} th{color:#60646c;font-size:13.5px}
   button{font:inherit;font-weight:500;height:38px;padding:0 16px;border:1px solid #d5d9de;border-radius:8px;background:#fff;color:inherit;cursor:pointer} button.go{background:var(--c);border-color:var(--c);color:#fff}
-  input,textarea{font:inherit;width:100%;height:40px;padding:8px 12px;border:1px solid #d5d9de;border-radius:8px;background:#fff;color:inherit} textarea{height:40px;resize:none} label{display:block;margin:0 0 6px;font-size:14px;font-weight:500}
+  input,textarea{font:inherit;width:100%;height:40px;padding:8px 12px;border:1px solid #d5d9de;border-radius:8px;background:#fff;color:inherit} textarea{height:40px;resize:none;white-space:nowrap;overflow:hidden} label{display:block;margin:0 0 6px;font-size:14px;font-weight:500}
   :is(input,textarea):focus{outline:2px solid var(--c);outline-offset:-1px}
   .shade{position:fixed;inset:0;display:grid;place-items:center;background:#0006} .box{width:480px;padding:26px;border-radius:14px;background:#fff;box-shadow:0 24px 60px #0004} .box h2{margin:0 0 6px;font-size:19px} .box footer{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
   .key{display:flex;gap:8px;margin-top:16px} .key code{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:9px 12px;border-radius:8px;background:#f3f4f6;font-size:13px} [hidden]{display:none!important}

@@ -49,7 +49,8 @@ async function send<T>(m: Message): Promise<T | null> {
 
 let pressed: Element | null = null;
 let named = "";
-let last = { text: "", at: 0 };
+/** A page may both select the text and copy it, so the same key twice within a second is one copy. */
+let last = "";
 
 /** The closest words to what was pressed, leaving out the key and the button's own "Copy". */
 function wordsNear(text: string): string {
@@ -73,16 +74,18 @@ function here(): Pick<Capture, "service" | "url"> {
 }
 
 function copied(text: string, asked = false) {
-  // Only what a person just did, and only once when a page both selects the text and copies it.
-  if (!asked && (!navigator.userActivation.isActive || (text === last.text && Date.now() - last.at < 1000))) return;
-  last = { text, at: Date.now() };
+  // Only what a person just did.
+  if (!asked && (!navigator.userActivation.isActive || text === last)) return;
   const label = wordsNear(text);
   const dialog = document.querySelector('dialog[open], [role="dialog"], [aria-modal="true"]');
   const near = { host: location.host, label, around: `${document.title} ${location.pathname} ${words(dialog?.textContent).slice(0, 600)}` };
   let keys = findKeys(text, near);
   // Asked for by hand, so it's a key even if it doesn't look like one.
   if (!keys.length && asked && text.trim()) keys = [{ secret: text.trim(), env: "", ...platformFor(text.trim(), location.host) }];
+  // Anything else is none of our business, and isn't kept.
   if (!keys.length) return;
+  last = text;
+  setTimeout(() => (last = ""), 1000);
   const about = { ...here(), label: label.length <= 40 ? label.replace(/[:：*]\s*$/, "") : "", name: keys.length === 1 ? named : "", parts: [] };
   void send<string>({ type: "copied", keys: keys.map((k) => ({ ...k, ...about })), host: location.host, asked }).then((ticket) => ticket && show(ticket));
   named = "";
@@ -97,7 +100,11 @@ on(
   () => {
     copying = selected();
     // By then the page has had its say about what really goes on the clipboard.
-    setTimeout(() => copying && copied(copying));
+    setTimeout(() => {
+      const text = copying;
+      copying = "";
+      if (text) copied(text);
+    });
   },
   true,
 );

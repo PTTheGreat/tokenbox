@@ -14,19 +14,26 @@ const SHOWN = 4;
  * True once this list has been in plain sight for a moment: not covered, not see-through, not just
  * slid under the pointer. A page can't trick you into handing it a key with a click meant for something else.
  */
-function useInSight() {
+function useInSight(what: boolean) {
   const ref = useRef<HTMLDivElement>(null);
-  const since = useRef(0);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
+    setReady(false);
+    let timer = 0;
     const options = { threshold: 0.9, trackVisibility: true, delay: 100 } as IntersectionObserverInit;
     const eye = new IntersectionObserver((seen) => {
       const now = seen.at(-1) as IntersectionObserverEntry & { isVisible?: boolean };
-      since.current = now.isVisible ? since.current || performance.now() : 0;
+      clearTimeout(timer);
+      if (now.isVisible) timer = window.setTimeout(() => setReady(true), 350);
+      else setReady(false);
     }, options);
     eye.observe(ref.current!);
-    return () => eye.disconnect();
-  }, []);
-  return { ref, inSight: () => since.current > 0 && performance.now() - since.current > 350 };
+    return () => {
+      clearTimeout(timer);
+      eye.disconnect();
+    };
+  }, [what]);
+  return { ref, ready };
 }
 
 /** The part of a credential this field takes, or all its parts when that isn't clear. */
@@ -40,8 +47,9 @@ export function FillList({ ticket, door, unlock, onFill, onClose }: { ticket: Fi
   const { t, used } = useApp();
   const [query, setQuery] = useState("");
   const a = useAction();
-  const { ref, inSight } = useInSight();
   const vault = door.at === "open" ? door.vault : null;
+  // Opening the vault puts new rows under the pointer, so the wait starts over.
+  const { ref, ready } = useInSight(!!vault);
   const live = useMemo(() => (vault ? forField(vault.items().filter((it) => !it.archived), ticket, used) : []), [vault, vault?.version, ticket, used]);
   const q = query.trim().toLowerCase();
   const rows = live.filter((it) => !q || matches(it, q)).flatMap((it) => partsFor(it, ticket).map((v) => ({ it, v }))).slice(0, SHOWN);
@@ -63,16 +71,16 @@ export function FillList({ ticket, door, unlock, onFill, onClose }: { ticket: Fi
   };
 
   return (
-    <div className="fill" ref={ref} role="group" aria-label={t.fill_to(ticket.host)} onKeyDown={onKeyDown}>
+    <div className={ready ? "fill ready" : "fill"} ref={ref} role="group" aria-label={t.fill_to(ticket.host)} onKeyDown={onKeyDown}>
       {!vault ? (
-        <button type="button" className="fill-row" disabled={a.busy} onClick={() => inSight() && void a.run(unlock)}>
+        <button type="button" className="fill-row" disabled={a.busy} onClick={() => void a.run(unlock)}>
           <span className="fill-face"><Squirrel pose="asleep" width={30} /></span>
           <b>{a.busy ? t.waiting : t.fill_locked}</b>
           <Icon.Passkey />
         </button>
       ) : (
         rows.map(({ it, v }) => (
-          <button type="button" className="fill-row" key={it.id + v.name} onClick={() => inSight() && onFill(it, v)}>
+          <button type="button" className="fill-row" key={it.id + v.name} onClick={() => ready && onFill(it, v)}>
             <PlatformLogo of={it} size={32} />
             <span className="row-text">
               <b>{it.title}</b>
@@ -98,7 +106,7 @@ export function FillList({ ticket, door, unlock, onFill, onClose }: { ticket: Fi
               autoComplete="off"
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
-                if (e.key !== "Enter" || e.nativeEvent.isComposing || !rows[0] || !inSight()) return;
+                if (e.key !== "Enter" || e.nativeEvent.isComposing || !rows[0] || !ready) return;
                 onFill(rows[0].it, rows[0].v);
               }}
             />

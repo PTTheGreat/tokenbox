@@ -263,6 +263,7 @@ select :is(option, optgroup) { background: var(--surface); color: var(--ink); }
 .fill-row > svg { color: var(--ink-3); }
 .fill-row > code { font-size: 13px; color: var(--ink-3); }
 .fill-row:is(:hover, .on), .fill-row:focus-visible { background: var(--accent-soft); outline: 0; }
+.fill:not(.ready) .fill-row:has(.row-text):hover:not(:focus-visible) { background: none; }
 .fill-row .row-text b { font-size: 14.5px; }
 .fill-row .row-text span { font-size: 13px; }
 .fill-face { display: grid; place-items: center; width: 40px; height: 32px; border-radius: 9px; background: #10332a; --under: #10332a; }
@@ -287,7 +288,9 @@ select :is(option, optgroup) { background: var(--surface); color: var(--ink); }
 .landing main section p { text-wrap: pretty; }
 
 .l-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 620px); gap: 40px; align-items: center; min-height: 640px; padding: 56px 40px 40px 64px; border-radius: 36px; }
-.l-copy h1 { font-size: clamp(38px, 4.5vw, 64px); line-height: 1.16; font-weight: 640; letter-spacing: calc(-0.035em * var(--track)); }
+/* Sized to its own column, so the first line never breaks in the middle of a word. */
+.l-copy { container-type: inline-size; }
+.l-copy h1 { font-size: min(64px, 11cqi); line-height: 1.16; font-weight: 640; letter-spacing: calc(-0.035em * var(--track)); }
 .l-copy h1 span { display: block; text-wrap: balance; }
 .l-copy > p:not(.error) { margin: 24px 0 36px; font-size: 18px; line-height: 1.7; color: var(--ink-2); max-width: 26em; }
 .l-small { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 20px; font-size: 14px; color: var(--ink-2); }
@@ -619,7 +622,6 @@ dialog .code-grid { background: var(--sunk); font-size: 19px; margin: 0; }
   .landing main > section { width: calc(100% - 24px); }
   .landing main > section:not(.l-hero) { width: calc(100% - 40px); }
   .l-hero { gap: 12px; padding: 40px 22px 26px; border-radius: 28px; }
-  .l-copy h1 { font-size: 8.9vw; }
   .l-copy > p:not(.error) { font-size: 16.5px; margin: 18px 0 28px; }
   .l-copy .btn.big { width: 100%; padding: 0 12px; }
   .scene { height: 560px; }
@@ -649,7 +651,7 @@ dialog .code-grid { background: var(--sunk); font-size: 19px; margin: 0; }
   .key-line:not(.small) .btn { flex: 1 0 100%; }
   .key-line.small { flex-wrap: nowrap; padding: 0; }
   .detail > .xfield { padding: 0; }
-  .facts { grid-template-columns: 1fr 1fr; gap: 18px; }
+  .facts { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .xfield { grid-template-columns: 1fr; gap: 0; padding: 6px 0; }
   .fx { grid-template-columns: 1fr auto auto; }
   .fx input:nth-child(2) { grid-column: 1; }

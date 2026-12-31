@@ -215,7 +215,7 @@ async function everyday(b) {
     const c = await card(page);
     await c.locator(".fill-row").first().waitFor();
     await b.shot(page, "45-fill");
-    await page.waitForTimeout(500);
+    await c.locator(".fill.ready").waitFor();
     await c.locator(".fill-row").filter({ hasText: "比价爬虫" }).click();
     await gone(page);
     assert.deepEqual(await page.evaluate(() => state), { key: "FIRECRAWL_API_KEY", value: KEYS.firecrawl });
@@ -230,7 +230,7 @@ async function everyday(b) {
     await page.getByLabel("secret value").click();
     const c = await card(page);
     await c.locator(".fill-row").first().filter({ hasText: "博客摘要的脚本" }).waitFor();
-    await page.waitForTimeout(500);
+    await c.locator(".fill.ready").waitFor();
     await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
     await gone(page);
@@ -246,11 +246,10 @@ async function everyday(b) {
     const c = await card(page);
     await c.getByText("打开后填入").waitFor();
     await b.shot(page, "47-fill-locked");
-    await page.waitForTimeout(500);
     await c.locator(".fill-row").click();
     await c.locator(".fill-row").filter({ hasText: "图片上传" }).first().waitFor();
     await b.shot(page, "48-fill-pairs");
-    await page.waitForTimeout(500);
+    await c.locator(".fill.ready").waitFor();
     await c.locator(".fill-row").filter({ hasText: "AWS_SECRET_ACCESS_KEY" }).click();
     await gone(page);
     assert.deepEqual(await page.evaluate(() => state), { key: "AWS_SECRET_ACCESS_KEY", value: KEYS.awsSecret });
