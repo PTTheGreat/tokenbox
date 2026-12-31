@@ -130,7 +130,9 @@ Required: 6.9-inch iPhone (1320 × 2868). Because the app runs on iPad too, 13-i
 (2064 × 2752) is also required.
 
 Taken from Debug builds launched with `-demo unlocked` / `-demo locked` (see App/Sources/Demo.swift):
-made-up keys, nothing real. Suggested order and captions:
+made-up keys, nothing real. Add screens: `-screen detail|add|settings`. Before shooting the add
+screen, put some text on the simulator's clipboard (`echo tvly-dev-demo | xcrun simctl pbcopy <udid>`),
+or the system Paste button shows as disabled. Suggested order and captions:
 
 1. 列表 — "粘贴就认得出，按用途找得到"
 2. 详情 — "一键复制，或复制成环境变量"
