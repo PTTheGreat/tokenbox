@@ -23,6 +23,7 @@ import {
 import { fromB64, toB64 } from "../src/core/encoding";
 import { blankItem, complete, isUnnamed, merge, platformName, toDotenv, variables, type Doc, type Item, type Variable } from "../src/core/items";
 import { PROVIDERS, RULES, detectKey } from "../src/core/providers";
+import { byRecent, matches } from "../src/core/find";
 import { Vault } from "../src/core/vault";
 
 const FILE = join(__dirname, "../ios/TokenBoxCore/Tests/TokenBoxCoreTests/Resources/vectors.json");
@@ -46,6 +47,8 @@ interface Vectors {
   names: { item: Item; platformName: string; isUnnamed: boolean; variables: Variable[]; dotenv: string }[];
   /** A record from before service/env/url existed, and what complete() makes of it. */
   legacy: { doc: Doc; completed: Doc };
+  /** Search and ordering, as in src/core/find.ts. */
+  find: { items: Item[]; queries: { q: string; ids: string[] }[]; used: Record<string, number>; recent: string[] };
 }
 
 const aad = (accountId: string, id: string, rev: number) => `keysquirrel/v1/record/${accountId}/${id}/${rev}`;
@@ -62,6 +65,16 @@ function namedSamples(): Item[] {
     blankItem({ ...T, provider: "aws", title: "AWS", secret: "AKIAIOSFODNN7EXAMPLE", env: "" }),
     blankItem({ ...T, provider: "", service: "Ünïcode 服务", title: "", secret: 'a"b' }),
   ];
+}
+
+function findSamples(): Vectors["find"] {
+  const items = namedSamples().map((it, i) => ({ ...it, id: `f${i}`, updatedAt: `2026-12-0${i + 1}T00:00:00.000Z`, tags: i % 2 ? ["工作"] : ["个人"] }));
+  const used = { f1: Date.parse("2026-12-20T00:00:00.000Z"), f4: Date.parse("2026-12-10T00:00:00.000Z") };
+  const queries = ["openai", "工作", "abc", "Region us-east", "BLOG_OPENAI", "mple", "akia", "服务", "deploy bot", "nothing-here"].map((q) => ({
+    q,
+    ids: items.filter((it) => matches(it, q.toLowerCase())).map((it) => it.id),
+  }));
+  return { items, queries, used, recent: byRecent(items, used).map((it) => it.id) };
 }
 
 async function generate(): Promise<Vectors> {
@@ -118,6 +131,7 @@ async function generate(): Promise<Vectors> {
     detect: samples.map((secret) => ({ secret, ...detectKey(secret) })),
     names: namedSamples().map((item) => ({ item, platformName: platformName(item), isUnnamed: isUnnamed(item), variables: variables(item), dotenv: toDotenv(variables(item)) })),
     legacy: { doc: legacy, completed: complete(legacy) },
+    find: findSamples(),
   };
 }
 
@@ -157,6 +171,8 @@ describe("iOS test vectors", () => {
       expect(toDotenv(variables(n.item))).toBe(n.dotenv);
     }
     expect(complete(v.legacy.doc)).toEqual(v.legacy.completed);
+    for (const q of v.find.queries) expect(v.find.items.filter((it) => matches(it, q.q.toLowerCase())).map((it) => it.id)).toEqual(q.ids);
+    expect(byRecent(v.find.items, v.find.used).map((it) => it.id)).toEqual(v.find.recent);
     for (const d of v.detect) {
       expect(detectKey(d.secret).providers).toEqual(d.providers);
       expect(detectKey(d.secret).prefix).toBe(d.prefix);

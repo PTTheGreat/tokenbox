@@ -42,21 +42,26 @@ struct LockView: View {
         NavigationStack {
             ZStack {
                 Color.ksForest.ignoresSafeArea()
-                VStack(spacing: 18) {
-                    Image("wordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 24)
-                        .foregroundStyle(.white).accessibilityLabel(AppConfig.appName)
+                VStack(spacing: 22) {
                     Spacer()
                     // No "locked" text: the sleeping squirrel says it.
-                    Image("squirrel-asleep-on-forest").resizable().scaledToFit().frame(maxHeight: 200)
+                    Image("squirrel-asleep-on-forest").resizable().scaledToFit().frame(maxWidth: 260, maxHeight: 200)
                         .accessibilityLabel("保险箱已锁上")
+                    Image("wordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 28)
+                        .foregroundStyle(.white).accessibilityLabel(AppConfig.appName)
+                    Button { Task { await model.unlock() } } label: {
+                        Label(model.busy ? "等你确认…" : "打开", systemImage: "faceid")
+                    }
+                    .buttonStyle(PrimaryButtonStyle(onForest: true))
+                    .disabled(model.busy)
+                    .padding(.top, 8)
                     Spacer()
-                    Button(model.busy ? "等你确认…" : "打开") { Task { await model.unlock() } }
-                        .buttonStyle(PrimaryButtonStyle(onForest: true))
-                        .disabled(model.busy)
-                    Button("改用恢复码") { showRecover = true }
-                        .foregroundStyle(Color.ksForestInk)
-                    Button("打开另一个保险箱") { confirmForget = true }
-                        .font(.footnote).foregroundStyle(Color.ksForestInk.opacity(0.8))
+                    HStack(spacing: 28) {
+                        Button("改用恢复码") { showRecover = true }
+                        Button("打开另一个保险箱") { confirmForget = true }
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(Color.ksForestInk)
                 }
                 .padding(24)
             }

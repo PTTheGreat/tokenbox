@@ -25,5 +25,5 @@ jobs:
           npm run test:e2e || { cat preview.log; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
-          name: tokenbox-extension
+          name: keysquirrel-extension
           path: dist-extension

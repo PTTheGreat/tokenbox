@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { belongTogether, classifyField, findKeys, join, looksGenerated, siteName, wantedProvider, type Capture, type Near } from "../src/core/capture";
+import { belongTogether, classifyField, findKeys, itemFrom, join, looksGenerated, siteName, wantedProvider, type Capture, type Near } from "../src/core/capture";
 
 const hex = (n: number) => "9f3a17c04be28d56".repeat(8).slice(0, n);
 const mixed = (n: number) => "Rk9vTm2xLb7QwZ4sYpC8nHd3JfGe6KuA1oXi5MtEr0Vq".repeat(3).slice(0, n);
@@ -80,6 +80,17 @@ describe("credentials in two parts", () => {
   });
 });
 
+describe("itemFrom", () => {
+  const c: Capture = { secret: "s", provider: "", service: "OpenHub", env: "", label: "", name: "爬虫", url: "https://openhub.example/keys", sure: false, parts: [] };
+  it("uses your words, then the page's name for the key, then the platform's", () => {
+    expect(itemFrom(c, " 每日抓取 ", ["工作"])).toMatchObject({ title: "每日抓取", service: "OpenHub", tags: ["工作"], url: c.url });
+    expect(itemFrom(c, "", []).title).toBe("爬虫");
+    expect(itemFrom({ ...c, name: "" }, "", []).title).toBe("OpenHub");
+    expect(itemFrom({ ...c, name: "", provider: "openai", env: "OPENAI_API_KEY" }, "", [])).toMatchObject({ title: "OpenAI", service: "", env: "" });
+    expect(itemFrom({ ...c, provider: "openai", env: "BLOG_KEY" }, "", []).env).toBe("BLOG_KEY");
+  });
+});
+
 describe("siteName", () => {
   it.each([
     ["console.openhub.com", { title: "API Keys | OpenHub" }, "OpenHub"],
@@ -94,13 +105,14 @@ describe("siteName", () => {
 describe("form fields", () => {
   // The first four are copied from the real pages.
   it.each([
-    ["Vercel, key", { label: "Key", attrs: "environment variable key CLIENT_KEY… env-variables/add-form/name-input" }, "name"],
+    ["Vercel, key", { label: "Key", attrs: "environment variable key CLIENT_KEY… env-variables/add-form/name-input" }, "variable"],
     ["Vercel, value", { label: "Value", attrs: "secret value Enter a value env-variables/add-form/value-input" }, "value"],
     ["Vercel, note", { label: "Note (Optional)", attrs: "shared environment variable comment Where to rotate, or who to contact" }, "name"],
     ["OpenRouter, key's name", { label: "名称 *", attrs: "name name 例如“聊天机器人密钥”" }, "name"],
     ["OpenRouter, search", { label: "", attrs: "按名称搜索或粘贴密钥…" }, null],
-    ["GitHub secret name", { label: "Name *", attrs: "secret_name secret_name YOUR_SECRET_NAME" }, "name"],
+    ["GitHub secret name", { label: "Name *", attrs: "secret_name secret_name YOUR_SECRET_NAME" }, "variable"],
     ["GitHub secret", { label: "Secret *", attrs: "secret_value encrypted_value" }, "value"],
+    ["a key's name, in English", { label: "Key name", attrs: "" }, "variable"],
     ["a model provider form", { label: "API Key", attrs: "请输入你的 API Key" }, "secret"],
     ["snake case only", { label: "", attrs: "openai_api_key" }, "secret"],
     ["access token", { label: "Access token", attrs: "" }, "secret"],

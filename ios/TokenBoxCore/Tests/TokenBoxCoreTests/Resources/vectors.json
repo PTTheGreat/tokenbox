@@ -3,22 +3,22 @@
   "prf": "AQgPFh0kKzI5QEdOVVxjanF4f4aNlJuiqbC3vsXM09o=",
   "vaultKey": "//z59vPw7ern5OHe29jV0s/MycbDwL26t7SxrquopaI=",
   "keyWrap": {
-    "iv": "rCTq4/ZFp9AiiOYU",
-    "ct": "gSLg3oui3i5sZ0zjyYQcosRLNEebe8lNsO8tHn4dCrsktNvdnGJp58yQKnlkpPsS"
+    "iv": "lbUVMBZZYKlf55V+",
+    "ct": "dQghiO6igptwkCUtB82SFQprlO+GlZlRZQxn7e7xSBBQyOt+LhmSljo7CHIkDv33"
   },
   "recoveryCode": "ABCD-EFGH-IJKL-MNOP-QRST-UVWX-YZ23-4567",
   "recoveryCodeTyped": " abcd efgh 1jkl mn0p qrst uvwx yz23 4567 ",
   "recoveryAuth": "4BfXLUqO5M8xZXMguRo_Q_AQNEc6aI4rLOT9jlBZ9XQ",
   "recoveryWrap": {
-    "iv": "wXCLQibjAIaXqWK/",
-    "ct": "wcquVPmtoq2LdQRVpVltt4j85dLvGIy05DwoJjL0HQT0fI2Bnr5EVsqSgiNxB2eN"
+    "iv": "Rgm7bC2dJ4WqMSf+",
+    "ct": "iwbP6+/4S9cEPNVdtnJ7Eixc2GrnXeFRuR1Q6KoeFrTy4SmYQVNjPTNCEWTgTZiq"
   },
   "records": [
     {
       "id": "11111111-2222-4333-8444-555555555555",
       "rev": 3,
-      "iv": "yjc1SwbaZvgXZ0Kx",
-      "ct": "0PwSLfip9vZFQKNtv4U/KYVjNRhzVBZ1UzdZ0vUKbhP7HuWukElGzN7k+oCc0Qfb/rUOpNWDbhti4P6H/2xigGyNLWIqVdZBJYEibOrgEG4V3u1k0rfmOai8cm2JOksc+OXalR6HtBdt3n+UC5Csuy0E4s//weEFbG+cg/XHBStel7mHLiUs1bC8l0G+LcjEnejU7I1lTMo2rAOu5uhSz3pFjlitQD1IpLs1TeHmvrN1YAgVFGZAZ3smIU2xBIGvgN9xYkc55x/uno/lOvPSGOZrgP5zrYU3F8W+14EoMfGSQQ6qb7XB8XBe4UrkrvLNAqsdhsMP5Ldo8JnrS/x6An7VHjh4tMQlG3uVm9J9CB44jp226+IladMyRnpn1Dp+WW2N7qav5XbwO/lnDlYh7up/8FYE0rsQ6rA18BPZfdH1wDfjPTsuBduY8W52Y+90lysPiBildahg4VWrmWYgYeCTSoSqvvFzJ0oM97f8wlcXA4hGhGqLIva/Lj7g5NgM1ZiK2CrIfr80IusK4y8Nqg+xHb8xV4UxGq+UTrjM4ntpVuHUQg0HJbNAKV20ApHUTEl9xQIVcvnAVLo6SJCZiTaPCG6yVXPtJCrfiQZxfWadh9J62iLly7otIXyx4cCPTqpzK/412x5zgwN6/loiXMSVK7XmCDwCtUvO5FCy7k3tli7YZZdVfGUbQaZ/adfMbuugaZC+lASfLPsDzGs629lOQcUBAVhYk0pBma2Fn2dKrC/PsCttYPMb0MSLY8WHPVpzqn4VgLbL5z2wvkv20r7glhVlqhwNQAwVArPi78IXw1M/4h9XXkojxhFrUKEi22HkaJRhV3/7cGNKoWkDmw5+BfOOe6PSfccRRcbI9IItFCd04s16dFrAsJ94VerQNP0FiiZI1/Y1j8T36llLOKp6aBdNlLXPcPOGjq9Cdhx9/tnYIcYn3Uq0Aw7xxSmg8t7ruMuqymbQnMQdYYhO8ATYKTgxnnMx5EzYH82cqDlaQobw9XdbkGQc5K98zQHwCMKUwMUt27PBDtuBpYpDUoWniXpU68zzvEhKhaNjh4xvlyW5hVmng4QImWVDASKt4hcKIqOtFnsvpSSYy3Jz41/wPqjrpky3nZbKd3+6NtbHKdfMdf1EzN9EGj/qm4uCFWfoSr1aufjQeXKVMj5phPDii1fMvDSIDgx5OUtn6R7ogGOiSWD7Z4qQoEWyd3ff7q4LNZ0GhcEUnpEO4VO4pOgNbfc0+ivVbqyW/0aJ/Lqm2R5qHF96j4KbCfSx6tsYgpRFo8QfBoa1iGQ+FS9eOf/Ciq8SAdVgFSJG/dD4gcDtG2qULJubl1kj6w2wIUlZyx2OO61q6lXR/mTZTwsTf+mxQQjXhLPBt4kSKgJ+734=",
+      "iv": "zdgWYvZqtJrNPM+9",
+      "ct": "nkRz8l5XLufr7yhQalQchR3HbaCmZHMmmzJ2G4ETMbLm2mmQtODutk3T6/5bmeQE23DYpVccseM0HnKRO+aYq323iw8nxj2CCOLMs6RMdCf6FO39hPRagUHTArK3IXx+5v8DDeHrxiDxYVFJbDrBTZzEWCGBB17hcsADtw41EIsjcAIXnQfDfjl0YtzM96HuSXtCIqpZ2kJ3q/8CYN+loig1eKEWGU9QlAPArFSV/w8WK8b7FnIzu1wwuCThJq2/diGF1TnK/9uFdYn6maU2OdGJit1gUPBeVQ+ux29dUVNpe5iiRS11m5O5YOtLH2j78dlaQyL3sAMp3PAj9I1TPmjdd3s0y+m4vaRMG2eE4QVRdUTt+H/0AqY6S3iDCq9nONCN1xBmx/RGiVQ1Xj6P/YskMXzjmF6F3uLRf/elWVUz1cxb0+o9EpzU3rXEUvd3DLQJdRppCr5uSJKvMC1A7AjJSo2Xoer1v+4ErS9yJ5B3E9XhiD6ErylAkH101yRG5k0gI6QUdXaRY9duNkCGaJvP0P1TJWrV7itrzJHzZmjH5I5A5MmFqnZNU56Qe3r32xdqbvMnp7VD0NYKgW3cUM9VhRP1kYWcgi9+2HgJl78FQNDELJP6kaTZd37dtl0wKsnIU9Y9Jn2YtsRTfCH2ycf5WJiM92cu3yUd5MHiRAD0bU152qhBho1kEAPtVysOlr6TQ2Q26PC80RDrO2G5Hlx52u6XkfV+riJlozIuye3l2KtBLptSGzS2dfeAO+vF1Gqj8lW3d+WRn9PtlI2N/RdOQAq+XoozUOZD20h2RKj4iLcSHc83v85k/LyzLY9puQXTS7eIw+uAD2i3tgmYnAalp+PKBzwKuJS593zgBlqkmXPQ4FtUGCsCxlHkps4amxWN6ochGvgoaMZe2zXml/4BoUsNa3YHC7dIXTzCVcJuPw+H4Y/M1w5ATayqAG6r9Jqm81YYN6kDGcZYEdSU7G6RVWePQI9e1LxdNx+DgoiJTBwXkQNBEIaSP5kUOPM5rcY3AslvktiUn/LtGtZE/j+nFraLJxc+uxHwkYTEu0L6sURW3Np2IOCkSZTb+UhnsvGrdM0DKTcBGVmYWHXUm7UdU7x0UsoAn+t0K5PVq84bp/T0vw8QUrNASVGgU3C8TyPHYyZ37n9wDsMjOFG+q+/2mNUj97xF/cOmfYfEXh1DWi4hG8Cfe2hCQcGjIAjf5pSQ/3X+086hzamS+hPmCew+awWi69Y6N7cV0ZkMTpV4+1c+a3pn0LsUxQMwMur1uli3zCl1hujdqbRLbKaMPCil3L6Z62xuVCw9Ik0qOeZgcE5Uqlh9N8k4009PpIQV4r+DfQyb4cO7OgpF20wHih7UWfyIqmi4VerwZFONbJk=",
       "doc": {
         "type": "item",
         "id": "11111111-2222-4333-8444-555555555555",
@@ -58,8 +58,8 @@
     {
       "id": "future",
       "rev": 1,
-      "iv": "gkR/Hw/VMwViz24j",
-      "ct": "51S0A2/fzFAESIPvNujzXb7IvUpljmY0pSlNZvGBkIe15pLdqTBpzjEP7SvWeG9jx3mruQil3PYOIU7jsv2nI1RhuSQLqR+be7BzbAQJWHYNqqnhAv656ba5V4m2eLUUO1m4i87d0pGul/XCapGDMAtPA2gheMOyw2wlNDXXjzD2lIQzvZoi2+ew6s8RBbijlA9VmgaybsoXRMePd4jNxlRC0DCYd/DYSIUWt/obEK+CioOynp7/0PmXZXXUeljd7rwVNY2oAqH21Sfbld4mPq1xJ4iwuVeKshfAtDeV4xFlPl5hC1rpW3cghjrvtvcwUdiu5MXBvRg0UQu6AfGpdWUBjDV+19WOjLCZvSPJ373ciqgxLgb1IjdPdU9KJH7GS7CdH6o19VsZ/z71XsXPRtplI5nUAbTB7r0/0bkJJITO1i7q1ntTOIfZNUKJUfFook+nM/46lPttQAz7iCz6KjU/EAFTiNjlDxKlsnVgCbA9IyjeIRVrwR4UT2tTgMEwFU3Rg+1FRa7sWTebRXaii0U/pPxsPa1EhvxI4nFmx/SieEwxccxw96Gx3v+AYFU9tPe7JhutwK3G8kddQ35WnO1haUD8Qe9jPjgvFipXqpb0pM6SsVXe5U+QmdLL+ZLbjuV935ybg8SyP5BPOhFIVgN6Od4Oqq27iYCJSKLjq+dg8twN5wxPFqNpNi5roJ+GK9vpmeTVuHzHct9snyRxHo9Jz8gx1c9xuSbs2VENIpsSbwmnUMNpGL5PCb6xosP0LUz/KuwS1JgdDIvqf700ZJIeMTBidiEe6D2noqMa0igGSg6IF7QE5/6AM62ltaQdumCM5dgjwgwe/WLRG7SEzKmrDdorSH1CRE8j8FwOUhONxYTZFu192TkdJ3qDxFKMVz2Z0xLAt+w/l2s3zVh1a5sDh1NaoWfXbPz9m1c1COy4VFXkXUzXAjd2pFpQ12a7Ycm0hor8Dn9mG9pD4o0PLg/MvfIwuMWnT45QKu2+U3Ni2VU18W9BC2VQftXlKR/tVrzqUcA+RZYfsvogN2WuWQpN3FJdNaP3g6uKQ1/a+5t0haqAeyt9crCxWsZ4COqgIdisny0XG7vfnM0WslkKkGegHhfrVlEYOZj6CC+RZjXOam7b9mMR1Fa70Qs38/tzjQawHaoczm4gX+9R2LOaZqnb+S9j4Wu6Y/DH8DJdmzoeVlV0j4l3uly5HXuLHZJhsI6UgUpeIREagQ0BnH3B+3dQ01ocomGBIJ6LRm/nXd8AR8Q4DSb9rRxl5sIyHZYaZ8m3xol8iS2z/FW3MMgoefHVD7dBHXQYBuVowZj6X2Lk8gJtKGRzvGjwJ/73yrJc8A7sC+/nvujC6sXYLCfHaPbDrmKwnJUQz2fgDp6FqK0=",
+      "iv": "zPIlNro6+fIUzClZ",
+      "ct": "9XX0bWaEHEPpzogAhKhVLI6qrdbzcfIZNQdN4Ikk3f36pxOFKDA3nPT/v0EV0X5qFLr9iLHSw/dGnfSl4LZP9eYwMFNo4PY0WnIyENS/6UIkWuMrmid9eYAjOSC+45arge5klvQMApHBDUN/J+sw8jt/Q6VfadebQJS5O6YFViK9ObQrVx4srX2bgvVrQCm4VTLyVpD7Ik7tTC0IUfqbbq2BBNEVn9+FOf9T7yycE9V99P1EHssW4KruOwGDHNxbQEku/LJzsxGlAyj0NiRySRymjjrOFwhrs9u41e7A7Vz7xaGacFyfXIO+Xmf45yrbq15Sbv9g1XgsZNGPEL5pESLxLpCXtTh3A57w8WZaJOQoZi6yaPjZq1z1ZNQ0g+Y49lrbjgnq4R/zDowQ/1UiHv2dF9acjZPH/jrzofaE2MEHPBiQkWwcQT7VhaZ5l2e02OP1xP7czLq3UO5ejA42DaA8MrPAigvmXTaTwiNrU90LB+8Ur4n7sO7pQeHjMVENujsNyZpRvr8w5Pc6L/FMxSr5mpoiE6/HOmen6XO0hnNG9KkQIgQxXzjHue6Y+dVmVqWrfMHSXR3BtINUNGyMxi9c4fsYpSDHGeCocDzorShdx22PAZp3Z9Lpur1d0Sv1adtj8zUU0iRuc/F56z4B8gxwZsBVbM0nTah3/NnY+VBEOuFiDN8R/jt444oFSx+dHPyVw/lrEfGerfbzgzWyXuGXcWIYXanovTKQZP+hW7GUH7YerZPBO9lYmFjPbH8QtJ1RjcUGd/dSt0hT64N8Y4QSzvL4nO3FhaPzxz3UnUmKXYOgQdJTXy/VQRaqVhs1/pl4lS0QXeZrBSsLzowPdJh5QOnvT3Lb7TAbt/vdKcdWIiI4ebR7cFI8zFedplmfcDSdsT+xa3N+9dLiGNaMqsxd3yD9t1yINPH74wvN4sj6SQqLdEbvr+wbBjsu0GrnpjmEXBfC1srGH0fo3NdomKuorm8FByuunNbl/lxIg0Dfh/FtgkQdUoKsESK2VpPwp8bKTmU8EG4+EDHUxbYIm2J9qyU2l3BAZOebcd/ip7912WoHf/9pVdd1lmqtvPEXugoVdineFohR3OpmQLdrsSt98c0vzWrwc3Sm0hZeWkyGVEtgqMirwsKAAKLUE2Pa0yb3BVAPmtWMbUStNl78Wk3Bm6SXYGAy/SRvBfMKzYhOXkDcGd9BPCfV0QH3B1P4bLbc0oeigtKc+O3OAZ9eqNOvgnZg3YCjy6Q2WApf6XFoLCG0cV2yxgOIyjdFMLOELNGOa79womrVPnxHGvNFOIv8Xh49swhjFX7valLgF8LNa7YS9nZ913P15iYx3xAoJklAZbl17Qz5pP9pMyw28PSGUghw6Q+RCTwuuEcSDLE=",
       "doc": {
         "type": "item",
         "id": "future",
@@ -106,8 +106,8 @@
     {
       "id": "gone",
       "rev": 2,
-      "iv": "Cj5l0/JOxFCXOQ+u",
-      "ct": "GE/tQtGikbBsltWrD9L2omLGEa9VLXyImrVZD8O8Tf1GY751SElJVYAyG1T/FsXL2VJPc9pJEyTipqi3mKFQL7aZJr/1I4x18NP6ZsqbJr0AhvPVdAWWeTqsl7W7Ydq3/22ZbckG/Z8JHyG56+SpKlzXAgEFN5el9PTJXt2YSYQ4w2scB6isO3UYEOuPh02GXOjZpp8NHh93C3j/TCBltC9QoDqgHz6UFXxsNfBzLE6FQwk2yeU4jbqEMIEdAD8vmCsDXDfw/Mt8R0VDvjd8w+ofQq3cK0zzPCJyiVO8L4m30wocAiP9wNWbR2sNeiDtmUwt4Qqox2mng2vIOGbfjS2wYXl0b7UxlusyP2uyoH6KLpdOcg/qglzhsM8DEzeKYAc3eM/0/hzuIWVQr5VG68yBvIOrNl+/CzLiIr4upkPEypmAZh/C90tp//gXlT1LsTqb8HZRjYVSRUJubta6PJvnZS+d63lSnnYEze89o8wD7VYNAMERjXPS1l+wi4YI7qIjAhsIhIXPdI6UoW7px0zO9WBNvjuBRRLvc2cpBbDimmDrXq37vCiUEN4UdCG/xodUtW99eYNmt1Bxi4IgIfxd46lFWjh9oC5GMHcgpGX2ouFdY0gNbklpCaKwjWUr6FVlQxCM8HY7BEtjVaCbMtKtSdfdWJDK9mqQoV6zt55yecegSynBeuHVZWkDaxjF",
+      "iv": "SeknhyU8gKdcZ6Mz",
+      "ct": "qNzg2PjoNqxptrse5+8jRpNiZwnkliMbSconuWZdNMKOEcki+YY0fqRQhetreT0B+LfaEVx7cQZ6zHgRp9pR//jhxohr+y72M5hPZwsSjsezxmcGONLSwsVee+opXC8iYoK8wvDWnCdqI/2EWlIVPuafak/CRH9dC2P6odWfZWYM+Ugsg7m/qCJ/JJ5CW2z74qQJJTjy9rr8yV5ayW9vtvcfKwS2ky3cYMTQLqCg7gncugdBPl8MDxvwPARsMu2DfDlK7zh7iyVGRh95m2DgDjacfetOI0HicweG6N1k34tLTj5wiU1CHX8sRC9KjyzHydTZJpQYnV+PAp+w0hFx/0TQPWdD/IAC9zF8q07rOldmPZXeh5maQj5cvdAuvGgtIRulN2CWcmdifwTyS9mjtb5zMKODHhF35poPniTIsGUSgg9Sb8Sa5IX2468FfvF7UYJy7Zf4c7//QxwEBfNZ61ZLflyfglk/gC9fkx3/SzdG/FqYLLsAo4Q43r5Mab1NyjwDbdm+wfI1KfJrX+DS5Aq4yVXZR7ZZDxtcfDSP0y0MZy0Q86h/VCEWJSPdaiEhZiXyOVnWzR7f0ksmRaYeP3+6z8LsdlLfdIGJShiOm6VsHk4fvS5u7kIJAr24nP8dEE61ghPhUpEHpMJElhAlkRr8hwVpSMY8BIRNHUvEqFEQ7E+TDZsSX5bE2saE5XWJ",
       "doc": {
         "type": "deleted",
         "id": "gone",
@@ -117,8 +117,8 @@
     {
       "id": "settings",
       "rev": 1,
-      "iv": "cdLWeFJMDtMmgvLW",
-      "ct": "GtZW99bqZhB/8qKfE9BBmIjM6+fUd2//SQgqsuHfNtOfLdewR1fMMqEvQuWegV8s+pALtyiHuM7iUNR/Cu+LrWZQ7fNCXQPK1lFmTXTiW11r1+gn8On6CrmjPE5ofzDlxR7Zq6MsDEgOGUMCAoUYYln/6ly7KSXry23Kfj8Tjt2M9ZcMzfYtlzbhQKOnemNQB28QO1yaLvHD5NjM/ioPTIPi2bKsAXAUorcXd01rtitzbe0O6HNmJc6zWwgoqdK1OlsPbgz88g1le6BuagdltVHwtAxR/bnZdEtr53uTsKxgfaGtxKpF7j/Om29opgwuQXgeyehDRoT6/fmHwxT9L9syqw0OHDKky5sje4u1+Bn9+HhU4Yk1k6bA5dlGU9PX3b0jKrFo4Asf9tW9NaGKAGZeiK7buCcEjTd02DoW3arPrCalbeJXS8rQIQ9zS5nvSd86jzObmPoqat2rh5Rok24hcJuu3BzY2pFWzIRe7VnhQMRRTgWtJAXn2CcCyGmf43qszaGizMmLqH7zTsCMlFuNXpffKsnBvc5ycErplt0RkVya7wTxGoN3OUxqvRNKrpo5VGxSyk8z3Lb1kXVkrh5ZQXWiZEvcwyOnmSe7OkkB8tLP0iKtF36q8CJiL9NwUx7fHkhyS9cKNskDeQL5P9/M89PBAcSjZi9mdSN7fKqITHzvnD98Q3iY7mYtMpS4",
+      "iv": "7+aE7rpeu8K2DWEn",
+      "ct": "rijNUGHHMuCqoRsd09sQjW0kNvLqsOKPQvBPO7+Oi3IaqE9+6rfXxudxCm02b/rzRTGOr00H5QWOBqKMrmPT5xeMEH80gnwqbFuO3bN0H41Fj68ZMjxjHF7J+6lZHQFRAXUdSthlIoVJlyvFthjMAU2hGoZZaDH5xkTuCeM9aqG1t+MZu8DIJCPz7oey4fdCx7UAa/aDx4TMegjaadMUZStbFVnpww+MvUZ0PW0+fcAwkX8eq8x+OiV1t0K8zFeSXYnzJAdErcZ8rUUWK+8XWDrDlnvd7+V86bA3GCvSqYScgMGJ+JXuRM3fKw2BqbHmIienvj6gkVBkn6Dl+Gf2b6LXGFoW+zNemOcId58kQlJZ5vR2YO+yZdc9lZLvr9MrZgdN1dQKpYKWMyKFJpADFNZHzgyMF1ezMAlaTaz0a8ZKqCIfe2B1wmbrc9Yd3aFMfiYJjNyf+ZB8GI0rUKA7UJ2TB02tfNxRC+9gtRwn+FcyTxSohxOE49na02Zo2MmyffsSC7QGWGHjbedOn8KYCOq/OaPvIH/8/807206/Uo4H6zSwHD9vXOW9eVU0x+P0kRT3XTYTzPfVK8JANOEKXokNsD+Y8Kq1KETzM9B/NXQLM7PeBUq5ypulbV2eWUnNeC6ULnnRamrrcF0CjRvsIO9b3c8Q7pyowhRa1k1x7BZN1EAqtjQe2cRUtbj8EDEC",
       "doc": {
         "type": "settings",
         "id": "settings",
@@ -571,5 +571,269 @@
       "createdAt": "2026-01-01T00:00:00.000Z",
       "updatedAt": "2026-01-01T00:00:00.000Z"
     }
+  },
+  "find": {
+    "items": [
+      {
+        "type": "item",
+        "id": "f0",
+        "provider": "openai",
+        "service": "",
+        "title": "OpenAI",
+        "secret": "sk-proj-abc",
+        "tags": [
+          "个人"
+        ],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-01T00:00:00.000Z",
+        "issuedAt": "2026-12-31"
+      },
+      {
+        "type": "item",
+        "id": "f1",
+        "provider": "openai",
+        "service": "",
+        "title": "blog summaries",
+        "secret": "sk-proj-abc",
+        "tags": [
+          "工作"
+        ],
+        "env": "BLOG_OPENAI_KEY",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-02T00:00:00.000Z",
+        "issuedAt": "2026-12-31"
+      },
+      {
+        "type": "item",
+        "id": "f2",
+        "provider": "",
+        "service": "My Crawler",
+        "title": "",
+        "secret": "abc def#1",
+        "tags": [
+          "个人"
+        ],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-03T00:00:00.000Z",
+        "issuedAt": "2026-12-31"
+      },
+      {
+        "type": "item",
+        "id": "f3",
+        "provider": "",
+        "service": "",
+        "title": "x",
+        "secret": "plain",
+        "tags": [
+          "工作"
+        ],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-04T00:00:00.000Z",
+        "issuedAt": "2026-12-31"
+      },
+      {
+        "type": "item",
+        "id": "f4",
+        "provider": "aws",
+        "service": "",
+        "title": "deploy bot",
+        "secret": "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY",
+        "tags": [
+          "个人"
+        ],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [
+          {
+            "id": "a",
+            "label": "Access key ID",
+            "value": "AKIAIOSFODNN7EXAMPLE",
+            "secret": false
+          },
+          {
+            "id": "b",
+            "label": "Region",
+            "value": "us-east-1",
+            "secret": false
+          },
+          {
+            "id": "c",
+            "label": "",
+            "value": "",
+            "secret": false
+          }
+        ],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-05T00:00:00.000Z",
+        "issuedAt": "2026-12-31"
+      },
+      {
+        "type": "item",
+        "id": "f5",
+        "provider": "aws",
+        "service": "",
+        "title": "AWS",
+        "secret": "AKIAIOSFODNN7EXAMPLE",
+        "tags": [
+          "工作"
+        ],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-06T00:00:00.000Z",
+        "issuedAt": "2026-12-31"
+      },
+      {
+        "type": "item",
+        "id": "f6",
+        "provider": "",
+        "service": "Ünïcode 服务",
+        "title": "",
+        "secret": "a\"b",
+        "tags": [
+          "个人"
+        ],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2026-12-01T08:00:00.000Z",
+        "updatedAt": "2026-12-07T00:00:00.000Z",
+        "issuedAt": "2026-12-31"
+      }
+    ],
+    "queries": [
+      {
+        "q": "openai",
+        "ids": [
+          "f0",
+          "f1"
+        ]
+      },
+      {
+        "q": "工作",
+        "ids": [
+          "f1",
+          "f3",
+          "f5"
+        ]
+      },
+      {
+        "q": "abc",
+        "ids": [
+          "f0",
+          "f1",
+          "f2"
+        ]
+      },
+      {
+        "q": "Region us-east",
+        "ids": [
+          "f4"
+        ]
+      },
+      {
+        "q": "BLOG_OPENAI",
+        "ids": [
+          "f1"
+        ]
+      },
+      {
+        "q": "mple",
+        "ids": [
+          "f4",
+          "f5"
+        ]
+      },
+      {
+        "q": "akia",
+        "ids": [
+          "f4",
+          "f5"
+        ]
+      },
+      {
+        "q": "服务",
+        "ids": [
+          "f6"
+        ]
+      },
+      {
+        "q": "deploy bot",
+        "ids": [
+          "f4"
+        ]
+      },
+      {
+        "q": "nothing-here",
+        "ids": []
+      }
+    ],
+    "used": {
+      "f1": 1797724800000,
+      "f4": 1796860800000
+    },
+    "recent": [
+      "f1",
+      "f4",
+      "f6",
+      "f5",
+      "f3",
+      "f2",
+      "f0"
+    ]
   }
 }

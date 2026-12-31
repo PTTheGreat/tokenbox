@@ -10,6 +10,8 @@ struct Vectors: Decodable {
     struct Detect: Decodable { var secret: String; var providers: [String]; var prefix: String }
     struct Named: Decodable { var item: Doc; var platformName: String; var isUnnamed: Bool; var variables: [Variable]; var dotenv: String }
     struct Legacy: Decodable { var doc: Doc; var completed: Doc }
+    struct FindQuery: Decodable { var q: String; var ids: [String] }
+    struct FindSet: Decodable { var items: [Doc]; var queries: [FindQuery]; var used: [String: Double]; var recent: [String] }
     var accountId: String
     var prf: String
     var vaultKey: String
@@ -23,6 +25,7 @@ struct Vectors: Decodable {
     var detect: [Detect]
     var names: [Named]
     var legacy: Legacy
+    var find: FindSet
 
     static func load() throws -> Vectors {
         let url = Bundle.module.url(forResource: "vectors", withExtension: "json", subdirectory: "Resources")!
@@ -110,6 +113,14 @@ struct Vectors: Decodable {
             #expect(toDotenv(item.variables) == n.dotenv)
         }
         #expect(complete(v.legacy.doc) == v.legacy.completed)
+    }
+
+    @Test func findsAndOrdersLikeTheWeb() throws {
+        let items = v.find.items.compactMap(\.item)
+        for q in v.find.queries {
+            #expect(items.filter { Find.matches($0, q.q.lowercased()) }.map(\.id) == q.ids, "\(q.q)")
+        }
+        #expect(Find.byRecent(items, v.find.used).map(\.id) == v.find.recent)
     }
 
     @Test func padsToHideLength() throws {

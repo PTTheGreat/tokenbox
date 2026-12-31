@@ -1,4 +1,4 @@
-# The iOS app
+# The KeySquirrel iOS app
 
 A native SwiftUI app in [`ios/`](../ios). It opens **the same vault with the same passkey** as the
 website and the browser extension. There is no second account system and the server needs no new
@@ -45,7 +45,7 @@ still opens them, and opens a fixture made by the Swift core (`from-swift.json`)
 open the TypeScript vectors. **Any change to the crypto, record format or sync protocol has to
 update both sides, or one of these tests fails.**
 
-The provider list and key-detection rules are exported from `src/core/providers.ts` to
+The vectors also pin the display and export helpers (`platformName`, `isUnnamed`, `variables`, `toDotenv`), `complete()` for older records, and search and ordering from `src/core/find.ts`. The provider list and key-detection rules are exported from `src/core/providers.ts` to
 `ios/TokenBoxCore/Sources/TokenBoxCore/Resources/providers.json` by the same test.
 
 ```sh

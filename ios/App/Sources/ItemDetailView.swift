@@ -37,9 +37,9 @@ struct ItemDetailView: View {
                         Button { reveal.toggle() } label: { Image(systemName: reveal ? "eye.slash" : "eye") }
                             .buttonStyle(.borderless).accessibilityLabel(reveal ? "隐藏" : "显示")
                     }
-                    Button("复制 key", systemImage: "doc.on.doc") { model.copy(item.secret) }
+                    Button("复制 key", systemImage: "doc.on.doc") { model.copy(item.secret, from: item) }
                     Button(vars.count > 1 ? "复制为 .env（\(vars.count) 行）" : "复制为 \(vars[0].name)=…", systemImage: "terminal") {
-                        model.copy(toDotenv(vars))
+                        model.copy(toDotenv(vars), from: item)
                     }
                 }
                 Section {

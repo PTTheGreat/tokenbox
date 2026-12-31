@@ -1,6 +1,6 @@
-# TokenBox security design
+# KeySquirrel security design
 
-TokenBox stores API keys: the kind of secret a provider shows once and never again.
+KeySquirrel stores API keys: the kind of secret a provider shows once and never again.
 This document says what protects them, and what doesn't.
 
 ## In short
@@ -20,7 +20,7 @@ recovery code (160 random bits) ───────────── HKDF-SHA
 ```
 
 - The **vault key** is random and made on your device. It is stored only encrypted ("wrapped"), once per passkey and once under the recovery code.
-- **PRF** is a WebAuthn extension: the authenticator computes a secret that only this passkey can produce, after checking your fingerprint, face or PIN. The browser gives it to the page. TokenBox never sends it. `src/core/passkey.ts` builds what goes to the server field by field, and `tests/e2e.mjs` checks that no PRF output appears in any request or in the database.
+- **PRF** is a WebAuthn extension: the authenticator computes a secret that only this passkey can produce, after checking your fingerprint, face or PIN. The browser gives it to the page. KeySquirrel never sends it. `src/core/passkey.ts` builds what goes to the server field by field, and `tests/e2e.mjs` checks that no PRF output appears in any request or in the database.
 - The **recovery code** is turned into two unrelated values: a proof the server can check (it stores only a SHA-256 of it) and a wrapping key it never sees. At 160 random bits it can't be guessed.
 - Passkeys are tied to the site's domain, so a lookalike site can't ask for them.
 
@@ -32,7 +32,7 @@ Names, providers, purposes, notes and settings are encrypted exactly like the ke
 
 ## What the server knows
 
-A random account id; how many records you have, their approximate size and when they change; each passkey's public key, provider name (such as "Apple Passwords"), and when it was added and last used; when you sync; and, as any website does, your network address. No email, name or phone number. Request logs are switched off in the Worker's configuration, and only errors are logged, without contents.
+A random account id; how many records you have, their approximate size and when they change; each passkey's public key, provider name (such as "Apple Passwords"), and when it was added and last used; when you sync; and, as any website does, your network address. When you open the vault from a card on a web page, the browser puts that page's site (such as `https://openrouter.ai`, never the full address) into the signed sign-in message, so the server sees it once. It checks the signature and doesn't store it. No email, name or phone number. Request logs are switched off in the Worker's configuration, and only errors are logged, without contents.
 
 ## Syncing
 
@@ -48,15 +48,27 @@ Each edit must directly follow the revision the server holds. If two devices cha
 
 ### The browser extension
 
-The extension uses the website's passkeys, so it has access to that one site and no other. It can't read the pages you visit. Text you select and send with "Save to TokenBox" is the only thing it takes from a page.
+**Where it runs.** On the key pages of the platforms it knows (`SITES` in `src/core/providers.ts`; about 85 addresses) and on any site you add yourself. Everywhere else it does nothing until you use its right-click menu, which gives it that one page for that one visit. Cards can be turned off completely in Settings.
 
-A popup closes whenever it loses focus, so the vault key is kept in `chrome.storage.session` to avoid a touch every time: in memory only, hidden from web pages, gone when the browser quits, and removed when the auto-lock time passes. Other browser password managers make the same trade.
+**What it reads there.** Two scripts run in the page, `src/extension/page.ts` and `src/extension/hook.ts`:
+
+- Text at the moment you copy it, and the words next to the button you pressed, to tell whether it's a key and what it's called. Text that isn't a key is forgotten right away.
+- The label of an input you click, to tell whether it wants a key. While you name a key on the platform's own form, that name is remembered to fill in the card.
+
+Neither script can use the network, and neither has the vault. What they find goes to the extension's own memory and nowhere else: a key you've copied but not saved waits there for about ten minutes, is never written to disk, and is gone when the browser quits.
+
+**The card is not part of the page.** It's a frame of the extension's own origin, inside a closed shadow root, so the site around it can't read or script it. `tests/e2e-extension.mjs` checks this. Your passkey is asked for in that frame, and the server accepts a passkey used inside someone else's page only when the frame is the extension itself.
+
+**Filling.** A key goes into a page only when you pick it. The list names the site it will fill, and ignores clicks until it has been fully visible for a third of a second, so a page can't trick you into clicking it. Once filled, the key belongs to that page, as if you'd pasted it.
+
+**While it's open.** A popup closes whenever it loses focus, so the vault key is kept in `chrome.storage.session` to avoid a touch every time: in memory only, hidden from web pages, gone when the browser quits, and removed when the auto-lock time passes. Other browser password managers make the same trade.
 
 The extension clears the clipboard after 30 seconds by default. The website can't: browsers don't let a page touch the clipboard once you've switched away from it.
 
 ## What it doesn't protect against
 
-- **Malware on an unlocked device**, or a browser extension allowed to read the page.
+- **Malware on an unlocked device**, or another browser extension allowed to read the page you're on.
+- **The page a key comes from or goes to.** A platform sees the key it made, and a site you fill a key into has it from then on.
 - **A server that turns malicious.** It can't read what it stores, but it delivers the web app, and could deliver a version that leaks keys after you unlock. This is true of every web-based vault. The extension's code is fixed when it's installed, so it's less exposed.
 - **Withheld changes.** A server could refuse to pass on edits, or show a brand-new device an old copy. It can't forge or alter one.
 - **A lost, unlocked device.** Removing its passkey stops it signing in and ends its session, but doesn't erase what it already has, and the vault key stays the same. Someone who can use that passkey on that device could still open the old offline copy. If you lose a device, replace the keys that matter with their providers.
@@ -65,13 +77,14 @@ The extension clears the clipboard after 30 seconds by default. The website can'
 
 ## Which passkeys work
 
-The passkey has to support PRF. As of late 2026 that means iCloud Keychain (iOS 18 / macOS 15 and later), Google Password Manager, 1Password, and Windows 11 with current updates. Windows Hello on Windows 10 doesn't. If yours doesn't, TokenBox says so and creates nothing.
+The passkey has to support PRF. As of late 2026 that means iCloud Keychain (iOS 18 / macOS 15 and later), Google Password Manager, 1Password, and Windows 11 with current updates. Windows Hello on Windows 10 doesn't. If yours doesn't, KeySquirrel says so and creates nothing.
 
 ## How it's checked
 
+- `tests/capture.test.ts`: what counts as a key and which fields want one, including ordinary text that must be left alone.
 - `tests/vault.test.ts`: encryption, tampering, merging, lost replies, rollback.
 - `tests/server.test.ts`: replayed and foreign challenges, wrong origins, other accounts, stale sessions, last-passkey rules.
-- `tests/e2e.mjs` and `tests/e2e-extension.mjs`: two devices and the extension in real Chrome, then a search of everything sent and stored for readable text.
+- `tests/e2e.mjs` and `tests/e2e-extension.mjs`: two devices, and the extension on stand-ins for real platform pages, in real Chrome. Then a search of everything sent and stored for readable text.
 
 It hasn't had an independent security audit.
 

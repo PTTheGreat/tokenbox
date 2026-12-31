@@ -1,11 +1,70 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { importKey, sealJson } from "../core/crypto";
 import { randomBytes } from "../core/encoding";
+import { KINDS, PROVIDERS } from "../core/providers";
 import { LangSwitch, PasskeyButton } from "./Gate";
-import { Icon, Logo } from "./icons";
-import { ErrorNote, ProviderLogo, useApp } from "./parts";
+import { Icon } from "./icons";
+import { ErrorNote, PlatformLogo, useApp } from "./parts";
+import { Squirrel, Wordmark } from "./Squirrel";
 
 const REPO = "https://github.com/PTTheGreat/tokenbox";
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const logo = (provider: string, size: number, service = "") => <PlatformLogo of={{ provider, service }} size={size} />;
+
+// ---------- copying a key, start to finish ----------
+
+/** What has happened so far, in order. */
+const STEPS = ["rest", "reach", "copied", "asked", "typed", "tagged", "press", "stored"] as const;
+type Step = (typeof STEPS)[number];
+const AT: Record<Step, number> = { rest: 0, reach: 900, copied: 1700, asked: 2050, typed: 3000, tagged: 4300, press: 4900, stored: 5600 };
+
+function Scene() {
+  const { t } = useApp();
+  const [step, setStep] = useState<Step>(() => (calm() ? "tagged" : "rest"));
+  const [typed, setTyped] = useState(() => (calm() ? t.scene_title.length : 0));
+  const [run, setRun] = useState(0);
+  const after = (s: Step) => STEPS.indexOf(step) >= STEPS.indexOf(s);
+
+  useEffect(() => {
+    if (calm() && run === 0) return;
+    setTyped(0);
+    const timers = STEPS.map((s) => setTimeout(() => setStep(s), AT[s]));
+    for (let i = 1; i <= t.scene_title.length; i++) timers.push(setTimeout(() => setTyped(i), AT.typed + (i * 1000) / t.scene_title.length));
+    return () => timers.forEach(clearTimeout);
+  }, [run, t]);
+
+  return (
+    <figure className={`scene at-${step}`}>
+      <div className="scene-page" aria-hidden>
+        <div className="scene-bar"><i /><i /><i /><span>openrouter.ai/settings/keys</span></div>
+        <div className="scene-dialog">
+          <b>{t.scene_page}</b>
+          <p>{t.scene_once}</p>
+          <div className="scene-key"><code>sk-or-v1-9f3a17c04be2…c41e</code><span className="scene-copy">{after("copied") ? <Icon.Check width={16} height={16} /> : <Icon.Copy width={16} height={16} />}{after("copied") ? t.copied : t.copy}</span></div>
+        </div>
+      </div>
+      <div className="scene-card" aria-hidden>
+        <Squirrel className="peek" pose="sit" width={128} />
+        {after("stored") ? (
+          <div className="stored"><Squirrel width={104} /><b>{t.stored}</b></div>
+        ) : (
+          <div className="save">
+            <div className="s-key">{logo("openrouter", 40)}<div><b>OpenRouter</b><code>sk-or-v1-••••c41e</code></div></div>
+            <div className="f"><span>{t.what_for}</span><p className={typed ? "field" : "field empty"}>{typed ? t.scene_title.slice(0, typed) : t.what_for_ph}</p></div>
+            <div className="picker"><span className="tag" aria-pressed={after("tagged")}>{t.tag_defaults[0]}</span><span className="tag" aria-pressed="false">{t.tag_defaults[1]}</span><span className="tag add"><Icon.Plus width={15} height={15} /></span></div>
+            <span className="btn primary"><Icon.Passkey width={19} height={19} />{t.save}</span>
+          </div>
+        )}
+      </div>
+      <svg className="scene-hand" width="26" height="28" viewBox="0 0 26 28" aria-hidden><path d="M4 2.5 22 13.5l-8.2 1.6-4.3 7.4Z" fill="#fff" stroke="#13201b" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+      <figcaption>
+        {t.scene_note} <button type="button" onClick={() => setRun(run + 1)}>{t.again}</button>
+      </figcaption>
+    </figure>
+  );
+}
+
+// ---------- what you see, what the server sees ----------
 
 interface DemoRow {
   provider: string;
@@ -15,10 +74,10 @@ interface DemoRow {
 }
 
 const DEMO: DemoRow[] = [
-  { provider: "anthropic", zh: ["Claude 主账号", "客服机器人，跑在 Fly.io"], en: ["Claude main", "Support bot on Fly.io"], key: "sk-ant-api03-••••x7Qa" },
-  { provider: "openai", zh: ["博客摘要", "每晚生成文章摘要"], en: ["Blog summaries", "Nightly article digests"], key: "sk-proj-••••9fKd" },
-  { provider: "deepseek", zh: ["翻译脚本", "字幕批量翻译，本机用"], en: ["Subtitle script", "Batch translation, local"], key: "sk-••••41be" },
-  { provider: "github", zh: ["发布机器人", "只有 releases 写权限"], en: ["Release bot", "Write access to releases only"], key: "github_pat_••••mW2s" },
+  { provider: "openrouter", zh: ["博客的自动摘要", "OpenRouter · 工作"], en: ["Blog summaries", "OpenRouter · Work"], key: "sk-or-v1-••••c41e" },
+  { provider: "firecrawl", zh: ["每天抓一次竞品价格", "Firecrawl · 工作"], en: ["Daily price checks", "Firecrawl · Work"], key: "fc-••••41be" },
+  { provider: "anthropic", zh: ["客服机器人", "Anthropic · 工作"], en: ["Support bot", "Anthropic · Work"], key: "sk-ant-api03-••••x7Qa" },
+  { provider: "github", zh: ["家里那台 NAS 的备份", "GitHub · 个人"], en: ["Home NAS backups", "GitHub · Personal"], key: "github_pat_••••mW2s" },
 ];
 
 /** Encrypt the demo rows for real, with a throwaway key, so what we show is what a server would hold. */
@@ -42,7 +101,7 @@ function Scramble({ text, delay = 0 }: { text: string; delay?: number }) {
   useEffect(() => {
     const start = from.current;
     if (start === text) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (calm()) {
       from.current = text;
       setShown(text);
       return;
@@ -54,9 +113,7 @@ function Scramble({ text, delay = 0 }: { text: string; delay?: number }) {
       const length = Math.round(start.length + (text.length - start.length) * p);
       const settled = Math.floor(text.length * p);
       let out = "";
-      for (let i = 0; i < length; i++) {
-        out += i < settled ? text[i] : p === 0 ? start[i] : ALPHABET[(Math.random() * 64) | 0];
-      }
+      for (let i = 0; i < length; i++) out += i < settled ? text[i] : p === 0 ? start[i] : ALPHABET[(Math.random() * 64) | 0];
       from.current = out;
       setShown(out);
       if (p < 1) frame = requestAnimationFrame(run);
@@ -68,47 +125,28 @@ function Scramble({ text, delay = 0 }: { text: string; delay?: number }) {
   return <>{shown}</>;
 }
 
-function Demo() {
+function TwoSides() {
   const { t, lang } = useApp();
   const [side, setSide] = useState<"you" | "server">("you");
-  const touched = useRef(false);
   const sealed = useSealed(lang);
-
-  // Show the point once by itself, then leave it to the visitor.
-  useEffect(() => {
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const timers = [
-      setTimeout(() => !touched.current && setSide("server"), 2200),
-      setTimeout(() => !touched.current && setSide("you"), 5200),
-    ];
-    return () => timers.forEach(clearTimeout);
-  }, []);
-
-  const pick = (s: "you" | "server") => {
-    touched.current = true;
-    setSide(s);
-  };
   const server = side === "server" && sealed.length > 0;
   return (
     <div className={`demo ${server ? "is-server" : ""}`}>
       <div className="seg" role="group">
-        <button type="button" aria-pressed={side === "you"} onClick={() => pick("you")}>{t.demo_you}</button>
-        <button type="button" aria-pressed={side === "server"} onClick={() => pick("server")}>{t.demo_server}</button>
+        <button type="button" aria-pressed={side === "you"} onClick={() => setSide("you")}>{t.demo_you}</button>
+        <button type="button" aria-pressed={side === "server"} onClick={() => setSide("server")}>{t.demo_server}</button>
       </div>
       <ul aria-label={server ? t.demo_server : t.demo_you}>
         {DEMO.map((r, i) => {
           const ct = sealed[i] ?? "";
           return (
             <li key={r.provider}>
-              <span className="demo-logo">
-                <ProviderLogo id={r.provider} size={40} />
-                <span className="demo-lock"><Icon.Lock width={18} height={18} /></span>
-              </span>
+              <span className="demo-logo">{logo(r.provider, 40)}<span className="demo-lock"><Icon.Lock width={18} height={18} /></span></span>
               <span className="demo-text">
                 <b><Scramble text={server ? ct.slice(0, 26) : r[lang][0]} delay={i * 70} /></b>
                 <span><Scramble text={server ? ct.slice(26, 64) : r[lang][1]} delay={i * 70 + 40} /></span>
               </span>
-              <code><Scramble text={server ? ct.slice(64, 84) : r.key} delay={i * 70 + 80} /></code>
+              <code><Scramble text={server ? ct.slice(64, 80) : r.key.slice(-8)} delay={i * 70 + 80} /></code>
             </li>
           );
         })}
@@ -118,16 +156,16 @@ function Demo() {
   );
 }
 
-const STRIP = ["openai", "anthropic", "google", "deepseek", "moonshot", "dashscope", "zhipu", "elevenlabs", "siliconflow", "openrouter", "xai", "groq", "supabase", "perplexity", "huggingface", "github"];
+// ---------- the page ----------
 
 export function Landing({ onCreate, onOpen, onRecover }: { onCreate: () => Promise<void>; onOpen: () => Promise<void>; onRecover: () => void }) {
-  const { t } = useApp();
+  const { t, lang } = useApp();
   const [error, setError] = useState("");
-  const recover = useMemo(() => <button type="button" className="quiet" onClick={onRecover}>{t.have_code}</button>, [onRecover, t]);
+  const [blog, price] = DEMO;
   return (
     <div className="landing">
       <header className="l-top">
-        <span className="wordmark"><Logo />TokenBox</span>
+        <Wordmark />
         <nav>
           <LangSwitch />
           <PasskeyButton label={t.open_mine} onGo={onOpen} className="" onError={setError} icon={false} />
@@ -135,43 +173,61 @@ export function Landing({ onCreate, onOpen, onRecover }: { onCreate: () => Promi
       </header>
 
       <main>
-        <section className="l-hero">
+        <section className="l-hero forest">
           <div className="l-copy">
             <h1><span>{t.hero_1}</span><span>{t.hero_2}</span></h1>
             <p>{t.hero_sub}</p>
-            <div className="l-cta">
-              <PasskeyButton label={t.create} onGo={onCreate} onError={setError} />
-              <div className="l-cta-sub"><span className="muted">{t.no_account}</span>{recover}</div>
-            </div>
+            <PasskeyButton label={t.create} onGo={onCreate} onError={setError} />
+            <div className="l-small"><span>{t.no_account}</span><button type="button" className="quiet" onClick={onRecover}>{t.have_code}</button></div>
             <ErrorNote>{error}</ErrorNote>
           </div>
-          <Demo />
+          <Scene />
         </section>
 
-        <section className="l-how">
-          <article className="how-paste">
-            <h2>{t.how_1_t}</h2>
-            <p>{t.how_1_b}</p>
-            <div className="sniff" aria-hidden>
-              <code>sk-ant-api03-Rk9vTm2x••••••</code>
-              <span className="chip"><ProviderLogo id="anthropic" size={24} />{t.looks_like} Anthropic</span>
-            </div>
-            <div className="strip" aria-hidden>{STRIP.map((id) => <ProviderLogo key={id} id={id} size={44} />)}</div>
-          </article>
-          <article className="how-touch">
-            <h2>{t.how_2_t}</h2>
-            <p>{t.how_2_b}</p>
-            <div className="touch" aria-hidden><Icon.Passkey width={56} height={56} strokeWidth={1.4} /></div>
-          </article>
-          <article className="how-sync">
-            <h2>{t.how_3_t}</h2>
-            <p>{t.how_3_b}</p>
-            <div className="devices" aria-hidden>
-              <span className="dev-laptop"><i><ProviderLogo id="openai" size={26} /><em>sk-proj-••••9fKd</em></i></span>
-              <span className="dev-line" />
-              <span className="dev-phone"><i><ProviderLogo id="openai" size={26} /></i></span>
+        <section className="l-pair">
+          <article>
+            <h2>{t.find_t}</h2>
+            <p>{t.find_b}</p>
+            <div className="l-stage" aria-hidden>
+              <div className="mini">
+                <p className="mini-search"><Icon.Search width={16} height={16} />{t.find_q}<i /></p>
+                <div className="fill-row on">{logo(blog.provider, 32)}<span className="row-text"><b>{blog[lang][0]}</b><span>{blog[lang][1]}</span></span><kbd>↵ {t.copy}</kbd></div>
+                <div className="fill-row">{logo("deepseek", 32)}<span className="row-text"><b>{lang === "zh" ? "周报摘要脚本" : "Old blog importer"}</b><span>{lang === "zh" ? "DeepSeek · 个人" : "DeepSeek · Personal"}</span></span><code>••••7d1f</code></div>
+              </div>
             </div>
           </article>
+          <article>
+            <h2>{t.use_t}</h2>
+            <p>{t.use_b}</p>
+            <div className="l-stage" aria-hidden>
+              <div className="mini-form">
+                <span>Key</span><span>Value</span>
+                <code>FIRECRAWL_API_KEY</code><code className="on"><i /></code>
+              </div>
+              <div className="mini drop">
+                <div className="fill-row on">{logo(price.provider, 32)}<span className="row-text"><b>{price[lang][0]}</b><span>Firecrawl</span></span><code>••••41be</code></div>
+                <div className="fill-row">{logo(blog.provider, 32)}<span className="row-text"><b>{blog[lang][0]}</b><span>OpenRouter</span></span><code>••••c41e</code></div>
+              </div>
+            </div>
+          </article>
+        </section>
+
+        <section className="l-wall">
+          <div><h2>{t.wall_t}</h2><p>{t.wall_b(PROVIDERS.length)}</p></div>
+          <dl>
+            {KINDS.map((k) => (
+              <div key={k}>
+                <dt>{t.kind[k]}</dt>
+                <dd>{PROVIDERS.filter((p) => p.kind === k).map((p) => <span key={p.id} title={p.name}>{logo(p.id, 44)}</span>)}</dd>
+              </div>
+            ))}
+            <div><dt>{t.wall_more}</dt><dd><span className="yours"><Icon.Plus /></span></dd></div>
+          </dl>
+        </section>
+
+        <section className="l-trust">
+          <div><h2>{t.trust_t}</h2><p>{t.trust_b}</p><a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">{t.security_doc}<Icon.External width={15} height={15} /></a></div>
+          <TwoSides />
         </section>
 
         <section className="l-faq">
@@ -187,8 +243,9 @@ export function Landing({ onCreate, onOpen, onRecover }: { onCreate: () => Promi
         </section>
       </main>
 
-      <footer className="l-foot">
-        <span className="wordmark small"><Logo size={20} />TokenBox</span>
+      <footer className="l-foot forest">
+        <Squirrel pose="asleep" width={150} />
+        <p>{t.foot}</p>
         <nav>
           <a href={`${REPO}/blob/main/SECURITY.md`} target="_blank" rel="noreferrer">{t.security_doc}</a>
           <a href={REPO} target="_blank" rel="noreferrer">{t.source}</a>

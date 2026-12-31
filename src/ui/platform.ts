@@ -1,9 +1,29 @@
 import type { Api } from "../core/api";
 import type { Cache } from "../core/cache";
+import type { Used } from "../core/find";
+import type { Lang } from "./i18n";
 
 type Bytes = Uint8Array<ArrayBuffer>;
 
 export type Intent = "open" | "create" | "recover";
+
+/** What one open window of the app hears from the others. In the extension, opening one opens them all. */
+export type News = { type: "wrote"; ids: string[] } | { type: "opened" } | { type: "locked" } | { type: "gone" };
+
+/** The page behind the extension's popup. */
+export interface Site {
+  host: string;
+  /** Present when cards don't appear there yet and could: asks the browser for access to this one site. */
+  add?: () => Promise<boolean>;
+}
+
+/** Where the extension's save and fill cards appear. */
+export interface Cards {
+  on: boolean;
+  everywhere: boolean;
+  /** Sites added by hand, as match patterns. */
+  added: string[];
+}
 
 /** What differs between the website and the browser extension. */
 export interface Platform {
@@ -14,6 +34,12 @@ export interface Platform {
   cache: Cache;
   /** Where the vault lives on the web, for the recovery kit. */
   site: string;
+  lang: { initial: Lang; save(l: Lang): void };
+  /** When each key was last copied or filled. Stays on this device, and only sorts the list. */
+  used: { load(): Promise<Used>; mark(id: string): Promise<void> };
+  /** Other windows of the app share the same local copy. */
+  tell(n: News): void;
+  listen(fn: (n: News) => void): () => void;
   /** Extension popup: open the same app in a tab. */
   openFull?: () => void;
   /** Extension: keeps the vault open between popups, in memory only. */
@@ -31,6 +57,10 @@ export interface Platform {
   /** The extension clears the clipboard after `seconds`. A web page isn't allowed to once it loses focus. */
   copy(text: string, seconds: number): Promise<void>;
   clearsClipboard?: boolean;
-  /** Text captured outside the app (extension context menu), handed over once. */
-  takeCapture?(): Promise<string | null>;
+  /** Extension popup: the page it was opened over. */
+  here?: Site;
+  /** Extension popup: copying is usually all you came for. */
+  done?: () => void;
+  /** Extension: where its cards appear. */
+  cards?: { load(): Promise<Cards>; setOn(on: boolean): Promise<void>; setEverywhere(on: boolean): Promise<void>; remove(site: string): Promise<void> };
 }

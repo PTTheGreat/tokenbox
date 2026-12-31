@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { Icon, Logo } from "./icons";
+import { Icon } from "./icons";
 import { Button, Confirm, Dialog, ErrorNote, download, fmtDate, useAction, useApp } from "./parts";
 import type { Intent } from "./platform";
+import { Squirrel } from "./Squirrel";
 
 type Go = () => Promise<void>;
 
@@ -37,35 +38,22 @@ export function PasskeyButton({ label, onGo, intent, className = "primary big", 
   );
 }
 
-/** Your own vault as this device stores it, before the key turns it back into words. */
-function Ciphertext() {
-  const { platform } = useApp();
-  const [text, setText] = useState("");
-  useEffect(() => {
-    void platform.cache.records().then((rs) => {
-      const all = rs.map((r) => r.ct).join("");
-      if (all) setText(all.repeat(Math.ceil(7000 / all.length)).slice(0, 7000));
-    });
-  }, [platform]);
-  return <div className="cipher" aria-hidden>{text}</div>;
-}
-
+/** Locked: the squirrel is asleep on your keys. */
 export function Unlock({ onOpen, onRecover, onForget }: { onOpen: Go; onRecover: () => void; onForget: Go }) {
   const { t, platform } = useApp();
   const [forget, setForget] = useState<number | null>(null);
   return (
-    <main className="gate">
-      <Ciphertext />
+    <main className="gate forest">
       <div className="gate-lang"><LangSwitch /></div>
       <div className="gate-card">
-        <Logo size={56} />
-        <h1>TokenBox</h1>
-        {!navigator.onLine && <p className="muted">{t.offline_ok}</p>}
+        <Squirrel pose="asleep" width={208} />
+        <h1>KeySquirrel</h1>
+        {!navigator.onLine && <p>{t.offline_ok}</p>}
         <PasskeyButton label={t.unlock} intent="open" onGo={onOpen} />
-        <div className="gate-links">
-          <button type="button" className="quiet" onClick={() => (platform.authWindow ? platform.authWindow("recover") : onRecover())}>{t.use_code}</button>
-          <button type="button" className="quiet" onClick={async () => setForget((await platform.cache.records()).filter((r) => r.dirty).length)}>{t.other_vault}</button>
-        </div>
+      </div>
+      <div className="gate-links">
+        <button type="button" className="quiet" onClick={() => (platform.authWindow ? platform.authWindow("recover") : onRecover())}>{t.use_code}</button>
+        <button type="button" className="quiet" onClick={async () => setForget((await platform.cache.records()).filter((r) => r.dirty).length)}>{t.other_vault}</button>
       </div>
       {forget !== null && (
         <Confirm title={t.other_vault} body={forget ? t.other_vault_pending(forget) : t.other_vault_sure} go={t.remove_copy} danger={forget > 0} onGo={() => void onForget()} onClose={() => setForget(null)} />
@@ -79,27 +67,19 @@ export function Welcome({ onCreate, onOpen, onRecover }: { onCreate: Go; onOpen:
   const { t, platform } = useApp();
   const [error, setError] = useState("");
   return (
-    <main className="gate">
+    <main className="gate forest">
       <div className="gate-lang"><LangSwitch /></div>
       <div className="gate-card">
-        <Logo size={56} />
-        <h1 className="balance">{t.hero_1}<br />{t.hero_2}</h1>
-        <PasskeyButton label={t.open_mine} intent="open" onGo={onOpen} onError={setError} />
-        <PasskeyButton label={t.create} intent="create" onGo={onCreate} className="big" onError={setError} icon={false} />
+        <Squirrel width={150} />
+        <h1>{t.hero_1}<br />{t.hero_2}</h1>
+        <PasskeyButton label={t.create} intent="create" onGo={onCreate} onError={setError} />
+        <PasskeyButton label={t.open_mine} intent="open" onGo={onOpen} className="big outline" onError={setError} icon={false} />
         <ErrorNote>{error}</ErrorNote>
-        <div className="gate-links">
-          <button type="button" className="quiet" onClick={() => (platform.authWindow ? platform.authWindow("recover") : onRecover())}>{t.use_code}</button>
-        </div>
+      </div>
+      <div className="gate-links">
+        <button type="button" className="quiet" onClick={() => (platform.authWindow ? platform.authWindow("recover") : onRecover())}>{t.have_code}</button>
       </div>
     </main>
-  );
-}
-
-export function CodeGrid({ code }: { code: string }) {
-  return (
-    <div className="code-grid" data-testid="recovery-code" aria-label={code}>
-      {code.split("-").map((g, i) => <span key={i} aria-hidden>{g}</span>)}
-    </div>
   );
 }
 
@@ -108,9 +88,11 @@ function CodeCard({ code, onDone, done }: { code: string; onDone: () => void; do
   const [ack, setAck] = useState(false);
   return (
     <>
-      <CodeGrid code={code} />
+      <div className="code-grid" data-testid="recovery-code" aria-label={code}>
+        {code.split("-").map((g, i) => <span key={i} aria-hidden>{g}</span>)}
+      </div>
       <div className="row">
-        <Button onClick={() => copy(code)}><Icon.Copy />{t.code_copy}</Button>
+        <Button onClick={() => void copy(code)}><Icon.Copy />{t.code_copy}</Button>
         <Button onClick={() => download(t.kit_name, t.kit(code, platform.site, fmtDate(Date.now(), lang)), "text/plain")}><Icon.Download />{t.code_save}</Button>
       </div>
       <label className="check">
@@ -184,7 +166,7 @@ export function Recover({ onBack, onCode }: { onBack: () => void; onCode: (code:
         />
         <ErrorNote>{a.error}</ErrorNote>
         <Button type="submit" className="primary big" busy={a.busy} disabled={clean.length !== 32}>{a.busy ? t.opening : t.recover_go}</Button>
-        <div className="gate-links"><button type="button" className="quiet" onClick={onBack}>{t.back}</button></div>
+        <button type="button" className="quiet" onClick={onBack}>{t.back}</button>
       </form>
     </main>
   );
@@ -195,11 +177,11 @@ export function AddHere({ why, onAdd, onSkip }: { why: "scanned" | "recovered"; 
   return (
     <main className="gate">
       <div className="gate-card">
-        <span className="badge-ok"><Icon.Check width={26} height={26} /></span>
+        <span className="badge-ok"><Icon.Passkey width={28} height={28} /></span>
         <h1>{t.add_here_title}</h1>
         <p className="muted">{why === "scanned" ? t.add_here_scanned : t.add_here_recovered}</p>
         <PasskeyButton label={t.add_here_go} onGo={onAdd} />
-        <div className="gate-links"><button type="button" className="quiet" onClick={onSkip}>{t.add_here_skip}</button></div>
+        <button type="button" className="quiet" onClick={onSkip}>{t.add_here_skip}</button>
       </div>
     </main>
   );

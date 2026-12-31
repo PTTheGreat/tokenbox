@@ -1,12 +1,11 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { wipe } from "../core/encoding";
-import { Account, type Opened } from "../core/session";
+import type { Opened } from "../core/session";
 import { Syncer } from "../core/sync";
 import type { Vault } from "../core/vault";
 import { AddHere, Recover, RecoveryCode, Unlock, Welcome } from "./Gate";
-import { dict, initialLang, rememberLang, type Lang } from "./i18n";
 import { Landing } from "./Landing";
-import { AppCtx } from "./parts";
+import { Provide, useApp } from "./parts";
 import type { Platform } from "./platform";
 import { Shell } from "./Shell";
 
@@ -16,46 +15,41 @@ type Stage =
   | { at: "add-here"; opened: Opened; why: "scanned" | "recovered" }
   | { at: "open"; vault: Vault; syncer: Syncer };
 
-type TabMessage = { type: "wrote"; ids: string[] } | { type: "locked" } | { type: "gone" };
-
-const SKIP_ADD = "tb:skip-add";
+const SKIP_ADD = "ks:skip-add";
 
 export function App({ platform }: { platform: Platform }) {
-  const [lang, setLangState] = useState<Lang>(initialLang);
+  return (
+    <Provide platform={platform}>
+      <div className={platform.compact ? "app compact" : "app"}><Main /></div>
+    </Provide>
+  );
+}
+
+function Main() {
+  const { t, platform, account, toast, vault: current } = useApp();
   const [stage, setStage] = useState<Stage>({ at: "loading" });
-  const [toastMsg, setToast] = useState<{ text: string; n: number } | null>(null);
   const [, redraw] = useState(0);
-  const account = useMemo(() => new Account(platform.api, platform.cache), [platform]);
-  const tabs = useMemo(() => new BroadcastChannel("tokenbox"), []);
-  const t = dict[lang];
 
   const open = stage.at === "open" ? stage : null;
   const openRef = useRef(open);
   openRef.current = open;
-
-  useEffect(() => {
-    document.documentElement.lang = lang === "zh" ? "zh-CN" : "en";
-  }, [lang]);
-
-  const toast = useCallback((text: string) => setToast((p) => ({ text, n: (p?.n ?? 0) + 1 })), []);
-  useEffect(() => {
-    if (!toastMsg) return;
-    const id = setTimeout(() => setToast(null), 2600);
-    return () => clearTimeout(id);
-  }, [toastMsg]);
+  current.current = open?.vault ?? null;
+  const waiting = useRef(false);
+  waiting.current = stage.at === "locked" || stage.at === "welcome";
 
   /** The raw key is wiped here: from now on only a non-extractable copy exists. */
   const enter = useCallback(
     async ({ vault, rawKey }: Opened) => {
+      waiting.current = false;
       await platform.session?.save(rawKey, platform.api.token, vault.settings.autoLockMinutes);
       wipe(rawKey);
       if (platform.onOpened) return platform.onOpened();
-      vault.onWrite = (ids) => tabs.postMessage({ type: "wrote", ids } satisfies TabMessage);
+      vault.onWrite = (ids) => platform.tell({ type: "wrote", ids });
       const syncer = new Syncer(platform.api, platform.cache, vault, () => redraw((n) => n + 1));
       setStage({ at: "open", vault, syncer });
       void syncer.run();
     },
-    [platform, tabs],
+    [platform],
   );
 
   const close = useCallback(
@@ -66,34 +60,38 @@ export function App({ platform }: { platform: Platform }) {
         cur.vault.lock();
       }
       setStage({ at: next });
-      if (tell) tabs.postMessage({ type: next === "locked" ? "locked" : "gone" } satisfies TabMessage);
-      await platform.session?.clear();
+      if (tell) {
+        platform.tell({ type: next === "locked" ? "locked" : "gone" });
+        await platform.session?.clear();
+      }
       await account.signOut();
     },
-    [account, platform, tabs],
+    [account, platform],
   );
   const lock = useCallback(() => void close("locked", true), [close]);
 
-  // First load: straight in if the extension still has the vault open.
-  useEffect(() => {
-    void (async () => {
-      const meta = await platform.cache.readMeta();
-      if (platform.intent === "recover") return setStage({ at: "recover" });
-      const kept = platform.intent ? null : await platform.session?.load();
-      if (meta && kept) return enter(await account.resume(kept.rawKey, kept.token));
-      setStage({ at: meta ? "locked" : "welcome" });
-    })();
+  /** Straight in if the extension still has the vault open. */
+  const look = useCallback(async () => {
+    const meta = await platform.cache.readMeta();
+    if (platform.intent === "recover") return setStage({ at: "recover" });
+    const kept = platform.intent ? null : await platform.session?.load();
+    if (meta && kept) return enter(await account.resume(kept.rawKey, kept.token));
+    setStage({ at: meta ? "locked" : "welcome" });
   }, [account, enter, platform]);
+  useEffect(() => void look(), [look]);
 
-  // Other tabs share the same local copy.
-  useEffect(() => {
-    tabs.onmessage = (e: MessageEvent<TabMessage>) => {
-      const cur = openRef.current;
-      if (e.data.type === "wrote") void cur?.vault.refresh(e.data.ids);
-      else if (cur) void close(e.data.type === "locked" ? "locked" : "welcome", false);
-      else if (e.data.type === "gone") setStage({ at: "welcome" });
-    };
-  }, [tabs, close]);
+  useEffect(
+    () =>
+      platform.listen((n) => {
+        const cur = openRef.current;
+        if (n.type === "opened") {
+          if (waiting.current && !platform.intent) void look();
+        } else if (n.type === "wrote") void cur?.vault.refresh(n.ids);
+        else if (cur) void close(n.type === "locked" ? "locked" : "welcome", false);
+        else if (n.type === "gone") setStage({ at: "welcome" });
+      }),
+    [platform, close, look],
+  );
 
   // Auto-lock. Checked against the clock, so a laptop that slept through it locks on waking.
   const vault = open?.vault;
@@ -115,28 +113,6 @@ export function App({ platform }: { platform: Platform }) {
     };
   }, [vault, lock]);
 
-  const ctx = useMemo(
-    () => ({
-      t,
-      lang,
-      setLang: (l: Lang) => {
-        rememberLang(l);
-        setLangState(l);
-      },
-      platform,
-      account,
-      toast,
-      copy: (text: string) => {
-        const seconds = platform.clearsClipboard ? (openRef.current?.vault.settings.clipboardSeconds ?? 30) : 0;
-        platform.copy(text, seconds).then(
-          () => toast(seconds ? t.copied_clear(seconds) : t.copied),
-          () => toast(t.copy_failed),
-        );
-      },
-    }),
-    [t, lang, platform, account, toast],
-  );
-
   const create = async () => {
     const { recoveryCode, ...opened } = await account.create();
     setStage({ at: "code", opened, code: recoveryCode });
@@ -148,13 +124,13 @@ export function App({ platform }: { platform: Platform }) {
   };
   const toRecover = () => setStage({ at: "recover" });
 
-  let view: React.ReactNode = null;
   switch (stage.at) {
+    case "loading":
+      return null;
     case "welcome":
-      view = platform.kind === "web" ? <Landing onCreate={create} onOpen={signIn} onRecover={toRecover} /> : <Welcome onCreate={create} onOpen={signIn} onRecover={toRecover} />;
-      break;
+      return platform.kind === "web" ? <Landing onCreate={create} onOpen={signIn} onRecover={toRecover} /> : <Welcome onCreate={create} onOpen={signIn} onRecover={toRecover} />;
     case "locked":
-      view = (
+      return (
         <Unlock
           onOpen={signIn}
           onRecover={toRecover}
@@ -164,20 +140,17 @@ export function App({ platform }: { platform: Platform }) {
           }}
         />
       );
-      break;
     case "recover":
-      view = (
+      return (
         <Recover
           onBack={async () => setStage({ at: (await platform.cache.readMeta()) ? "locked" : "welcome" })}
           onCode={async (code) => setStage({ at: "add-here", opened: await account.recover(code), why: "recovered" })}
         />
       );
-      break;
     case "code":
-      view = <RecoveryCode code={stage.code} onDone={() => void enter(stage.opened)} />;
-      break;
+      return <RecoveryCode code={stage.code} onDone={() => void enter(stage.opened)} />;
     case "add-here":
-      view = (
+      return (
         <AddHere
           why={stage.why}
           onAdd={async () => {
@@ -191,15 +164,7 @@ export function App({ platform }: { platform: Platform }) {
           }}
         />
       );
-      break;
     case "open":
-      view = <Shell vault={stage.vault} syncer={stage.syncer} onLock={lock} onGone={() => void close("welcome", true)} />;
+      return <Shell vault={stage.vault} syncer={stage.syncer} onLock={lock} onGone={() => void close("welcome", true)} />;
   }
-
-  return (
-    <AppCtx.Provider value={ctx}>
-      <div className={platform.compact ? "app compact" : "app"}>{view}</div>
-      <div className="toast-wrap" role="status">{toastMsg && <div className="toast" key={toastMsg.n}>{toastMsg.text}</div>}</div>
-    </AppCtx.Provider>
-  );
 }

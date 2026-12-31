@@ -23,6 +23,8 @@ final class AppModel {
     private(set) var settings = Settings.default
     private(set) var pending = 0
     private(set) var syncState: SyncState = .idle
+    /// When each key was last copied (ms), by id. On this phone only, never synced.
+    private(set) var used: Find.Used = UserDefaults.standard.dictionary(forKey: "used") as? Find.Used ?? [:]
     private(set) var lastSynced: Date?
     var busy = false
     var message: String?
@@ -242,7 +244,11 @@ final class AppModel {
         }
     }
 
-    func copy(_ text: String) {
+    func copy(_ text: String, from item: Item? = nil) {
+        if let item {
+            used[item.id] = Date().timeIntervalSince1970 * 1000
+            UserDefaults.standard.set(used, forKey: "used")
+        }
         flash("已复制")
         Clipboard.copy(text, seconds: settings.clipboardSeconds)
     }

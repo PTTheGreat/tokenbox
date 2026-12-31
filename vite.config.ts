@@ -7,7 +7,7 @@ import { defineConfig, type Plugin } from "vite";
 /** Writes sw.js with the list of files this build needs offline. */
 function offline(): Plugin {
   return {
-    name: "tokenbox-offline",
+    name: "keysquirrel-offline",
     apply: "build",
     applyToEnvironment: (env) => env.name === "client",
     generateBundle(_, bundle) {

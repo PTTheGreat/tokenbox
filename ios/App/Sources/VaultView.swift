@@ -8,25 +8,34 @@ struct VaultView: View {
     @State private var adding = false
     @State private var showSettings = false
 
-    enum Filter: String, CaseIterable, Identifiable {
-        case all = "全部", favorites = "收藏", expiring = "快过期", archived = "已归档"
-        var id: String { rawValue }
+    enum Filter: Hashable {
+        case all, tag(String), favorites, expiring, archived
+    }
+
+    /// Tags by how often they're used, then the special views that have anything in them.
+    var chips: [(Filter, String)] {
+        var count: [String: Int] = [:]
+        for i in model.items where !i.archived { for t in i.tags { count[t, default: 0] += 1 } }
+        let tags = count.sorted { $0.value != $1.value ? $0.value > $1.value : $0.key < $1.key }.map { (Filter.tag($0.key), $0.key) }
+        var out: [(Filter, String)] = [(.all, "全部")] + tags
+        if model.items.contains(where: { $0.favorite && !$0.archived }) { out.append((.favorites, "收藏")) }
+        if model.items.contains(where: { !$0.archived && ($0.daysToExpiry() ?? .max) <= 30 }) { out.append((.expiring, "快到期")) }
+        if model.items.contains(where: \.archived) { out.append((.archived, "已归档")) }
+        return out
     }
 
     var shown: [Item] {
         let q = query.trimmingCharacters(in: .whitespaces).lowercased()
-        return model.items.filter { i in
+        let picked = model.items.filter { i in
             switch filter {
-            case .all: if i.archived { return false }
-            case .favorites: if !i.favorite || i.archived { return false }
-            case .expiring: if i.archived || (i.daysToExpiry() ?? .max) > 30 { return false }
-            case .archived: if !i.archived { return false }
+            case .all: return !i.archived
+            case .tag(let t): return !i.archived && i.tags.contains(t)
+            case .favorites: return i.favorite && !i.archived
+            case .expiring: return !i.archived && (i.daysToExpiry() ?? .max) <= 30
+            case .archived: return i.archived
             }
-            guard !q.isEmpty else { return true }
-            let hay = [i.title, i.platformName, i.env, i.account, i.notes, i.url, i.tags.joined(separator: " ")].joined(separator: " ").lowercased()
-            return hay.contains(q)
         }
-        .sorted { ($0.favorite ? 1 : 0, $0.updatedAt) > ($1.favorite ? 1 : 0, $1.updatedAt) }
+        return Find.byRecent(q.isEmpty ? picked : picked.filter { Find.matches($0, q) }, model.used)
     }
 
     var body: some View {
@@ -36,35 +45,44 @@ struct VaultView: View {
                     Section {
                         VStack(alignment: .leading, spacing: 8) {
                             Text("在这台设备上加一个 passkey？").font(.headline)
-                            Text("下次就不用再输恢复码，碰一下就能打开。").font(.subheadline).foregroundStyle(.secondary)
+                            Text("下次就不用再输恢复码，碰一下就能打开。").font(.subheadline).foregroundStyle(Color.ksInk2)
                             Button("添加 passkey") { Task { await model.addPasskeyHere() } }.buttonStyle(PrimaryButtonStyle())
                         }
                     }
                 }
-                Section {
-                    Picker("筛选", selection: $filter) {
-                        ForEach(Filter.allCases) { Text($0.rawValue).tag($0) }
+                if !model.items.isEmpty {
+                    Section {
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(chips, id: \.1) { f, label in
+                                    Button(label) { filter = f }
+                                        .font(.subheadline.weight(filter == f ? .semibold : .regular))
+                                        .padding(.horizontal, 14).padding(.vertical, 7)
+                                        .foregroundStyle(filter == f ? Color.ksAccent : .ksInk2)
+                                        .background(filter == f ? Color.ksAccentSoft : .clear, in: Capsule())
+                                        .overlay(Capsule().strokeBorder(filter == f ? Color.clear : .ksLine))
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                        }
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets())
                     }
-                    .pickerStyle(.segmented)
-                    .listRowBackground(Color.clear)
-                    .listRowInsets(EdgeInsets())
                 }
                 Section {
                     ForEach(shown) { item in
                         NavigationLink(value: item.id) { ItemRow(item: item) }
-                            .swipeActions(edge: .leading) {
-                                Button { model.copy(item.secret) } label: { Label("复制", systemImage: "doc.on.doc") }.tint(.accentColor)
-                            }
                             .swipeActions(edge: .trailing) {
                                 Button { Task { await model.toggleFavorite(item) } } label: {
                                     Label(item.favorite ? "取消收藏" : "收藏", systemImage: item.favorite ? "star.slash" : "star")
-                                }.tint(.yellow)
+                                }.tint(.ksAccent)
                             }
                     }
                 } footer: {
-                    SyncFooter()
+                    if !model.items.isEmpty { SyncFooter() }
                 }
             }
+            .listStyle(.plain)
             .overlay {
                 if model.items.isEmpty {
                     VStack(spacing: 14) {
@@ -80,18 +98,29 @@ struct VaultView: View {
                 }
             }
             .ksPage()
-            .searchable(text: $query, prompt: "搜索用途、平台、标签")
+            .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "用途、平台、标签或后四位")
             .refreshable { await model.syncNow() }
             .navigationTitle(AppConfig.appName)
+            .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: String.self) { id in ItemDetailView(id: id) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("设置")
+                    HStack(spacing: 6) {
+                        Image("logo").resizable().scaledToFit().frame(width: 24, height: 24)
+                        Image("wordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 18).foregroundStyle(Color.ksInk)
+                    }
+                    .accessibilityElement().accessibilityLabel(AppConfig.appName)
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { model.lock() } label: { Image(systemName: "lock") }.accessibilityLabel("锁定")
-                    Button { adding = true } label: { Image(systemName: "plus") }.accessibilityLabel("添加")
+                    Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("设置")
+                    Button { model.lock() } label: { Image(systemName: "lock") }.accessibilityLabel("锁上")
+                    Button { adding = true } label: { Label("添加", systemImage: "plus") }
+                        .labelStyle(.titleAndIcon).buttonStyle(.bordered).tint(.ksInk)
                 }
+            }
+            .onChange(of: chips.map(\.1)) { _, labels in
+                // A tag that no longer exists can't stay selected.
+                if case .tag(let t) = filter, !labels.contains(t) { filter = .all }
             }
             .overlay(alignment: .bottom) {
                 if let t = model.toast {
@@ -156,6 +185,19 @@ struct ProviderAvatar: View {
     }
 }
 
+struct CopyButton: View {
+    @Environment(AppModel.self) private var model
+    let item: Item
+
+    var body: some View {
+        Button { model.copy(item.secret, from: item) } label: {
+            Image(systemName: "doc.on.doc").font(.body).foregroundStyle(Color.ksInk2).frame(width: 36, height: 36)
+        }
+        .buttonStyle(.borderless)
+        .accessibilityLabel("复制 \(item.displayTitle)")
+    }
+}
+
 struct ItemRow: View {
     let item: Item
 
@@ -178,10 +220,11 @@ struct ItemRow: View {
                     .background(d < 0 ? Color.ksBadSoft : .ksWarnSoft, in: Capsule())
                     .foregroundStyle(d < 0 ? Color.ksBad : .ksWarn)
             } else {
-                Text("••••" + item.secret.trimmingCharacters(in: .whitespacesAndNewlines).suffix(4))
+                Text(String(item.secret.trimmingCharacters(in: .whitespacesAndNewlines).suffix(4)))
                     .font(.key(.subheadline)).foregroundStyle(Color.ksInk3)
-                    .accessibilityLabel("末四位 \(String(item.secret.suffix(4)))")
+                    .accessibilityLabel("后四位 \(String(item.secret.suffix(4)))")
             }
+            CopyButton(item: item)
         }
     }
 }

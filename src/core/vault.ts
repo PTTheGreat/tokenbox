@@ -20,8 +20,8 @@ const aad = (accountId: string, id: string, rev: number) => `keysquirrel/v1/reco
  */
 export class Vault {
   private docs = new Map<string, Doc>();
-  /** id → the revision we hold, and whether the server has it yet. */
-  private revs = new Map<string, { rev: number; dirty: boolean }>();
+  /** id → the revision we hold, whether the server has it yet, and its nonce, which no two encryptions share. */
+  private revs = new Map<string, { rev: number; dirty: boolean; iv: string }>();
   private queue: Promise<unknown> = Promise.resolve();
   private listeners = new Set<() => void>();
   /** Bumped on every change, for React. */
@@ -41,7 +41,7 @@ export class Vault {
       const doc = await v.decrypt(r);
       if (!doc) continue;
       v.docs.set(r.id, doc);
-      v.revs.set(r.id, { rev: r.rev, dirty: r.dirty === 1 });
+      v.revs.set(r.id, { rev: r.rev, dirty: r.dirty === 1, iv: r.iv });
     }
     return v;
   }
@@ -91,7 +91,7 @@ export class Vault {
     await this.cache.put(records);
     records.forEach((r, i) => {
       this.docs.set(r.id, docs[i]);
-      this.revs.set(r.id, { rev: r.rev, dirty: r.dirty === 1 });
+      this.revs.set(r.id, { rev: r.rev, dirty: r.dirty === 1, iv: r.iv });
     });
     this.changed();
     this.onWrite?.(records.map((r) => r.id));
@@ -100,13 +100,17 @@ export class Vault {
   /** Another tab wrote these: take its version from the shared cache. */
   refresh(ids: string[]) {
     return this.serial(async () => {
+      let news = false;
       for (const r of await this.cache.records()) {
-        const doc = ids.includes(r.id) ? await this.decrypt(r) : null;
+        const held = this.revs.get(r.id);
+        if (!ids.includes(r.id) || (held?.iv === r.iv && held.dirty === (r.dirty === 1))) continue;
+        const doc = await this.decrypt(r);
         if (!doc) continue;
+        news = true;
         this.docs.set(r.id, doc);
-        this.revs.set(r.id, { rev: r.rev, dirty: r.dirty === 1 });
+        this.revs.set(r.id, { rev: r.rev, dirty: r.dirty === 1, iv: r.iv });
       }
-      this.changed();
+      if (news) this.changed();
     });
   }
 
