@@ -72,6 +72,17 @@ Passkeys only work against a real HTTPS domain that serves the association file,
 the site deployed somewhere (a staging domain is fine for development, but passkeys made there
 won't work on the production domain).
 
+## Releasing
+
+1. Pick the team in `ios/Config/App.xcconfig` (`DEVELOPMENT_TEAM`, 10 letters and digits from
+   developer.apple.com → Membership) and put the same `<TEAMID>.dev.keysquirrel.app` in
+   `public/.well-known/apple-app-site-association`, then deploy the site. Check it with
+   `curl https://<domain>/.well-known/apple-app-site-association`.
+2. Run the checks below on a real iPhone.
+3. Fill in App Store Connect from [ios/AppStore/listing.md](../ios/AppStore/listing.md), which also
+   has the screenshot recipe and the pre-submission checklist.
+4. In Xcode: Product → Archive with the Release configuration, then Distribute → App Store Connect.
+
 ## Things to verify on a real device
 
 - **PRF salt.** WebAuthn hashes the PRF input (`SHA-256("WebAuthn PRF" || 0x00 || input)`) before
