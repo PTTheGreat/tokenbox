@@ -1,15 +1,16 @@
 {
   "name": "TokenBox",
   "short_name": "TokenBox",
-  "description": "A private, offline vault for API keys and tokens.",
-  "start_url": "./",
-  "scope": "./",
+  "description": "API key 和 token 保险箱。A vault for API keys and tokens.",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#0d1b33",
-  "theme_color": "#0d1b33",
+  "background_color": "#f3f4f6",
+  "theme_color": "#f3f4f6",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ]
 }

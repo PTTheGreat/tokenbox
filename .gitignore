@@ -4,3 +4,6 @@ dist-extension
 .DS_Store
 *.local
 coverage
+.wrangler
+.cloudflare
+.dev.vars

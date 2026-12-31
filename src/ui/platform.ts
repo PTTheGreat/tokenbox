@@ -1,44 +1,36 @@
-import type { VaultStorage } from "../core/storage";
+import type { Api } from "../core/api";
+import type { Cache } from "../core/cache";
 
-/** What differs between the web app and the browser extension. */
+type Bytes = Uint8Array<ArrayBuffer>;
+
+export type Intent = "open" | "create" | "recover";
+
+/** What differs between the website and the browser extension. */
 export interface Platform {
   kind: "web" | "extension";
-  /** fixed-size popup layout */
+  /** Small popup: always the phone layout. */
   compact?: boolean;
-  /** open the same UI in a full browser tab (extension popup only) */
+  api: Api;
+  cache: Cache;
+  /** Where the vault lives on the web, for the recovery kit. */
+  site: string;
+  /** Extension popup: open the same app in a tab. */
   openFull?: () => void;
-  storage: VaultStorage;
-  /** Memory-only cache of the vault key so the extension popup can reopen without a password. */
+  /** Extension: keeps the vault open between popups, in memory only. */
   session?: {
-    load(): Promise<Uint8Array<ArrayBuffer> | null>;
-    save(raw: Uint8Array, minutes: number): Promise<void>;
+    load(): Promise<{ rawKey: Bytes; token: string | null } | null>;
+    save(rawKey: Bytes, token: string | null, minutes: number): Promise<void>;
     clear(): Promise<void>;
   };
-  /** Copy, then clear the clipboard after `seconds` if it still holds what we put there. */
+  /** Extension popup: it closes when the passkey prompt takes focus, so signing in gets its own window. */
+  authWindow?: (intent: Intent) => void;
+  /** Extension sign-in window: what it was opened to do. */
+  intent?: Intent;
+  /** Extension sign-in window: the vault is open, so the window has done its job. */
+  onOpened?: () => void;
+  /** The extension clears the clipboard after `seconds`. A web page isn't allowed to once it loses focus. */
   copy(text: string, seconds: number): Promise<void>;
-  /** A value captured outside the UI (extension context menu), consumed once. */
-  takePendingCapture?(): Promise<string | null>;
-}
-
-let clearTimer: ReturnType<typeof setTimeout> | undefined;
-
-export async function webCopy(text: string, seconds: number) {
-  await navigator.clipboard.writeText(text);
-  clearTimeout(clearTimer);
-  if (seconds > 0) {
-    clearTimer = setTimeout(async () => {
-      try {
-        const now = await navigator.clipboard.readText();
-        if (now === text) await navigator.clipboard.writeText("");
-      } catch {
-        // Reading the clipboard needs focus/permission. If we can't check, clear anyway:
-        // leaving a secret on the clipboard is the worse outcome.
-        try {
-          await navigator.clipboard.writeText("");
-        } catch {
-          /* page not focused; nothing more we can do */
-        }
-      }
-    }, seconds * 1000);
-  }
+  clearsClipboard?: boolean;
+  /** Text captured outside the app (extension context menu), handed over once. */
+  takeCapture?(): Promise<string | null>;
 }

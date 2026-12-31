@@ -1,0 +1,206 @@
+import { useEffect, useRef, useState } from "react";
+import { Icon, Logo } from "./icons";
+import { Button, Confirm, Dialog, ErrorNote, download, fmtDate, useAction, useApp } from "./parts";
+import type { Intent } from "./platform";
+
+type Go = () => Promise<void>;
+
+export function LangSwitch() {
+  const { lang, setLang } = useApp();
+  return (
+    <button type="button" className="quiet" lang={lang === "zh" ? "en" : "zh-CN"} onClick={() => setLang(lang === "zh" ? "en" : "zh")}>
+      {lang === "zh" ? "English" : "中文"}
+    </button>
+  );
+}
+
+/** The one button that matters. In the extension's popup it opens a window for the passkey prompt. */
+export function PasskeyButton({ label, onGo, intent, className = "primary big", onError, icon = true }: { label: string; onGo: Go; intent?: Intent; className?: string; onError?: (e: string) => void; icon?: boolean }) {
+  const { t, platform } = useApp();
+  const a = useAction();
+  // The sign-in window was opened by pressing this very button in the popup, so carry straight on.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !intent || platform.intent !== intent) return;
+    started.current = true;
+    void a.run(onGo);
+  });
+  useEffect(() => onError?.(a.error), [a.error, onError]);
+  return (
+    <>
+      <Button className={className} busy={a.busy} onClick={() => (intent && platform.authWindow ? platform.authWindow(intent) : void a.run(onGo))}>
+        {icon && <Icon.Passkey width={20} height={20} />}
+        {a.busy ? t.waiting : label}
+      </Button>
+      {!onError && <ErrorNote>{a.error}</ErrorNote>}
+    </>
+  );
+}
+
+/** Your own vault as this device stores it, before the key turns it back into words. */
+function Ciphertext() {
+  const { platform } = useApp();
+  const [text, setText] = useState("");
+  useEffect(() => {
+    void platform.cache.records().then((rs) => {
+      const all = rs.map((r) => r.ct).join("");
+      if (all) setText(all.repeat(Math.ceil(7000 / all.length)).slice(0, 7000));
+    });
+  }, [platform]);
+  return <div className="cipher" aria-hidden>{text}</div>;
+}
+
+export function Unlock({ onOpen, onRecover, onForget }: { onOpen: Go; onRecover: () => void; onForget: Go }) {
+  const { t, platform } = useApp();
+  const [forget, setForget] = useState<number | null>(null);
+  return (
+    <main className="gate">
+      <Ciphertext />
+      <div className="gate-lang"><LangSwitch /></div>
+      <div className="gate-card">
+        <Logo size={56} />
+        <h1>TokenBox</h1>
+        {!navigator.onLine && <p className="muted">{t.offline_ok}</p>}
+        <PasskeyButton label={t.unlock} intent="open" onGo={onOpen} />
+        <div className="gate-links">
+          <button type="button" className="quiet" onClick={() => (platform.authWindow ? platform.authWindow("recover") : onRecover())}>{t.use_code}</button>
+          <button type="button" className="quiet" onClick={async () => setForget((await platform.cache.records()).filter((r) => r.dirty).length)}>{t.other_vault}</button>
+        </div>
+      </div>
+      {forget !== null && (
+        <Confirm title={t.other_vault} body={forget ? t.other_vault_pending(forget) : t.other_vault_sure} go={t.remove_copy} danger={forget > 0} onGo={() => void onForget()} onClose={() => setForget(null)} />
+      )}
+    </main>
+  );
+}
+
+/** First run in the extension. The website has a landing page instead. */
+export function Welcome({ onCreate, onOpen, onRecover }: { onCreate: Go; onOpen: Go; onRecover: () => void }) {
+  const { t, platform } = useApp();
+  const [error, setError] = useState("");
+  return (
+    <main className="gate">
+      <div className="gate-lang"><LangSwitch /></div>
+      <div className="gate-card">
+        <Logo size={56} />
+        <h1 className="balance">{t.hero_1}<br />{t.hero_2}</h1>
+        <PasskeyButton label={t.open_mine} intent="open" onGo={onOpen} onError={setError} />
+        <PasskeyButton label={t.create} intent="create" onGo={onCreate} className="big" onError={setError} icon={false} />
+        <ErrorNote>{error}</ErrorNote>
+        <div className="gate-links">
+          <button type="button" className="quiet" onClick={() => (platform.authWindow ? platform.authWindow("recover") : onRecover())}>{t.use_code}</button>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+export function CodeGrid({ code }: { code: string }) {
+  return (
+    <div className="code-grid" data-testid="recovery-code" aria-label={code}>
+      {code.split("-").map((g, i) => <span key={i} aria-hidden>{g}</span>)}
+    </div>
+  );
+}
+
+function CodeCard({ code, onDone, done }: { code: string; onDone: () => void; done: string }) {
+  const { t, lang, platform, copy } = useApp();
+  const [ack, setAck] = useState(false);
+  return (
+    <>
+      <CodeGrid code={code} />
+      <div className="row">
+        <Button onClick={() => copy(code)}><Icon.Copy />{t.code_copy}</Button>
+        <Button onClick={() => download(t.kit_name, t.kit(code, platform.site, fmtDate(Date.now(), lang)), "text/plain")}><Icon.Download />{t.code_save}</Button>
+      </div>
+      <label className="check">
+        <input type="checkbox" checked={ack} onChange={(e) => setAck(e.target.checked)} />
+        <span>{t.code_ack}</span>
+      </label>
+      <Button className="primary big" disabled={!ack} onClick={onDone}>{done}</Button>
+    </>
+  );
+}
+
+export function RecoveryCode({ code, onDone }: { code: string; onDone: () => void }) {
+  const { t } = useApp();
+  return (
+    <main className="gate">
+      <div className="gate-card wide">
+        <h1>{t.code_title}</h1>
+        <p className="muted">{t.code_body}</p>
+        <CodeCard code={code} onDone={onDone} done={t.code_done} />
+      </div>
+    </main>
+  );
+}
+
+export function RecoveryCodeDialog({ code, onDone }: { code: string; onDone: () => void }) {
+  const { t } = useApp();
+  return (
+    <Dialog title={t.code_title} onClose={() => {}} narrow>
+      <p className="muted">{t.code_body} {t.code_replaced}</p>
+      <CodeCard code={code} onDone={onDone} done={t.close} />
+    </Dialog>
+  );
+}
+
+export function Recover({ onBack, onCode }: { onBack: () => void; onCode: (code: string) => Promise<void> }) {
+  const { t } = useApp();
+  const [code, setCode] = useState("");
+  const a = useAction();
+  const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 32);
+  return (
+    <main className="gate">
+      <form
+        className="gate-card wide"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void a.run(() => onCode(clean));
+        }}
+      >
+        <h1>{t.recover_title}</h1>
+        <p className="muted">{t.recover_body}</p>
+        <textarea
+          className="code-input"
+          rows={2}
+          value={clean.replace(/(.{4})(?=.)/g, "$1 ")}
+          onChange={(e) => {
+            setCode(e.target.value);
+            a.setError("");
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              e.currentTarget.form?.requestSubmit();
+            }
+          }}
+          aria-label={t.recovery}
+          autoFocus
+          spellCheck={false}
+          autoCapitalize="characters"
+          autoComplete="off"
+          data-1p-ignore
+        />
+        <ErrorNote>{a.error}</ErrorNote>
+        <Button type="submit" className="primary big" busy={a.busy} disabled={clean.length !== 32}>{a.busy ? t.opening : t.recover_go}</Button>
+        <div className="gate-links"><button type="button" className="quiet" onClick={onBack}>{t.back}</button></div>
+      </form>
+    </main>
+  );
+}
+
+export function AddHere({ why, onAdd, onSkip }: { why: "scanned" | "recovered"; onAdd: Go; onSkip: () => void }) {
+  const { t } = useApp();
+  return (
+    <main className="gate">
+      <div className="gate-card">
+        <span className="badge-ok"><Icon.Check width={26} height={26} /></span>
+        <h1>{t.add_here_title}</h1>
+        <p className="muted">{why === "scanned" ? t.add_here_scanned : t.add_here_recovered}</p>
+        <PasskeyButton label={t.add_here_go} onGo={onAdd} />
+        <div className="gate-links"><button type="button" className="quiet" onClick={onSkip}>{t.add_here_skip}</button></div>
+      </div>
+    </main>
+  );
+}

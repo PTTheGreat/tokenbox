@@ -1,0 +1,372 @@
+/**
+ * The whole thing in real Chrome, against the real server with a local database:
+ *   npm run preview      (in one terminal)
+ *   npm run test:e2e     (in another)
+ * Chrome's virtual authenticator stands in for the passkey, PRF included.
+ * SHOTS=dir also saves screenshots.
+ */
+import assert from "node:assert/strict";
+import { mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { join } from "node:path";
+import { chromium } from "playwright-core";
+
+const BASE = "http://localhost:5173";
+const SHOTS = process.env.SHOTS;
+if (SHOTS) mkdirSync(SHOTS, { recursive: true });
+
+const fake = (prefix, n, tail) => prefix + "Rk9vTm2xLb7QwZ4sYpC8nHd3JfGe6KuA1oXi5MtEr0VqWzSjBaNlPhDyUgOcIvT".repeat(3).slice(0, n - tail.length) + tail;
+const KEYS = {
+  claude: fake("sk-ant-api03-", 90, "x7Qa"),
+  openai: fake("sk-proj-", 60, "9fKd"),
+  openai2: fake("sk-proj-", 60, "Zb31"),
+  deepseek: "sk-" + "0123456789abcdef0123456789ab41be",
+  github: fake("ghp_", 36, "mW2s"),
+};
+
+const browser = await chromium.launch({ channel: "chrome" });
+let step = "";
+const check = async (name, fn) => {
+  step = name;
+  await fn();
+  console.log("  ok", name);
+};
+
+async function device(name, opts = {}) {
+  const { prf = true, ...rest } = opts;
+  const ctx = await browser.newContext({ locale: "zh-CN", viewport: { width: 1440, height: 900 }, deviceScaleFactor: SHOTS ? 2 : 1, ...rest });
+  await ctx.grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
+  ctx.setDefaultTimeout(8000);
+  const page = await ctx.newPage();
+  const d = { name, ctx, page, errors: [], wire: [], hosts: new Set() };
+  page.on("console", (m) => m.type() === "error" && !/ERR_INTERNET_DISCONNECTED|status of 4/.test(m.text()) && d.errors.push(m.text()));
+  page.on("pageerror", (e) => d.errors.push(e.message));
+  page.on("request", (r) => {
+    d.hosts.add(new URL(r.url()).host);
+    if (r.postData()) d.wire.push(r.postData());
+  });
+  d.cdp = await ctx.newCDPSession(page);
+  await d.cdp.send("WebAuthn.enable");
+  d.auth = (
+    await d.cdp.send("WebAuthn.addVirtualAuthenticator", {
+      options: { protocol: "ctap2", ctap2Version: "ctap2_1", transport: "internal", hasResidentKey: true, hasUserVerification: true, isUserVerified: true, automaticPresenceSimulation: true, hasPrf: prf, defaultBackupEligibility: true, defaultBackupState: true },
+    })
+  ).authenticatorId;
+  d.shot = async (file, o) => {
+    if (!SHOTS) return;
+    await page.waitForTimeout(700);
+    await page.screenshot({ path: join(SHOTS, `${file}.png`), ...o });
+  };
+  // Runs before app code: remember every PRF output so we can prove none was ever sent.
+  await page.addInitScript(() => {
+    window.__prf = [];
+    for (const m of ["create", "get"]) {
+      const real = navigator.credentials[m].bind(navigator.credentials);
+      navigator.credentials[m] = async (o) => {
+        const c = await real(o);
+        const r = c?.getClientExtensionResults?.().prf?.results?.first;
+        if (r) window.__prf.push(btoa(String.fromCharCode(...new Uint8Array(r))));
+        return c;
+      };
+    }
+  });
+  return d;
+}
+
+const paste = (page, text) =>
+  page.evaluate((s) => {
+    const data = new DataTransfer();
+    data.setData("text/plain", s);
+    window.dispatchEvent(new ClipboardEvent("paste", { clipboardData: data, bubbles: true, cancelable: true }));
+  }, text);
+
+async function addKey(page, key, { name, purpose, project, env }) {
+  await paste(page, key);
+  await page.getByLabel("它用来做什么").fill(purpose);
+  if (name) await page.getByLabel("名称", { exact: true }).fill(name);
+  if (project) await page.getByLabel("项目", { exact: true }).fill(project);
+  if (env) await page.locator(".editor .seg").getByText(env, { exact: true }).click();
+  await page.getByRole("button", { name: "保存", exact: true }).click();
+  await page.locator(".detail .d-head").waitFor();
+}
+const synced = (page) => page.locator(".sync-synced:visible").filter({ hasNotText: "待同步" }).first().waitFor();
+const row = (page, text) => page.locator(".rows li").filter({ hasText: text });
+/** Keep "switching back to the tab", which syncs straight away, until the other device's change shows up. */
+async function arrives(page, locator, state = "visible") {
+  for (let i = 0; ; i++) {
+    await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+    try {
+      return await locator.waitFor({ state, timeout: 500 });
+    } catch (e) {
+      if (i === 11) throw e;
+    }
+  }
+}
+
+try {
+  const a = await device("laptop");
+  let code = "";
+
+  console.log("first device");
+  await check("create a vault with a passkey and see the recovery code once", async () => {
+    await a.page.goto(BASE);
+    await a.shot("01-landing");
+    await a.page.getByRole("button", { name: "服务器看到的" }).click();
+    await a.page.waitForTimeout(700);
+    await a.shot("02-landing-server");
+    await a.page.getByRole("button", { name: "用 passkey 创建保险箱" }).click();
+    code = await a.page.getByTestId("recovery-code").getAttribute("aria-label");
+    assert.match(code, /^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$/);
+    const enter = a.page.getByRole("button", { name: "进入保险箱" });
+    assert.equal(await enter.isDisabled(), true);
+    await a.shot("03-recovery-code");
+    await a.page.getByText("我已经把它存在安全的地方").click();
+    await enter.click();
+    await a.page.getByText("把第一把 key 放进来").waitFor();
+    await a.shot("04-empty");
+  });
+
+  await check("paste keys anywhere; the provider is recognised", async () => {
+    await paste(a.page, KEYS.claude);
+    assert.equal(await a.page.getByLabel("平台").inputValue(), "anthropic");
+    await a.page.getByLabel("它用来做什么").fill("客服机器人，跑在 Fly.io");
+    await a.shot("05-add");
+    await a.page.getByRole("button", { name: "取消" }).click();
+    await a.page.getByRole("button", { name: "放弃" }).click();
+    await addKey(a.page, KEYS.deepseek, { name: "翻译脚本", purpose: "字幕批量翻译，只在本机跑" });
+    await addKey(a.page, KEYS.github, { name: "发布机器人", purpose: "自动发 release，只有 releases 写权限", project: "tokenbox" });
+    await addKey(a.page, KEYS.openai, { name: "博客摘要", purpose: "每晚给新文章生成摘要，部署在 Vercel", project: "个人博客", env: "生产" });
+    await addKey(a.page, KEYS.claude, { name: "Claude 主账号", purpose: "客服机器人，跑在 Fly.io", project: "客服机器人", env: "生产" });
+    await synced(a.page);
+    assert.equal(await a.page.locator(".rows li").count(), 4);
+    await a.shot("06-vault");
+  });
+
+  await check("search by the last four characters, then copy", async () => {
+    await a.page.getByLabel("搜索").fill("41be");
+    assert.equal(await a.page.locator(".rows li").count(), 1);
+    await a.page.locator(".rows .row-main").click();
+    await a.page.locator(".key-line .btn").click();
+    assert.equal(await a.page.evaluate(() => navigator.clipboard.readText()), KEYS.deepseek);
+    await a.page.getByLabel("搜索").fill("");
+  });
+
+  console.log("second device");
+  const b = await device("phone", { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await check("open with the recovery code; a wrong one is refused", async () => {
+    await b.page.goto(BASE);
+    await b.shot("20-m-landing");
+    await b.page.getByRole("button", { name: "用恢复码打开" }).click();
+    await b.page.getByLabel("恢复码").fill("A".repeat(32));
+    await b.page.getByRole("button", { name: "打开", exact: true }).click();
+    await b.page.getByText("恢复码不对").waitFor();
+    await b.page.getByLabel("恢复码").fill(code.toLowerCase().replaceAll("-", ""));
+    await b.page.getByRole("button", { name: "打开", exact: true }).click();
+    await b.page.getByText("在这台设备上加一个 passkey？").waitFor();
+    await b.shot("21-m-add-passkey");
+    await b.page.getByRole("button", { name: "添加 passkey" }).click();
+    await row(b.page, "Claude 主账号").waitFor();
+    assert.equal(await b.page.locator(".rows li").count(), 4);
+    await b.shot("22-m-vault");
+  });
+
+  await check("lock, then open with the passkey just added", async () => {
+    await b.page.locator(".m-top").getByRole("button", { name: "锁定" }).click();
+    await b.page.getByRole("button", { name: "解锁" }).waitFor();
+    await b.shot("23-m-locked");
+    await b.page.getByRole("button", { name: "解锁" }).click();
+    await row(b.page, "Claude 主账号").waitFor();
+  });
+
+  await check("an edit on the phone reaches the laptop, and the other way round", async () => {
+    await row(b.page, "发布机器人").locator(".row-main").click();
+    await b.shot("24-m-detail");
+    await b.page.getByRole("button", { name: "编辑" }).click();
+    await b.page.getByLabel("它用来做什么").fill("手机上改过的用途");
+    await b.page.getByRole("button", { name: "保存", exact: true }).click();
+    await b.page.getByRole("button", { name: "返回" }).click();
+    await synced(b.page);
+    await arrives(a.page, row(a.page, "手机上改过的用途"));
+
+    await row(a.page, "翻译脚本").locator(".row-main").click();
+    await a.page.locator(".d-bar").getByRole("button", { name: "删除" }).click();
+    await a.page.locator("dialog").getByRole("button", { name: "删除", exact: true }).click();
+    await synced(a.page);
+    await arrives(b.page, row(b.page, "翻译脚本"), "detached");
+  });
+
+  await check("both replace the same key while offline: neither key is lost", async () => {
+    const replace = async (d, key) => {
+      await row(d.page, "博客摘要").locator(".row-main").click();
+      await d.page.getByRole("button", { name: "编辑" }).click();
+      await d.page.getByLabel("Key", { exact: true }).fill(key);
+      await d.page.getByRole("button", { name: "保存", exact: true }).click();
+      await d.page.locator(".detail .d-head").waitFor();
+    };
+    await a.ctx.setOffline(true);
+    await b.ctx.setOffline(true);
+    await replace(a, KEYS.openai2);
+    const third = fake("sk-proj-", 60, "Qq88");
+    await replace(b, third);
+    await a.page.locator(".sync-offline:visible").waitFor();
+    await a.ctx.setOffline(false);
+    await synced(a.page);
+    await b.ctx.setOffline(false);
+    await b.page.getByRole("button", { name: "返回" }).click();
+    await synced(b.page);
+    await arrives(a.page, a.page.locator(".detail").getByText("sk-proj-••••Zb31"));
+    const text = await a.page.locator(".detail").innerText();
+    for (const tail of ["Qq88", "Zb31", "9fKd"]) assert.ok(text.includes(tail), `${tail} is still there`);
+    await a.shot("07-history");
+  });
+
+  console.log("coming back");
+  await check("reload and unlock with one touch", async () => {
+    await a.page.reload();
+    await a.page.getByRole("button", { name: "解锁" }).waitFor();
+    await a.shot("08-locked");
+    await a.page.getByRole("button", { name: "解锁" }).click();
+    await row(a.page, "Claude 主账号").waitFor();
+  });
+
+  await check("works with no network at all: app, unlock and edits", async () => {
+    await a.page.evaluate(() => navigator.serviceWorker.ready);
+    await a.page.waitForTimeout(500);
+    await a.ctx.setOffline(true);
+    await a.page.reload();
+    await a.page.getByRole("button", { name: "解锁" }).click();
+    await row(a.page, "Claude 主账号").waitFor();
+    await addKey(a.page, fake("gsk_", 52, "off1"), { name: "离线加的", purpose: "断网时存的" });
+    await a.ctx.setOffline(false);
+    // Unlocking offline can't sign in, so syncing takes one more touch.
+    await a.page.locator(".sync-signed-out:visible").click();
+    await synced(a.page);
+    await arrives(b.page, row(b.page, "离线加的"));
+  });
+
+  await check("locking in one tab locks the others", async () => {
+    const tab = await a.ctx.newPage();
+    await tab.goto(BASE);
+    await tab.getByRole("button", { name: "解锁" }).waitFor();
+    await tab.evaluate(() => new BroadcastChannel("tokenbox").postMessage({ type: "locked" }));
+    await a.page.getByRole("button", { name: "解锁" }).click();
+    await row(a.page, "Claude 主账号").waitFor();
+    await tab.close();
+  });
+
+  await check("check-up finds what needs attention", async () => {
+    await addKey(a.page, KEYS.claude, { name: "忘了哪来的", purpose: "" });
+    await a.page.locator(".side").getByText("体检").click();
+    await a.page.getByText("存了不止一次").waitFor();
+    await a.page.locator(".group h2.no-purpose").waitFor();
+    await a.shot("09-health");
+  });
+
+  await check("import a .env file by pasting it", async () => {
+    await a.page.locator(".side").getByText("全部", { exact: true }).click();
+    await paste(a.page, `# app\nGEMINI_API_KEY=AIza${"x".repeat(35)}\nexport OPENROUTER_API_KEY="sk-or-v1-${"a1b2c3d4".repeat(8)}"\nNODE_ENV=production\n`);
+    await a.page.locator("dialog").waitFor();
+    await a.shot("10-env");
+    await a.page.locator("dialog").getByRole("button", { name: "存入 2 把" }).click();
+    await row(a.page, "GEMINI_API_KEY").waitFor();
+    await synced(a.page);
+  });
+
+  console.log("ways in");
+  await check("new recovery code kills the old one", async () => {
+    await a.page.locator(".side").getByText("设置").click();
+    await a.page.locator(".set-row.sub").nth(1).waitFor();
+    await a.shot("11-settings");
+    await a.page.getByRole("button", { name: "换一个" }).click();
+    await a.page.locator("dialog").getByRole("button", { name: "换一个" }).click();
+    const fresh = await a.page.locator("dialog").getByTestId("recovery-code").getAttribute("aria-label");
+    assert.notEqual(fresh, code);
+    await a.page.getByText("我已经把它存在安全的地方").click();
+    await a.page.locator("dialog footer, dialog .btn.big").last().click();
+    const c = await device("old code");
+    await c.page.goto(BASE);
+    await c.page.getByRole("button", { name: "用恢复码打开" }).click();
+    for (const [value, ok] of [[code, false], [fresh, true]]) {
+      await c.page.getByLabel("恢复码").fill(value);
+      await c.page.getByRole("button", { name: "打开", exact: true }).click();
+      await c.page.getByText(ok ? "在这台设备上加一个 passkey？" : "恢复码不对").waitFor();
+    }
+    await c.ctx.close();
+    code = fresh;
+  });
+
+  await check("export a backup and read it back with the recovery code", async () => {
+    const [dl] = await Promise.all([a.page.waitForEvent("download"), a.page.getByRole("button", { name: "导出加密备份" }).click()]);
+    const file = await dl.path();
+    const raw = readFileSync(file, "utf8");
+    assert.ok(!raw.includes("x7Qa") && !raw.includes("客服机器人"));
+    await a.page.locator('input[type="file"]').setInputFiles({ name: "b.json", mimeType: "application/json", buffer: Buffer.from(raw) });
+    await a.page.getByLabel("输入这份备份对应的恢复码").fill(code);
+    await a.page.locator("dialog").getByRole("button", { name: "导入备份" }).click();
+    await a.page.getByText("备份里没有更新的内容").waitFor();
+  });
+
+  await check("removing the phone's passkey signs the phone out and stops it signing in", async () => {
+    const phone = (await b.cdp.send("WebAuthn.getCredentials", { authenticatorId: b.auth })).credentials;
+    assert.equal(phone.length, 1);
+    await a.page.locator(".set-row.sub").nth(1).getByRole("button", { name: "移除" }).click();
+    await a.page.locator("dialog").getByRole("button", { name: "移除" }).click();
+    await a.page.locator(".set-row.sub").nth(1).waitFor({ state: "detached" });
+    await arrives(b.page, b.page.locator(".sync-signed-out:visible"));
+    await b.page.locator(".sync-signed-out:visible").click();
+    await b.page.getByText("对应的保险箱已经不在了").waitFor();
+  });
+
+  console.log("a passkey provider without PRF");
+  await check("explains itself and leaves no half-made vault", async () => {
+    const old = await device("no prf", { prf: false });
+    await old.page.goto(BASE);
+    await old.page.getByRole("button", { name: "用 passkey 创建保险箱" }).click();
+    await old.page.getByText("还不能用来解锁保险箱").waitFor();
+    await old.ctx.close();
+  });
+
+  console.log("privacy");
+  await check("nothing readable, and no PRF output, was ever sent or stored", async () => {
+    const secrets = [...Object.values(KEYS), "客服机器人", "手机上改过的用途", "断网时存的", "Claude 主账号", "anthropic", code, code.replaceAll("-", "")];
+    const prf = (await Promise.all([a, b].map((d) => d.page.evaluate(() => window.__prf)))).flat();
+    assert.ok(prf.length >= 2);
+    const urlSafe = prf.map((p) => p.replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""));
+    const wire = [a, b].flatMap((d) => d.wire).join("\n");
+    assert.ok(wire.length > 5000);
+    for (const s of [...secrets, ...prf, ...urlSafe]) assert.ok(!wire.includes(s), `sent: ${s.slice(0, 12)}…`);
+
+    const local = await a.page.evaluate(async () => {
+      const db = await new Promise((r) => (indexedDB.open("tokenbox").onsuccess = (e) => r(e.target.result)));
+      const all = (s) => new Promise((r) => (db.transaction(s).objectStore(s).getAll().onsuccess = (e) => r(e.target.result)));
+      return JSON.stringify([await all("meta"), await all("records"), { ...localStorage }]);
+    });
+    for (const s of [...secrets, ...prf]) assert.ok(!local.includes(s), `on disk: ${s.slice(0, 12)}…`);
+
+    const files = [];
+    const walk = (dir) => readdirSync(dir).forEach((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : files.push(join(dir, f))));
+    walk(".cloudflare/state/v3/d1");
+    const db = Buffer.concat(files.map((f) => readFileSync(f)));
+    assert.ok(db.includes("recovery_hash"), "found the database");
+    for (const s of [...secrets, ...prf, ...urlSafe]) assert.ok(!db.includes(s), `in the database: ${s.slice(0, 12)}…`);
+  });
+  await check("no other host contacted, no console errors", async () => {
+    for (const d of [a, b]) {
+      assert.deepEqual([...d.hosts].filter((h) => h && h !== "localhost:5173"), []);
+      assert.deepEqual(d.errors, [], d.name);
+    }
+  });
+
+  await check("delete everything", async () => {
+    await a.page.getByRole("button", { name: "删除", exact: true }).click();
+    await a.page.getByLabel("输入“删除”确认").fill("删除");
+    await a.page.getByRole("button", { name: "全部删除" }).click();
+    await a.page.getByRole("button", { name: "用 passkey 创建保险箱" }).waitFor();
+  });
+  console.log("all passed");
+} catch (e) {
+  console.error(`\nFAILED: ${step}\n`, e);
+  for (const [i, c] of browser.contexts().entries()) for (const p of c.pages()) await p.screenshot({ path: `/tmp/e2e-fail-${i}.png` }).catch(() => {});
+  process.exitCode = 1;
+} finally {
+  await browser.close();
+}

@@ -13,12 +13,15 @@ export function fromB64(b64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
+export const toB64Url = (bytes: Uint8Array) => toB64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export const fromB64Url = (s: string) => fromB64(s.replace(/-/g, "+").replace(/_/g, "/"));
+
 export const utf8 = {
   encode: (s: string) => new TextEncoder().encode(s) as Uint8Array<ArrayBuffer>,
   decode: (b: Uint8Array) => new TextDecoder().decode(b),
 };
 
-// RFC 4648 base32 without padding, used for the human-readable recovery key.
+// RFC 4648 base32 without padding, used for the human-readable recovery code.
 const B32 = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
 
 export function toBase32(bytes: Uint8Array): string {

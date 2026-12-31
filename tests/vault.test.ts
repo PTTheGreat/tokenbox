@@ -1,101 +1,236 @@
 import { describe, expect, it } from "vitest";
-import { MemoryStorage } from "../src/core/storage";
-import { Vault, WrongPasswordError, blankItem } from "../src/core/vault";
-import { analyze, passwordScore } from "../src/core/health";
+import type { PullResponse, PushResponse, WireRecord } from "../src/shared/protocol";
+import type { Api } from "../src/core/api";
+import { MemoryCache } from "../src/core/cache";
+import { newRecoveryCode, passkeyWrappingKey, recoveryAuth, recoveryWrappingKey, unwrapVaultKey, wrapVaultKey } from "../src/core/crypto";
+import { randomBytes } from "../src/core/encoding";
+import { analyze } from "../src/core/health";
+import { blankItem, merge, type Item } from "../src/core/items";
+import { openBackup } from "../src/core/session";
+import { syncOnce } from "../src/core/sync";
+import { Vault } from "../src/core/vault";
 
-// Low-cost KDF so the suite stays fast. Production uses 64 MiB / t=3.
-const FAST = { m: 1024, t: 1, p: 1 };
+const ACCOUNT = "acct";
 
-async function fresh() {
-  const storage = new MemoryStorage();
-  const { vault, recoveryKey } = await Vault.create(storage, "correct horse battery", FAST);
-  return { storage, vault, recoveryKey };
+/** Same acceptance rule as worker/sync.ts: a record must directly follow the revision held. */
+class FakeServer {
+  rows = new Map<string, WireRecord & { seq: number }>();
+  seq = 0;
+  dropNextReply = false;
+  call = async (method: string, path: string, body?: { records: WireRecord[] }): Promise<PullResponse | PushResponse> => {
+    if (method === "GET") {
+      const since = Number(path.split("since=")[1]);
+      const rows = [...this.rows.values()].filter((r) => r.seq > since).sort((a, b) => a.seq - b.seq);
+      const page = rows.slice(0, 3);
+      return { records: page.map(({ seq: _, ...r }) => r), seq: page.at(-1)?.seq ?? since, more: rows.length > page.length };
+    }
+    const accepted: string[] = [];
+    const conflicts: WireRecord[] = [];
+    for (const r of body!.records) {
+      const held = this.rows.get(r.id);
+      if (r.rev === (held?.rev ?? 0) + 1) {
+        this.rows.set(r.id, { ...r, seq: ++this.seq });
+        accepted.push(r.id);
+      } else if (held) conflicts.push({ id: held.id, rev: held.rev, iv: held.iv, ct: held.ct });
+    }
+    if (this.dropNextReply) {
+      this.dropNextReply = false;
+      throw new Error("connection lost");
+    }
+    return { accepted, conflicts };
+  };
 }
 
+async function device(server: FakeServer, key: Uint8Array<ArrayBuffer>) {
+  const cache = new MemoryCache();
+  await cache.writeMeta({ accountId: ACCOUNT, rpId: "localhost", keyWraps: {}, recoveryWrap: { iv: "", ct: "" }, seq: 0 });
+  const vault = await Vault.open(cache, ACCOUNT, key.slice());
+  return { cache, vault, sync: () => syncOnce({ call: server.call } as unknown as Api, cache, vault) };
+}
+
+const tick = () => new Promise((r) => setTimeout(r, 3));
+
 describe("vault", () => {
-  it("stores nothing in plaintext", async () => {
-    const { storage, vault } = await fresh();
-    await vault.save(blankItem({ title: "My OpenAI key", secret: "sk-proj-SUPERSECRET123456789012345", purpose: "blog bot" }));
-    const dump = JSON.stringify({ h: storage.header, r: [...storage.records.values()] });
-    expect(dump).not.toContain("SUPERSECRET");
-    expect(dump).not.toContain("My OpenAI key");
-    expect(dump).not.toContain("blog bot");
+  it("writes nothing readable to the device or the server", async () => {
+    const server = new FakeServer();
+    const a = await device(server, randomBytes(32));
+    await a.vault.save(blankItem({ title: "博客机器人", secret: "sk-proj-SUPERSECRET", provider: "openai", purpose: "summaries" }));
+    await a.sync();
+    const seen = JSON.stringify([...a.cache.map.values(), ...server.rows.values()]);
+    for (const s of ["博客", "SUPERSECRET", "openai", "summaries"]) expect(seen).not.toContain(s);
   });
 
-  it("round-trips items through lock/unlock", async () => {
-    const { storage, vault } = await fresh();
-    const it1 = await vault.save(blankItem({ title: "A", secret: "s1" }));
-    vault.lock();
-    expect(() => vault.list()).toThrow();
-    const v2 = await Vault.unlock(storage, "correct horse battery");
-    expect(v2.get(it1.id)?.secret).toBe("s1");
+  it("hides content length up to the padding block", async () => {
+    const a = await device(new FakeServer(), randomBytes(32));
+    const one = await a.vault.save(blankItem({ secret: "x", notes: "" }));
+    const two = await a.vault.save(blankItem({ secret: "x".repeat(40), notes: "short note" }));
+    expect(a.cache.map.get(one.id)!.ct.length).toBe(a.cache.map.get(two.id)!.ct.length);
   });
 
-  it("rejects a wrong password", async () => {
-    const { storage } = await fresh();
-    await expect(Vault.unlock(storage, "nope nope nope")).rejects.toBeInstanceOf(WrongPasswordError);
+  it("reopens from the encrypted copy", async () => {
+    const key = randomBytes(32);
+    const a = await device(new FakeServer(), key);
+    const it1 = await a.vault.save(blankItem({ secret: "s1" }));
+    a.vault.lock();
+    expect(() => a.vault.items()).toThrow("locked");
+    expect((await Vault.open(a.cache, ACCOUNT, key)).get(it1.id)?.secret).toBe("s1");
   });
 
-  it("recovers with the recovery key and sets a new password", async () => {
-    const { storage, vault, recoveryKey } = await fresh();
-    await vault.save(blankItem({ title: "A", secret: "s1" }));
-    expect(recoveryKey).toMatch(/^TBX(-[A-Z2-7]{4}){8}$/);
-    const v2 = await Vault.recover(storage, recoveryKey.toLowerCase().replace(/-/g, " "), "brand new password!");
-    expect(v2.list()[0].secret).toBe("s1");
-    await expect(Vault.unlock(storage, "correct horse battery")).rejects.toBeInstanceOf(WrongPasswordError);
-    expect((await Vault.unlock(storage, "brand new password!")).list()).toHaveLength(1);
+  it("ignores records that were swapped or relabelled", async () => {
+    const key = randomBytes(32);
+    const a = await device(new FakeServer(), key);
+    const x = await a.vault.save(blankItem({ secret: "x" }));
+    const y = await a.vault.save(blankItem({ secret: "y" }));
+    const [rx, ry] = [a.cache.map.get(x.id)!, a.cache.map.get(y.id)!];
+    a.cache.map.set(x.id, { ...ry, id: x.id });
+    a.cache.map.set(y.id, { ...ry, rev: 7 });
+    expect((await Vault.open(a.cache, ACCOUNT, key)).items()).toHaveLength(0);
+    a.cache.map.set(x.id, rx);
+    expect((await Vault.open(a.cache, "other-account", key)).items()).toHaveLength(0);
+  });
+});
+
+describe("opening", () => {
+  it("each passkey and the recovery code unwrap the same key, and only with the right secret", async () => {
+    const key = randomBytes(32);
+    const [prfA, prfB] = [randomBytes(32), randomBytes(32)];
+    const wrapA = await wrapVaultKey(await passkeyWrappingKey(prfA, ACCOUNT), key, ACCOUNT, "passkey");
+    expect(await unwrapVaultKey(await passkeyWrappingKey(prfA, ACCOUNT), wrapA, ACCOUNT, "passkey")).toEqual(key);
+    await expect(passkeyWrappingKey(prfB, ACCOUNT).then((k) => unwrapVaultKey(k, wrapA, ACCOUNT, "passkey"))).rejects.toThrow();
+
+    const code = newRecoveryCode();
+    expect(code).toMatch(/^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$/);
+    const wrapR = await wrapVaultKey(await recoveryWrappingKey(code, ACCOUNT), key, ACCOUNT, "recovery");
+    const typed = code.toLowerCase().replaceAll("-", " ").replaceAll("o", "0");
+    expect(await unwrapVaultKey(await recoveryWrappingKey(typed, ACCOUNT), wrapR, ACCOUNT, "recovery")).toEqual(key);
+    expect(await recoveryAuth(typed)).toBe(await recoveryAuth(code));
+    await expect(recoveryAuth("AAAA-BBBB")).rejects.toThrow("bad-recovery-code");
   });
 
-  it("rejects a wrong recovery key", async () => {
-    const { storage } = await fresh();
-    await expect(Vault.recover(storage, "TBX-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA-AAAA", "x")).rejects.toBeInstanceOf(WrongPasswordError);
+  it("opens a backup with the recovery code alone", async () => {
+    const key = randomBytes(32);
+    const a = await device(new FakeServer(), key);
+    const code = newRecoveryCode();
+    const meta = (await a.cache.readMeta())!;
+    await a.cache.writeMeta({ ...meta, recoveryWrap: await wrapVaultKey(await recoveryWrappingKey(code, ACCOUNT), key, ACCOUNT, "recovery") });
+    await a.vault.save(blankItem({ title: "kept", secret: "s" }));
+    const file = JSON.parse(JSON.stringify(await a.vault.backup()));
+    await expect(openBackup(file, newRecoveryCode())).rejects.toThrow();
+    const b = await device(new FakeServer(), randomBytes(32));
+    expect(await b.vault.importFrom(await openBackup(file, code))).toEqual({ added: 1, updated: 0 });
+    expect(await b.vault.importFrom(await openBackup(file, code))).toEqual({ added: 0, updated: 0 });
+    expect(b.vault.items()[0].title).toBe("kept");
+  });
+});
+
+describe("sync", () => {
+  async function pair() {
+    const server = new FakeServer();
+    const key = randomBytes(32);
+    return { server, a: await device(server, key), b: await device(server, key) };
+  }
+
+  it("carries adds, edits, settings and deletions between devices", async () => {
+    const { a, b } = await pair();
+    const items = [];
+    for (let i = 0; i < 8; i++) items.push(await a.vault.save(blankItem({ secret: `s${i}` })));
+    await a.vault.saveSettings({ autoLockMinutes: 30 });
+    await a.sync();
+    await b.sync();
+    expect(b.vault.items()).toHaveLength(8);
+    expect(b.vault.settings.autoLockMinutes).toBe(30);
+
+    await tick();
+    await b.vault.save({ ...b.vault.get(items[0].id)!, purpose: "from b" });
+    await b.vault.remove(items[1].id);
+    await b.sync();
+    await a.sync();
+    expect(a.vault.get(items[0].id)!.purpose).toBe("from b");
+    expect(a.vault.get(items[1].id)).toBeUndefined();
+    expect(a.vault.pending + b.vault.pending).toBe(0);
   });
 
-  it("changes the master password", async () => {
-    const { storage, vault } = await fresh();
-    await vault.save(blankItem({ secret: "s" }));
-    await vault.changePassword("correct horse battery", "another long password");
-    await expect(Vault.unlock(storage, "correct horse battery")).rejects.toThrow();
-    expect((await Vault.unlock(storage, "another long password")).list()).toHaveLength(1);
+  it("never loses a key when both devices replace it offline", async () => {
+    const { a, b } = await pair();
+    const { id } = await a.vault.save(blankItem({ secret: "original" }));
+    await a.sync();
+    await b.sync();
+    await tick();
+    await a.vault.save({ ...a.vault.get(id)!, secret: "from-a" });
+    await tick();
+    await b.vault.save({ ...b.vault.get(id)!, secret: "from-b" });
+    await a.sync();
+    await b.sync();
+    await a.sync();
+    for (const d of [a, b]) {
+      expect(d.vault.get(id)!.secret).toBe("from-b");
+      expect(d.vault.get(id)!.history.map((h) => h.secret).sort()).toEqual(["from-a", "original"]);
+      expect(d.vault.pending).toBe(0);
+    }
   });
 
-  it("detects swapped ciphertexts (AAD binds records to their id)", async () => {
-    const { storage, vault } = await fresh();
-    const a = await vault.save(blankItem({ secret: "a" }));
-    const b = await vault.save(blankItem({ secret: "b" }));
-    const ra = storage.records.get(a.id)!;
-    const rb = storage.records.get(b.id)!;
-    storage.records.set(a.id, { ...rb, id: a.id });
-    storage.records.set(b.id, { ...ra, id: b.id });
-    const v2 = await Vault.unlock(storage, "correct horse battery");
-    expect(v2.list()).toHaveLength(0);
+  it("settles after a reply is lost on the way back", async () => {
+    const { server, a, b } = await pair();
+    const { id } = await a.vault.save(blankItem({ secret: "s", purpose: "one" }));
+    server.dropNextReply = true;
+    await expect(a.sync()).rejects.toThrow("connection lost");
+    await tick();
+    await a.vault.save({ ...a.vault.get(id)!, purpose: "two" });
+    await a.sync();
+    await b.sync();
+    expect(b.vault.get(id)!.purpose).toBe("two");
+    expect(a.vault.pending).toBe(0);
   });
 
-  it("keeps rotation history when a secret changes", async () => {
-    const { vault } = await fresh();
-    const it1 = await vault.save(blankItem({ secret: "old" }));
-    const it2 = await vault.save({ ...it1, secret: "new" });
-    expect(it2.history[0].secret).toBe("old");
+  it("keeps an edit made while a push is in flight", async () => {
+    const { server, a, b } = await pair();
+    const { id } = await a.vault.save(blankItem({ secret: "s", purpose: "one" }));
+    const call = server.call;
+    server.call = async (m, p, body) => {
+      const r = await call(m, p, body);
+      server.call = call;
+      await a.vault.save({ ...a.vault.get(id)!, purpose: "two" });
+      return r;
+    };
+    await a.sync();
+    await b.sync();
+    expect(b.vault.get(id)!.purpose).toBe("two");
   });
 
-  it("merges an encrypted backup from another vault", async () => {
-    const a = await fresh();
-    await a.vault.save(blankItem({ title: "from A", secret: "x" }));
-    const backup = JSON.parse(JSON.stringify(await a.vault.exportBackup()));
-    const b = new MemoryStorage();
-    const { vault: vb } = await Vault.create(b, "other password 123", FAST);
-    await expect(vb.importBackup(backup, "wrong")).rejects.toThrow();
-    const res = await vb.importBackup(backup, "correct horse battery");
-    expect(res.added).toBe(1);
-    expect(vb.list()[0].title).toBe("from A");
-    // re-encrypted under B's key: unlockable with B's password only
-    expect((await Vault.unlock(b, "other password 123")).list()[0].secret).toBe("x");
+  it("refuses to roll back to an older revision", async () => {
+    const { server, a, b } = await pair();
+    const { id } = await a.vault.save(blankItem({ secret: "s", purpose: "old" }));
+    await a.sync();
+    const old = { ...server.rows.get(id)! };
+    await tick();
+    await a.vault.save({ ...a.vault.get(id)!, purpose: "new" });
+    await a.sync();
+    await b.sync();
+    await b.vault.applyRemote([old]);
+    expect(b.vault.get(id)!.purpose).toBe("new");
   });
 
-  it("persists encrypted settings", async () => {
-    const { storage, vault } = await fresh();
-    await vault.saveSettings({ ...vault.settings, autoLockMinutes: 15 });
-    expect((await Vault.unlock(storage, "correct horse battery")).settings.autoLockMinutes).toBe(15);
+  it("shows another tab's edit after a refresh", async () => {
+    const { a } = await pair();
+    const tab = await Vault.open(a.cache, ACCOUNT, new Uint8Array(32));
+    expect(tab.items()).toHaveLength(0);
+    const key = randomBytes(32);
+    const one = await device(new FakeServer(), key);
+    const two = await Vault.open(one.cache, ACCOUNT, key);
+    one.vault.onWrite = (ids) => void two.refresh(ids);
+    const { id } = await one.vault.save(blankItem({ secret: "s" }));
+    await two.refresh([]);
+    expect(two.get(id)?.secret).toBe("s");
+  });
+});
+
+describe("merge", () => {
+  const at = (n: number, p: Partial<Item>) => blankItem({ id: "1", updatedAt: new Date(n).toISOString(), ...p });
+  it("is the same in either order", () => {
+    const x = at(1, { secret: "a", history: [{ secret: "0", replacedAt: new Date(0).toISOString() }] });
+    const y = at(2, { secret: "b" });
+    const both = [merge(x, y), merge(y, x)] as Item[];
+    for (const m of both) expect([m.secret, m.history.map((h) => h.secret)]).toEqual(["b", ["a", "0"]]);
   });
 });
 
@@ -110,13 +245,6 @@ describe("health", () => {
       ],
       now,
     );
-    const kinds = issues.map((i) => `${i.itemId}:${i.kind}`).sort();
-    expect(kinds).toEqual(["1:duplicate", "2:duplicate", "2:expired", "3:expiring", "3:no-purpose", "3:old"]);
-  });
-
-  it("scores passwords", () => {
-    expect(passwordScore("short")).toBe(0);
-    expect(passwordScore("aaaaaaaaaaaaaaaa")).toBe(1);
-    expect(passwordScore("Tr0ub4dor&3-horse-staple")).toBe(4);
+    expect(issues.map((i) => `${i.itemId}:${i.kind}`).sort()).toEqual(["1:duplicate", "2:duplicate", "2:expired", "3:expiring", "3:no-purpose", "3:old"]);
   });
 });

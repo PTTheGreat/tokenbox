@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "bundler",
     "jsx": "react-jsx",
@@ -9,7 +9,10 @@
     "noEmit": true,
     "skipLibCheck": true,
     "isolatedModules": true,
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
     "types": ["chrome", "vite/client", "node"]
   },
-  "include": ["src", "tests", "vite.config.ts", "vite.extension.config.ts"]
+  "include": ["src", "tests", "*.config.ts"],
+  "exclude": ["cloudflare.config.ts", "worker"]
 }

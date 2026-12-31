@@ -1,18 +1,19 @@
 {
   "name": "tokenbox",
-  "version": "0.1.0",
-  "description": "A private, local-first vault for API keys and tokens.",
+  "version": "0.2.0",
+  "description": "A vault for API keys and tokens. Opens with a passkey, syncs end-to-end encrypted.",
   "directories": {
     "test": "tests"
   },
   "scripts": {
-    "dev": "vite",
-    "build": "tsc -p . && vite build",
+    "dev": "npm run db:local && vite",
+    "build": "npm run typecheck && vite build",
     "build:extension": "vite build -c vite.extension.config.ts",
-    "build:all": "npm run build && npm run build:extension",
+    "preview": "npm run db:local && vite build && vite preview",
+    "db:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local",
+    "typecheck": "tsc -p . && tsc -p worker",
     "test": "vitest run",
-    "typecheck": "tsc -p .",
-    "preview": "vite preview"
+    "test:e2e": "node tests/e2e.mjs && node tests/e2e-extension.mjs"
   },
   "repository": {
     "type": "git",
@@ -24,18 +25,24 @@
   },
   "homepage": "https://github.com/PTTheGreat/tokenbox#readme",
   "devDependencies": {
+    "@cloudflare/vite-plugin": "^2.2.3",
+    "@cloudflare/workers-types": "^5.20261229.1",
     "@types/chrome": "^0.3.10",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.4.0",
+    "cf": "^1.4.0",
     "fake-indexeddb": "^6.2.9",
+    "playwright-core": "^1.63.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6",
     "vitest": "^5.1.2"
   },
   "dependencies": {
-    "hash-wasm": "^4.13.0",
+    "@fontsource-variable/geist": "^6.0.2",
+    "@fontsource-variable/geist-mono": "^6.0.2",
+    "@simplewebauthn/server": "^14.2.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

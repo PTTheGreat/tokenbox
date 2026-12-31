@@ -1,7 +1,7 @@
 import { sha256Hex } from "./crypto";
-import type { Item } from "./vault";
+import type { Item } from "./items";
 
-export type IssueKind = "expired" | "expiring" | "duplicate" | "no-purpose" | "old" | "prod-no-expiry";
+export type IssueKind = "expired" | "expiring" | "duplicate" | "no-purpose" | "old";
 
 export interface Issue {
   kind: IssueKind;
@@ -41,21 +41,4 @@ export async function analyze(items: Item[], now = Date.now()): Promise<Issue[]>
     if (ids.length > 1) for (const id of ids) issues.push({ kind: "duplicate", itemId: id, related: ids.filter((x) => x !== id) });
   }
   return issues;
-}
-
-/** Very small strength estimate for the master password. Returns 0–4. */
-export function passwordScore(pw: string): number {
-  if (pw.length < 10) return 0;
-  let classes = 0;
-  if (/[a-z]/.test(pw)) classes++;
-  if (/[A-Z]/.test(pw)) classes++;
-  if (/\d/.test(pw)) classes++;
-  if (/[^A-Za-z0-9]/.test(pw)) classes++;
-  const unique = new Set(pw).size;
-  let s = 1;
-  if (pw.length >= 12 && classes >= 2) s++;
-  if (pw.length >= 14 && classes >= 3) s++;
-  if ((pw.length >= 18 || (pw.length >= 14 && classes === 4)) && unique >= 10) s++;
-  if (unique < 5) s = Math.min(s, 1);
-  return s;
 }

@@ -1,113 +1,88 @@
 /**
- * TokenBox cryptography.
+ * TokenBox cryptography, all on WebCrypto. SECURITY.md has the full write-up.
  *
- * Design (see SECURITY.md for the full write-up):
- *  - A random 256-bit Vault Key encrypts every item with AES-256-GCM.
- *  - The Vault Key is stored only in wrapped (encrypted) form, twice:
- *      1. under a key derived from the master password with Argon2id;
- *      2. under a key derived from a random 160-bit Recovery Key with HKDF-SHA256.
- *  - Every ciphertext is bound to its purpose and record id through AES-GCM
- *    additional authenticated data, so records cannot be swapped or replayed.
- *  - Nothing in plaintext (not even item names or providers) ever touches storage.
+ *  - A random 256-bit vault key encrypts every record with AES-256-GCM.
+ *  - The vault key is stored only encrypted ("wrapped"): once per passkey, under a key derived
+ *    from that passkey's PRF output, and once under the recovery code.
+ *  - Every ciphertext is bound to its account, record id and revision through additional
+ *    authenticated data, so a server can't swap, relabel or splice records.
  */
-import { argon2id } from "hash-wasm";
-import { fromB64, fromBase32, randomBytes, toB64, toBase32, utf8, wipe } from "./encoding";
+import type { Sealed } from "../shared/protocol";
+import { fromB64, fromBase32, randomBytes, toB64, toB64Url, toBase32, utf8, wipe } from "./encoding";
 
-export interface KdfParams {
-  alg: "argon2id";
-  /** memory in KiB */
-  m: number;
-  /** iterations */
-  t: number;
-  /** parallelism */
-  p: number;
-  salt: string;
+type Bytes = Uint8Array<ArrayBuffer>;
+
+/** Input for the WebAuthn PRF extension. Constant: each passkey mixes in its own secret. */
+export const PRF_INPUT = utf8.encode("tokenbox/v1/prf");
+
+async function hkdf(secret: Bytes, accountId: string, info: string): Promise<Bytes> {
+  const base = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveBits"]);
+  return new Uint8Array(
+    await crypto.subtle.deriveBits({ name: "HKDF", hash: "SHA-256", salt: utf8.encode(accountId), info: utf8.encode(info) }, base, 256),
+  );
 }
 
-export interface Sealed {
-  iv: string;
-  ct: string;
+export function importKey(raw: Bytes): Promise<CryptoKey> {
+  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
 
-/** OWASP 2025 recommends Argon2id with ≥19 MiB, t=2. We go well above that. */
-export const DEFAULT_KDF = { m: 64 * 1024, t: 3, p: 1 } as const;
-
-export async function derivePasswordKey(password: string, params: KdfParams): Promise<CryptoKey> {
-  const raw = await argon2id({
-    password: utf8.encode(password.normalize("NFKC")),
-    salt: fromB64(params.salt),
-    iterations: params.t,
-    memorySize: params.m,
-    parallelism: params.p,
-    hashLength: 32,
-    outputType: "binary",
-  });
-  const bytes = new Uint8Array(raw) as Uint8Array<ArrayBuffer>;
+export async function passkeyWrappingKey(prfOutput: Bytes, accountId: string): Promise<CryptoKey> {
+  const raw = await hkdf(prfOutput, accountId, "tokenbox/v1/passkey");
   try {
-    return await crypto.subtle.importKey("raw", bytes, "AES-GCM", false, ["encrypt", "decrypt"]);
+    return await importKey(raw);
   } finally {
-    wipe(bytes);
     wipe(raw);
   }
 }
 
-export function newKdfParams(overrides: Partial<Omit<KdfParams, "alg" | "salt">> = {}): KdfParams {
-  return { alg: "argon2id", ...DEFAULT_KDF, ...overrides, salt: toB64(randomBytes(16)) };
+// ---------- recovery code ----------
+
+/** 160 random bits as 8 groups of 4. No O/0 or I/1 confusion: base32 has no 0, 1, 8 or 9. */
+export function newRecoveryCode(): string {
+  return toBase32(randomBytes(20)).match(/.{4}/g)!.join("-");
 }
 
-// ---------- Recovery key ----------
-
-/** 20 random bytes → 32 base32 chars, shown as TBX-XXXX-XXXX-… */
-export function generateRecoveryKey(): string {
-  const body = toBase32(randomBytes(20));
-  return "TBX-" + body.match(/.{1,4}/g)!.join("-");
+function recoveryBytes(code: string): Bytes {
+  const bytes = fromBase32(code.toUpperCase().replace(/0/g, "O").replace(/1/g, "I").replace(/8/g, "B"));
+  if (bytes.length !== 20) throw new Error("bad-recovery-code");
+  return bytes;
 }
 
-export function normalizeRecoveryKey(input: string): string {
-  return input.toUpperCase().replace(/^TBX/, "").replace(/[^A-Z2-7]/g, "");
+/** What the server sees when someone signs in with a recovery code. Reveals nothing about the wrapping key. */
+export async function recoveryAuth(code: string): Promise<string> {
+  return toB64Url(await hkdf(recoveryBytes(code), "", "tokenbox/v1/recovery-auth"));
 }
 
-export async function deriveRecoveryKey(recoveryKey: string, salt: string): Promise<CryptoKey> {
-  const raw = fromBase32(normalizeRecoveryKey(recoveryKey));
-  if (raw.length !== 20) throw new Error("bad-recovery-key");
-  const base = await crypto.subtle.importKey("raw", raw, "HKDF", false, ["deriveKey"]);
-  wipe(raw);
-  return crypto.subtle.deriveKey(
-    { name: "HKDF", hash: "SHA-256", salt: fromB64(salt), info: utf8.encode("tokenbox/recovery/v1") },
-    base,
-    { name: "AES-GCM", length: 256 },
-    false,
-    ["encrypt", "decrypt"],
-  );
+export async function recoveryWrappingKey(code: string, accountId: string): Promise<CryptoKey> {
+  return importKey(await hkdf(recoveryBytes(code), accountId, "tokenbox/v1/recovery-key"));
 }
 
-// ---------- AES-GCM ----------
+// ---------- AES-256-GCM ----------
 
-export async function seal(key: CryptoKey, plaintext: Uint8Array<ArrayBuffer>, aad: string): Promise<Sealed> {
+export async function seal(key: CryptoKey, plaintext: Bytes, aad: string): Promise<Sealed> {
   const iv = randomBytes(12);
-  const ct = await crypto.subtle.encrypt(
-    { name: "AES-GCM", iv, additionalData: utf8.encode(aad) },
-    key,
-    plaintext,
-  );
+  const ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv, additionalData: utf8.encode(aad) }, key, plaintext);
   return { iv: toB64(iv), ct: toB64(new Uint8Array(ct)) };
 }
 
-export async function open(key: CryptoKey, sealed: Sealed, aad: string): Promise<Uint8Array<ArrayBuffer>> {
-  const pt = await crypto.subtle.decrypt(
-    { name: "AES-GCM", iv: fromB64(sealed.iv), additionalData: utf8.encode(aad) },
-    key,
-    fromB64(sealed.ct),
+export async function open(key: CryptoKey, sealed: Sealed, aad: string): Promise<Bytes> {
+  return new Uint8Array(
+    await crypto.subtle.decrypt({ name: "AES-GCM", iv: fromB64(sealed.iv), additionalData: utf8.encode(aad) }, key, fromB64(sealed.ct)),
   );
-  return new Uint8Array(pt);
 }
 
+const PAD = 512;
+
+/** JSON padded with trailing spaces to a multiple of 512 bytes, so size says little about content. */
 export async function sealJson(key: CryptoKey, value: unknown, aad: string): Promise<Sealed> {
-  const bytes = utf8.encode(JSON.stringify(value));
+  const json = utf8.encode(JSON.stringify(value));
+  const padded = new Uint8Array(Math.ceil(json.length / PAD) * PAD).fill(0x20);
+  padded.set(json);
   try {
-    return await seal(key, bytes, aad);
+    return await seal(key, padded, aad);
   } finally {
-    wipe(bytes);
+    wipe(json);
+    wipe(padded);
   }
 }
 
@@ -120,22 +95,16 @@ export async function openJson<T>(key: CryptoKey, sealed: Sealed, aad: string): 
   }
 }
 
-// ---------- Vault key ----------
+// ---------- wrapping the vault key ----------
 
-export function newVaultKeyBytes(): Uint8Array<ArrayBuffer> {
-  return randomBytes(32);
-}
+const wrapAad = (accountId: string, by: "passkey" | "recovery") => `tokenbox/v1/vault-key/${accountId}/${by}`;
 
-export function importVaultKey(raw: Uint8Array<ArrayBuffer>): Promise<CryptoKey> {
-  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
-}
+export const wrapVaultKey = (kek: CryptoKey, vaultKey: Bytes, accountId: string, by: "passkey" | "recovery") => seal(kek, vaultKey, wrapAad(accountId, by));
 
-/** SHA-256 of a string, hex. Used in memory only (duplicate detection). */
+export const unwrapVaultKey = (kek: CryptoKey, wrapped: Sealed, accountId: string, by: "passkey" | "recovery") => open(kek, wrapped, wrapAad(accountId, by));
+
+/** SHA-256 of a string, hex. In memory only, for spotting duplicates. */
 export async function sha256Hex(s: string): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", utf8.encode(s));
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-export function uuid(): string {
-  return crypto.randomUUID();
 }
