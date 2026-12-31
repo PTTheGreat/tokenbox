@@ -10,7 +10,9 @@ import { mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 
-const BASE = "http://localhost:5173";
+const BASE = process.env.BASE ?? "http://localhost:5173";
+/** Extra switches for Chrome, for tests/rehearse.mjs. */
+const EXTRA = process.env.CHROME_ARGS?.split("|") ?? [];
 const SHOTS = process.env.SHOTS;
 if (SHOTS) mkdirSync(SHOTS, { recursive: true });
 
@@ -23,7 +25,7 @@ const KEYS = {
   github: fake("ghp_", 36, "mW2s"),
 };
 
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await chromium.launch({ channel: "chrome", args: EXTRA });
 let step = "";
 const check = async (name, fn) => {
   step = name;
@@ -359,7 +361,7 @@ try {
   });
   await check("no other host contacted, no console errors", async () => {
     for (const d of [a, b]) {
-      assert.deepEqual([...d.hosts].filter((h) => h && h !== "localhost:5173"), []);
+      assert.deepEqual([...d.hosts].filter((h) => h && h !== new URL(BASE).host), []);
       assert.deepEqual(d.errors, [], d.name);
     }
   });

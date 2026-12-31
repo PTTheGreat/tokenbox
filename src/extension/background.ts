@@ -4,17 +4,22 @@
  * and clears the clipboard.
  */
 import { belongTogether, join, type Capture } from "../core/capture";
-import { SITE_MATCHES } from "../core/providers";
-import { CLIP_ALARM, DRAFT, KEEP, LAST_KEY, LOCK_ALARM, QUIET_KEY, SESSION_KEY, SWEEP_ALARM, TICKET, tickets, type FillTicket, type LastSaved, type Message, type SaveTicket, type Ticket, type ToPage } from "./messages";
+import { CARDS_KEY, cardsOn, CLIP_ALARM, DRAFT, KEEP, LAST_KEY, LOCK_ALARM, SESSION_KEY, SWEEP_ALARM, TICKET, tickets, type FillTicket, type LastSaved, type Message, type SaveTicket, type Ticket, type ToPage } from "./messages";
+
+/** Set by vite.extension.config.ts: the site this extension signs in to. */
+declare const __SITE__: string;
 
 const zh = chrome.i18n.getUILanguage().startsWith("zh");
 
-chrome.runtime.onInstalled.addListener(() => {
+chrome.runtime.onInstalled.addListener(({ reason }) => {
   chrome.contextMenus.removeAll(() => {
     chrome.contextMenus.create({ id: "save", title: zh ? "保存到 KeySquirrel" : "Save to KeySquirrel", contexts: ["selection"] });
     chrome.contextMenus.create({ id: "fill", title: zh ? "从 KeySquirrel 填入" : "Fill from KeySquirrel", contexts: ["editable"] });
   });
-  void coverAddedSites();
+  // An update forgets the scripts that were registered.
+  void coverSites();
+  // Nothing runs on any page until this has been read and agreed to.
+  if (reason === "install") void chrome.tabs.create({ url: chrome.runtime.getURL("popup.html?full=1") });
 });
 // Keep the session and the tickets out of reach of content scripts. This is the default, made explicit.
 void chrome.storage.session.setAccessLevel({ accessLevel: "TRUSTED_CONTEXTS" });
@@ -88,7 +93,7 @@ async function fromPage(m: Message & { type: "copied" | "field" }, sender: chrom
   const tab = sender.tab?.id;
   const frame = sender.frameId ?? 0;
   if (tab === undefined) return null;
-  if (!m.asked && (await chrome.storage.local.get(QUIET_KEY))[QUIET_KEY]) return null;
+  if (!m.asked && !(await cardsOn())) return null;
   if (m.type === "copied") {
     const id = await keep(m.keys, tab, 0, m.host, m.asked);
     if (frame === 0) return id;
@@ -135,35 +140,39 @@ chrome.contextMenus.onClicked.addListener(async (info, tab) => {
   }
 });
 
-// ---------- sites added by hand ----------
+// ---------- the sites it runs on ----------
 
-const ADDED = ["ks-page", "ks-hook"];
+const SCRIPTS = ["ks-page", "ks-hook"];
 
-/** The built-in list is in the manifest. This covers the rest of what you've allowed. */
-async function coverAddedSites() {
-  const own = chrome.runtime.getManifest().host_permissions ?? [];
-  const added = ((await chrome.permissions.getAll()).origins ?? []).filter((o) => !own.includes(o) && !SITE_MATCHES.includes(o));
-  const have = (await chrome.scripting.getRegisteredContentScripts({ ids: ADDED })).map((s) => s.id);
-  if (have.length) await chrome.scripting.unregisterContentScripts({ ids: have });
-  if (!added.length) return;
-  const common = { matches: added, excludeMatches: SITE_MATCHES, allFrames: true, runAt: "document_start" as const, persistAcrossSessions: true };
-  await chrome.scripting.registerContentScripts([
-    { ...common, id: ADDED[0], js: ["page.js"] },
-    { ...common, id: ADDED[1], js: ["hook.js"], world: "MAIN" },
-  ]);
-}
+/** Follows what you've allowed, in our own switch and in Chrome's. Turned off means nothing runs. */
+const coverSites = () =>
+  serial(async () => {
+    const have = (await chrome.scripting.getRegisteredContentScripts({ ids: SCRIPTS })).map((s) => s.id);
+    if (have.length) await chrome.scripting.unregisterContentScripts({ ids: have });
+    // Not on our own site: keys copied out of the vault aren't new.
+    const own = `${new URL(__SITE__).protocol}//${new URL(__SITE__).hostname}/*`;
+    const matches = ((await chrome.permissions.getAll()).origins ?? []).filter((o) => o !== own);
+    if (!matches.length || !(await cardsOn())) return;
+    const common = { matches, excludeMatches: [own], allFrames: true, runAt: "document_start" as const, persistAcrossSessions: true };
+    await chrome.scripting.registerContentScripts([
+      { ...common, id: SCRIPTS[0], js: ["page.js"] },
+      { ...common, id: SCRIPTS[1], js: ["hook.js"], world: "MAIN" },
+    ]);
+  });
 
 chrome.permissions.onAdded.addListener(async (p) => {
-  await coverAddedSites();
+  // Chrome's question may have closed the popup it came from, so the answer is noted here.
+  await chrome.storage.local.set({ [CARDS_KEY]: true });
+  await coverSites();
   // Pages already open join in without a reload.
   for (const tab of await chrome.tabs.query({ url: p.origins ?? [] })) {
-    if (tab.id === undefined || (tab.url && SITE_MATCHES.some((m) => tab.url!.startsWith(m.slice(0, -1))))) continue;
+    if (tab.id === undefined || tab.url?.startsWith(`${__SITE__}/`)) continue;
     const target = { tabId: tab.id, allFrames: true };
     await chrome.scripting.executeScript({ target, files: ["page.js"] }).catch(() => {});
     await chrome.scripting.executeScript({ target, files: ["hook.js"], world: "MAIN" }).catch(() => {});
   }
 });
-chrome.permissions.onRemoved.addListener(() => void coverAddedSites());
+chrome.permissions.onRemoved.addListener(() => void coverSites());
 
 // ---------- messages and timers ----------
 
@@ -212,6 +221,9 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, reply) => {
       break;
     case "lock-at":
       void chrome.alarms.create(LOCK_ALARM, { when: msg.when });
+      break;
+    case "sites":
+      void coverSites();
       break;
     case "cancel-lock":
       void chrome.alarms.clear(LOCK_ALARM);

@@ -13,6 +13,6 @@
     "resolveJsonModule": true,
     "types": ["chrome", "vite/client", "node"]
   },
-  "include": ["src", "tests", "*.config.ts"],
+  "include": ["src", "tests", "scripts/*.ts", "*.config.ts"],
   "exclude": ["cloudflare.config.ts", "worker", "tests/server.test.ts"]
 }

@@ -409,6 +409,23 @@ select :is(option, optgroup) { background: var(--surface); color: var(--ink); }
 .gate-card p { text-wrap: balance; }
 .gate-card p:not(.error) { color: var(--ink-2); }
 .gate-card .check { justify-self: start; margin: 6px 0; text-align: left; }
+.intro .gate-card { width: min(720px, 100%); gap: 14px; }
+.intro .gate-card > .squirrel + h1 { margin: 6px 0 0; }
+.reads { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 16px 32px; margin: 8px 0 6px; padding: 22px 24px; border-radius: 16px; background: var(--hover); text-align: left; font-size: 14.5px; line-height: 1.6; }
+.reads h2 { margin-bottom: 8px; font-size: 14.5px; font-weight: 600; }
+.reads ul { display: grid; gap: 8px; }
+.reads li { display: grid; grid-template-columns: 17px 1fr; gap: 10px; color: var(--ink-2); }
+.reads li svg { margin-top: 3px; color: var(--accent); }
+.reads .never li svg { color: var(--squirrel); }
+.reads details { grid-column: 1 / -1; }
+.reads summary { cursor: pointer; color: var(--ink-2); font-size: 13.5px; }
+.gate-card .reads details p { margin-top: 8px; font: 12px/1.8 var(--mono); word-spacing: 6px; text-wrap: wrap; }
+.intro-go { display: flex; gap: 12px; width: min(440px, 100%); }
+.intro-go .btn { flex: 1; }
+.intro-go .primary { flex: 1.6; }
+.gate-card .fine { font-size: 13.5px; }
+.fine a, .docs a { text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line-2); }
+.docs { display: flex; gap: 22px; padding: 4px 18px 8px; font-size: 13.5px; color: var(--ink-2); }
 .gate-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 28px; }
 .badge-ok { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
 .gate .squirrel .sq-tail { transform-origin: 700px 860px; }
@@ -644,6 +661,7 @@ dialog .code-grid { background: var(--sunk); font-size: 19px; margin: 0; }
   .demo.is-server li code { display: none; }
   .l-faq details p { padding-right: 12px; }
   .l-foot { padding: 36px 24px; }
+  .reads { grid-template-columns: 1fr; }
   .f2 { grid-template-columns: 1fr; }
   .d-head h2 { font-size: 21px; }
   .key-line { flex-wrap: wrap; padding: 12px 12px 12px 16px; }
@@ -660,6 +678,10 @@ dialog .code-grid { background: var(--sunk); font-size: 19px; margin: 0; }
 
 html:has(.compact) { width: 392px; }
 .compact .gate { min-height: 580px; }
+.compact .intro { padding: 40px 18px 0; }
+.compact .intro h1 { font-size: 21px; text-wrap: balance; }
+.compact .reads { grid-template-columns: 1fr; padding: 16px 18px; font-size: 14px; }
+.compact .intro-go { position: sticky; bottom: 0; z-index: 1; padding: 12px 0 16px; background: var(--under); order: 1; }
 .compact .shell { height: 580px; }
 .compact .m-top { height: 54px; }
 .compact .toast-wrap { bottom: 84px; }

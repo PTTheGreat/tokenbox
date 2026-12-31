@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { pages } from "./scripts/pages.ts";
 
 /** Writes sw.js with the list of files this build needs offline. */
 function offline(): Plugin {
@@ -22,7 +23,7 @@ function offline(): Plugin {
 
 // The website and its server, together. `npm run dev` runs both, with a local database.
 export default defineConfig({
-  plugins: [react(), cloudflare(), offline()],
+  plugins: [react(), cloudflare(), pages(), offline()],
   server: { port: 5173, strictPort: true },
   preview: { port: 5173, strictPort: true },
   build: { target: "es2022", assetsInlineLimit: 0 },

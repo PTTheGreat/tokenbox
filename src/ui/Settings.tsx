@@ -6,7 +6,7 @@ import { openBackup } from "../core/session";
 import type { BackupFile, Vault } from "../core/vault";
 import { RecoveryCodeDialog } from "./Gate";
 import { Icon } from "./icons";
-import { Button, Confirm, Dialog, ErrorNote, IconButton, Switch, download, fmtDay, useAction, useApp } from "./parts";
+import { Button, Confirm, Dialog, DocLink, ErrorNote, IconButton, Switch, download, fmtDay, useAction, useApp } from "./parts";
 import type { Cards, Platform } from "./platform";
 
 type Ask = { kind: "remove"; pk: PasskeyInfo } | { kind: "recovery" } | { kind: "delete" } | { kind: "backup"; file: BackupFile };
@@ -152,6 +152,8 @@ export function Settings({ vault, onGone, onEnv }: { vault: Vault; onGone: () =>
         </div>
       </section>
 
+      <p className="docs"><DocLink to="privacy" /><DocLink to="security" /><DocLink to="support" /></p>
+
       {ask?.kind === "remove" && (
         <Confirm title={t.pk_remove_t(name(ask.pk))} body={t.pk_remove_b} go={t.pk_remove} danger busy={act.busy} error={act.error} onClose={close}
           onGo={() => void act.run(() => withKey(async () => { setPasskeys(await account.removePasskey(ask.pk.id)); close(); }))} />
@@ -191,7 +193,7 @@ export function Settings({ vault, onGone, onEnv }: { vault: Vault; onGone: () =>
 
 const siteOf = (pattern: string) => pattern.replace(/^\w+:\/\//, "").replace(/\/\*$/, "");
 
-/** Where the extension's cards appear. The full list of platforms is in the manifest; this is about the rest. */
+/** Where the extension's cards appear. */
 function OnPages({ cards }: { cards: NonNullable<Platform["cards"]> }) {
   const { t } = useApp();
   const [now, setNow] = useState<Cards | null>(null);
@@ -206,6 +208,12 @@ function OnPages({ cards }: { cards: NonNullable<Platform["cards"]> }) {
           <div><b>{t.cards_on}</b><p>{t.cards_on_b}</p></div>
           <Switch on={now.on} label={t.cards_on} onChange={(on) => void cards.setOn(on).then(reload)} />
         </div>
+        {now.on && now.missing > 0 && (
+          <div className="set-row">
+            <div><b>{t.cards_missing(now.missing)}</b><p>{t.cards_missing_b}</p></div>
+            <Button className="small" onClick={() => void cards.setOn(true).then(reload)}>{t.turn_on}</Button>
+          </div>
+        )}
         {now.on && (
           <div className="set-row">
             <div><b>{t.cards_all}</b><p>{t.cards_all_b}</p></div>

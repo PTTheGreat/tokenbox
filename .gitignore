@@ -7,3 +7,4 @@ coverage
 .wrangler
 .cloudflare
 .dev.vars
+release
