@@ -26,6 +26,7 @@ struct WelcomeView: View {
                         .font(.subheadline).foregroundStyle(Color.ksForestInk).frame(maxWidth: .infinity)
                 }
                 .padding(24)
+                .ksColumn(maxWidth: 560, maxHeight: 900)
                 .disabled(model.busy)
             }
             .navigationDestination(isPresented: $showRecover) { RecoverView() }
@@ -64,6 +65,7 @@ struct LockView: View {
                     .foregroundStyle(Color.ksForestInk)
                 }
                 .padding(24)
+                .ksColumn(maxWidth: 560, maxHeight: 900)
             }
             .navigationDestination(isPresented: $showRecover) { RecoverView() }
             .confirmationDialog("这台设备上的加密副本会被移除。还没同步的修改会丢失。", isPresented: $confirmForget, titleVisibility: .visible) {

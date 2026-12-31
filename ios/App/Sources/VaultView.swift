@@ -73,14 +73,17 @@ struct VaultView: View {
                 Section {
                     ForEach(shown) { item in
                         NavigationLink(value: item.id) { ItemRow(item: item) }
+                            .listRowBackground(Color.ksSurface)
                             .swipeActions(edge: .trailing) {
                                 Button { Task { await model.toggleFavorite(item) } } label: {
                                     Label(item.favorite ? "取消收藏" : "收藏", systemImage: item.favorite ? "star.slash" : "star")
                                 }.tint(.ksAccent)
                             }
                     }
-                } footer: {
-                    if !model.items.isEmpty { SyncFooter() }
+                    // A row, not a section footer: a plain list draws footers on the system background.
+                    if !model.items.isEmpty {
+                        SyncFooter().listRowBackground(Color.clear).listRowSeparator(.hidden)
+                    }
                 }
             }
             .listStyle(.plain)
@@ -98,6 +101,7 @@ struct VaultView: View {
                     ContentUnavailableView.search(text: query)
                 }
             }
+            .ksColumn()
             .ksPage()
             .searchable(text: $query, placement: .navigationBarDrawer(displayMode: .always), prompt: "用途、平台、标签或后四位")
             .refreshable { await model.syncNow() }
@@ -106,11 +110,9 @@ struct VaultView: View {
             .navigationDestination(for: String.self) { id in ItemDetailView(id: id) }
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    HStack(spacing: 6) {
-                        Image("logo").resizable().scaledToFit().frame(width: 24, height: 24)
-                        Image("wordmark").renderingMode(.template).resizable().scaledToFit().frame(height: 18).foregroundStyle(Color.ksInk)
-                    }
-                    .accessibilityElement().accessibilityLabel(AppConfig.appName)
+                    // The navigation title already names the app; a wordmark here shrinks to unreadable.
+                    Image("logo").resizable().scaledToFit().frame(width: 24, height: 24)
+                        .accessibilityLabel(AppConfig.appName)
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("设置")
@@ -193,6 +195,8 @@ struct ProviderAvatar: View {
             .foregroundStyle(.white)
             .frame(width: size, height: size)
             .background(p.map { Color(hex: $0.color) } ?? Color.ksInk3, in: RoundedRectangle(cornerRadius: size * 0.28, style: .continuous))
+            // Black brand tiles (GitHub, Resend, Vercel) would vanish on the dark surface.
+            .overlay(RoundedRectangle(cornerRadius: size * 0.28, style: .continuous).strokeBorder(Color.ksLine))
             .accessibilityHidden(true)
     }
 }

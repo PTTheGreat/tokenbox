@@ -76,8 +76,11 @@ final class AppModel {
         self.vault = vault
         phase = .unlocked
         await reload()
-        // Saves bump updatedAt; keep the made-up "recently used" order.
-        used = Dictionary(uniqueKeysWithValues: items.enumerated().map { ($1.id, Date().timeIntervalSince1970 * 1000 - Double($0) * 3_600_000) })
+        // Saves bump updatedAt to now, which outranks any past "used" time, and the vault returns
+        // items in no fixed order; so rank by Demo's own order, just ahead of the saves.
+        let order = Demo.items().map(\.title)
+        let base = Date().timeIntervalSince1970 * 1000 + 60_000
+        used = Dictionary(uniqueKeysWithValues: items.map { ($0.id, base - Double(order.firstIndex(of: $0.title) ?? order.count) * 1000) })
         lastSynced = Date()
         syncState = .synced
         let changes = await vault.changes()
@@ -214,6 +217,10 @@ final class AppModel {
 
     private func syncOnceGuarded() async {
         guard let vault else { return }
+        #if DEBUG
+        // The demo vault is in memory only and has no server to sync with.
+        if Demo.mode != nil { return }
+        #endif
         guard await api.hasToken() else {
             // Opened without a network: once it's back, syncing needs one more touch.
             syncState = .signedOut

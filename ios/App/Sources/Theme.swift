@@ -57,6 +57,11 @@ extension View {
     func ksPage() -> some View {
         scrollContentBackground(.hidden).background(Color.ksBg)
     }
+
+    /// On iPad, keep content a phone-like column instead of stretching edge to edge.
+    func ksColumn(maxWidth: CGFloat = 640, maxHeight: CGFloat = .infinity) -> some View {
+        frame(maxWidth: maxWidth, maxHeight: maxHeight).frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
 }
 
 /// Keys always in a monospaced face.

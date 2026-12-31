@@ -86,6 +86,7 @@ struct ItemDetailView: View {
                     Button("删除", systemImage: "trash", role: .destructive) { confirmDelete = true }
                 }
             }
+            .ksColumn()
             .ksPage()
             .overlay(alignment: .bottom) {
                 if let t = model.toast {
