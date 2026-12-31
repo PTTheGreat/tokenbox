@@ -1,0 +1,4 @@
+// Copy to Config.local.xcconfig and fill in. Not committed.
+DEVELOPMENT_TEAM = ABCDE12345
+// A domain you control that already serves the site and the association file.
+APP_DOMAIN = staging.example.com

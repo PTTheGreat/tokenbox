@@ -1,0 +1,17 @@
+// Everything that changes when the product name or domain is decided lives here.
+// Put your own values (team id, a staging domain) in Config.local.xcconfig, which git ignores.
+
+// Shown under the icon and in the passkey sheet.
+APP_DISPLAY_NAME = KeySquirrel
+// Must match the App Store Connect record. Can't change after the first upload.
+APP_BUNDLE_ID = dev.keysquirrel.app
+// The site the vault lives on. Passkeys belong to it, so it must be the final domain before launch.
+// It must serve /.well-known/apple-app-site-association listing $(DEVELOPMENT_TEAM).$(APP_BUNDLE_ID).
+APP_DOMAIN = keysquirrel.dev
+// Apple Developer team id (10 characters), from developer.apple.com → Membership.
+DEVELOPMENT_TEAM =
+
+MARKETING_VERSION = 1.0.0
+CURRENT_PROJECT_VERSION = 1
+
+#include? "Config.local.xcconfig"
