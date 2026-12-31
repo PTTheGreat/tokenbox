@@ -61,7 +61,7 @@ export async function createPasskey(opts: { rpId: string; challenge: string; acc
   try {
     cred = (await navigator.credentials.create({
       publicKey: {
-        rp: { id: opts.rpId, name: "TokenBox" },
+        rp: { id: opts.rpId, name: "KeySquirrel" },
         user: { id: utf8.encode(opts.accountId), name: opts.label, displayName: opts.label },
         challenge: fromB64Url(opts.challenge),
         pubKeyCredParams: [

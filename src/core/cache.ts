@@ -70,7 +70,7 @@ export class IndexedDbCache implements Cache {
 
   private db() {
     return (this.opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-      const r = indexedDB.open("tokenbox", 1);
+      const r = indexedDB.open("keysquirrel", 1);
       r.onupgradeneeded = () => {
         r.result.createObjectStore("meta");
         r.result.createObjectStore("records", { keyPath: "id" });
@@ -108,8 +108,8 @@ export class IndexedDbCache implements Cache {
 
 // ---------- chrome.storage.local (extension) ----------
 
-const META_KEY = "tb:meta";
-const RECORD_PREFIX = "tb:r:";
+const META_KEY = "ks:meta";
+const RECORD_PREFIX = "ks:r:";
 
 export class ChromeCache implements Cache {
   async readMeta() {

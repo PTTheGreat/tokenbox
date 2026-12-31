@@ -1,10 +1,10 @@
 import type { Sealed, WireRecord } from "../shared/protocol";
 import type { Cache, CachedRecord } from "./cache";
 import { importKey, openJson, sealJson } from "./crypto";
-import { DEFAULT_SETTINGS, merge, withHistory, type Doc, type Item, type Settings } from "./items";
+import { complete, DEFAULT_SETTINGS, merge, withHistory, type Doc, type Item, type Settings } from "./items";
 
 export interface BackupFile {
-  format: "tokenbox-backup";
+  format: "keysquirrel-backup";
   version: 1;
   exportedAt: string;
   accountId: string;
@@ -12,7 +12,7 @@ export interface BackupFile {
   records: WireRecord[];
 }
 
-const aad = (accountId: string, id: string, rev: number) => `tokenbox/v1/record/${accountId}/${id}/${rev}`;
+const aad = (accountId: string, id: string, rev: number) => `keysquirrel/v1/record/${accountId}/${id}/${rev}`;
 
 /**
  * An open vault: the vault key as a non-extractable CryptoKey, and the decrypted records.
@@ -75,10 +75,10 @@ export class Vault {
   /** null when a record fails authentication: it was tampered with or damaged, so it is never shown. */
   private async decrypt(r: WireRecord): Promise<Doc | null> {
     try {
-      return await openJson<Doc>(this.requireKey(), r, aad(this.accountId, r.id, r.rev));
+      return complete(await openJson<Doc>(this.requireKey(), r, aad(this.accountId, r.id, r.rev)));
     } catch (e) {
       if (!this.key) throw e;
-      console.warn("TokenBox: ignored a record that failed authentication", r.id);
+      console.warn("KeySquirrel: ignored a record that failed authentication", r.id);
       return null;
     }
   }
@@ -220,7 +220,7 @@ export class Vault {
   async backup(): Promise<BackupFile> {
     const meta = await this.cache.readMeta();
     return {
-      format: "tokenbox-backup",
+      format: "keysquirrel-backup",
       version: 1,
       exportedAt: new Date().toISOString(),
       accountId: this.accountId,

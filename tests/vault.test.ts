@@ -5,7 +5,7 @@ import { MemoryCache } from "../src/core/cache";
 import { newRecoveryCode, passkeyWrappingKey, recoveryAuth, recoveryWrappingKey, unwrapVaultKey, wrapVaultKey } from "../src/core/crypto";
 import { randomBytes } from "../src/core/encoding";
 import { analyze } from "../src/core/health";
-import { blankItem, merge, type Item } from "../src/core/items";
+import { blankItem, complete, isUnnamed, merge, platformName, toDotenv, variables, type Doc, type Item } from "../src/core/items";
 import { Account, UnsyncedError, openBackup } from "../src/core/session";
 import { syncOnce } from "../src/core/sync";
 import { Vault } from "../src/core/vault";
@@ -54,7 +54,7 @@ describe("vault", () => {
   it("writes nothing readable to the device or the server", async () => {
     const server = new FakeServer();
     const a = await device(server, randomBytes(32));
-    await a.vault.save(blankItem({ title: "博客机器人", secret: "sk-proj-SUPERSECRET", provider: "openai", purpose: "summaries" }));
+    await a.vault.save(blankItem({ title: "博客机器人", secret: "sk-proj-SUPERSECRET", provider: "openai", notes: "summaries" }));
     await a.sync();
     const seen = JSON.stringify([...a.cache.map.values(), ...server.rows.values()]);
     for (const s of ["博客", "SUPERSECRET", "openai", "summaries"]) expect(seen).not.toContain(s);
@@ -158,11 +158,11 @@ describe("sync", () => {
     expect(b.vault.settings.autoLockMinutes).toBe(30);
 
     await tick();
-    await b.vault.save({ ...b.vault.get(items[0].id)!, purpose: "from b" });
+    await b.vault.save({ ...b.vault.get(items[0].id)!, title: "from b" });
     await b.vault.remove(items[1].id);
     await b.sync();
     await a.sync();
-    expect(a.vault.get(items[0].id)!.purpose).toBe("from b");
+    expect(a.vault.get(items[0].id)!.title).toBe("from b");
     expect(a.vault.get(items[1].id)).toBeUndefined();
     expect(a.vault.pending + b.vault.pending).toBe(0);
   });
@@ -188,43 +188,43 @@ describe("sync", () => {
 
   it("settles after a reply is lost on the way back", async () => {
     const { server, a, b } = await pair();
-    const { id } = await a.vault.save(blankItem({ secret: "s", purpose: "one" }));
+    const { id } = await a.vault.save(blankItem({ secret: "s", title: "one" }));
     server.dropNextReply = true;
     await expect(a.sync()).rejects.toThrow("connection lost");
     await tick();
-    await a.vault.save({ ...a.vault.get(id)!, purpose: "two" });
+    await a.vault.save({ ...a.vault.get(id)!, title: "two" });
     await a.sync();
     await b.sync();
-    expect(b.vault.get(id)!.purpose).toBe("two");
+    expect(b.vault.get(id)!.title).toBe("two");
     expect(a.vault.pending).toBe(0);
   });
 
   it("keeps an edit made while a push is in flight", async () => {
     const { server, a, b } = await pair();
-    const { id } = await a.vault.save(blankItem({ secret: "s", purpose: "one" }));
+    const { id } = await a.vault.save(blankItem({ secret: "s", title: "one" }));
     const call = server.call;
     server.call = async (m, p, body) => {
       const r = await call(m, p, body);
       server.call = call;
-      await a.vault.save({ ...a.vault.get(id)!, purpose: "two" });
+      await a.vault.save({ ...a.vault.get(id)!, title: "two" });
       return r;
     };
     await a.sync();
     await b.sync();
-    expect(b.vault.get(id)!.purpose).toBe("two");
+    expect(b.vault.get(id)!.title).toBe("two");
   });
 
   it("refuses to roll back to an older revision", async () => {
     const { server, a, b } = await pair();
-    const { id } = await a.vault.save(blankItem({ secret: "s", purpose: "old" }));
+    const { id } = await a.vault.save(blankItem({ secret: "s", title: "old" }));
     await a.sync();
     const old = { ...server.rows.get(id)! };
     await tick();
-    await a.vault.save({ ...a.vault.get(id)!, purpose: "new" });
+    await a.vault.save({ ...a.vault.get(id)!, title: "new" });
     await a.sync();
     await b.sync();
     await b.vault.applyRemote([old]);
-    expect(b.vault.get(id)!.purpose).toBe("new");
+    expect(b.vault.get(id)!.title).toBe("new");
   });
 
   it("shows another tab's edit after a refresh", async () => {
@@ -252,16 +252,44 @@ describe("merge", () => {
 });
 
 describe("health", () => {
-  it("flags duplicates, expiry and missing purpose", async () => {
+  it("flags duplicates, expiry and keys nobody will recognise", async () => {
     const now = Date.parse("2026-06-01T00:00:00Z");
     const issues = await analyze(
       [
-        blankItem({ id: "1", secret: "dup", purpose: "x", issuedAt: "2026-05-01" }),
-        blankItem({ id: "2", secret: "dup", purpose: "y", issuedAt: "2026-05-01", expiresAt: "2026-05-20" }),
-        blankItem({ id: "3", secret: "z", purpose: "", issuedAt: "2025-01-01", expiresAt: "2026-06-05" }),
+        blankItem({ id: "1", secret: "dup", title: "x", issuedAt: "2026-05-01" }),
+        blankItem({ id: "2", secret: "dup", title: "y", issuedAt: "2026-05-01", expiresAt: "2026-05-20" }),
+        blankItem({ id: "3", secret: "z", title: "OpenAI", provider: "openai", issuedAt: "2025-01-01", expiresAt: "2026-06-05" }),
       ],
       now,
     );
-    expect(issues.map((i) => `${i.itemId}:${i.kind}`).sort()).toEqual(["1:duplicate", "2:duplicate", "2:expired", "3:expiring", "3:no-purpose", "3:old"]);
+    expect(issues.map((i) => `${i.itemId}:${i.kind}`).sort()).toEqual(["1:duplicate", "2:duplicate", "2:expired", "3:expiring", "3:old", "3:unnamed"]);
+  });
+});
+
+describe("items", () => {
+  it("fills in fields a record from an older app doesn't have", () => {
+    const { service, env, url, ...old } = blankItem({ title: "博客", tags: ["工作"] });
+    expect(complete(old as Doc)).toEqual({ ...old, service: "", env: "", url: "" });
+  });
+
+  it("turns a key into the variables its platform's docs use", () => {
+    const names = (it: Partial<Item>) => variables(blankItem({ secret: "s", ...it })).map((v) => v.name);
+    expect(names({ provider: "openrouter" })).toEqual(["OPENROUTER_API_KEY"]);
+    expect(names({ provider: "openrouter", env: "BLOG_KEY" })).toEqual(["BLOG_KEY"]);
+    expect(names({ service: "Scraping Bee" })).toEqual(["SCRAPING_BEE_API_KEY"]);
+    expect(names({ service: "蜻蜓" })).toEqual(["API_KEY"]);
+    expect(names({ provider: "aws", fields: [{ id: "f", label: "Access key", value: "AKIAIOSFODNN7EXAMPLE", secret: false }] })).toEqual(["AWS_SECRET_ACCESS_KEY", "AWS_ACCESS_KEY_ID"]);
+    expect(names({ service: "Reddit", fields: [{ id: "f", label: "Client ID", value: "abc", secret: false }] })).toEqual(["REDDIT_API_KEY", "REDDIT_CLIENT_ID"]);
+  });
+
+  it("quotes values a shell would trip over", () => {
+    expect(toDotenv([{ name: "A", value: "plain-1", label: "" }, { name: "B", value: "two words\n#x", label: "" }])).toBe('A=plain-1\nB="two words\\n#x"');
+  });
+
+  it("knows when a name says nothing", () => {
+    expect(platformName({ provider: "", service: "OpenHub" })).toBe("OpenHub");
+    expect(isUnnamed(blankItem({ provider: "openai", title: "OpenAI" }))).toBe(true);
+    expect(isUnnamed(blankItem({ service: "OpenHub", title: "OpenHub" }))).toBe(true);
+    expect(isUnnamed(blankItem({ provider: "openai", title: "博客机器人" }))).toBe(false);
   });
 });

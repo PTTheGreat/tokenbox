@@ -1,6 +1,5 @@
 /** What a decrypted record holds, and how two edited copies are combined. */
-
-export type Environment = "" | "dev" | "staging" | "prod";
+import { getProvider } from "./providers";
 
 export interface ExtraField {
   id: string;
@@ -17,17 +16,22 @@ export interface PastSecret {
 export interface Item {
   type: "item";
   id: string;
+  /** Id of a platform in the list, or "" for any other, which `service` then names. */
   provider: string;
+  service: string;
+  /** What it's for, in your own words: the first thing people forget about an API key. */
   title: string;
   secret: string;
-  /** What it's for: the first thing people forget about an API key. */
-  purpose: string;
-  project: string;
-  environment: Environment;
+  /** Work, personal, a project: whatever you sort by. */
+  tags: string[];
+  /** Variable name, when it isn't the platform's usual one. */
+  env: string;
+  /** The page it was made on. */
+  url: string;
   account: string;
   baseUrl: string;
-  tags: string[];
   notes: string;
+  /** The rest of the credential, such as an access key id that goes with the secret. */
   fields: ExtraField[];
   favorite: boolean;
   archived: boolean;
@@ -60,32 +64,69 @@ export const DEFAULT_SETTINGS: Settings = { type: "settings", id: "settings", up
 
 const HISTORY = 20;
 
+const EMPTY = {
+  provider: "",
+  service: "",
+  title: "",
+  secret: "",
+  tags: [] as string[],
+  env: "",
+  url: "",
+  account: "",
+  baseUrl: "",
+  notes: "",
+  fields: [] as ExtraField[],
+  favorite: false,
+  archived: false,
+  history: [] as PastSecret[],
+};
+
 export function blankItem(partial: Partial<Item> = {}): Item {
   const now = new Date();
   const localDay = new Date(now.getTime() - now.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
-  return {
-    type: "item",
-    id: crypto.randomUUID(),
-    provider: "custom",
-    title: "",
-    secret: "",
-    purpose: "",
-    project: "",
-    environment: "",
-    account: "",
-    baseUrl: "",
-    tags: [],
-    notes: "",
-    fields: [],
-    favorite: false,
-    archived: false,
-    createdAt: now.toISOString(),
-    updatedAt: now.toISOString(),
-    issuedAt: localDay,
-    history: [],
-    ...partial,
-  };
+  return { type: "item", id: crypto.randomUUID(), ...EMPTY, createdAt: now.toISOString(), updatedAt: now.toISOString(), issuedAt: localDay, ...partial };
 }
+
+/** Another device may run an older version, whose records lack the newer fields. */
+export const complete = (doc: Doc): Doc => (doc.type === "item" ? { ...EMPTY, ...doc } : doc);
+
+// ---------- names ----------
+
+type Named = Pick<Item, "provider" | "service">;
+
+/** "" when it's a platform we don't know and nobody has named. */
+export const platformName = (it: Named): string => getProvider(it.provider)?.name ?? it.service;
+
+/** Same platform, whether it's in the list or named by hand. */
+export const samePlatform = (a: Named, b: Named) => a.provider === b.provider && a.service.toLowerCase() === b.service.toLowerCase();
+
+/** Still called what the platform is called, so in six months nobody will know what it's for. */
+export const isUnnamed = (it: Item) => !it.notes.trim() && (!it.title.trim() || it.title === platformName(it) || it.title === it.env);
+
+const snake = (s: string) => s.toUpperCase().replace(/[^A-Z0-9]+/g, "_").replace(/^_+|_+$/g, "");
+
+/** The public half of a pair, by how it starts. */
+const isKeyId = (value: string) => /^(AKIA|ASIA|LTAI|AKID|pk-lf-)/.test(value);
+
+export interface Variable {
+  name: string;
+  value: string;
+  /** Which part of the credential, when there's more than one. */
+  label: string;
+}
+
+/** The item as environment variables: the key first, then the rest of the credential. */
+export function variables(it: Item): Variable[] {
+  const p = getProvider(it.provider);
+  const base = p ? p.env.replace(/_(API_KEY|API_TOKEN|TOKEN|SECRET_ACCESS_KEY|SECRET_KEY|ACCESS_KEY_SECRET|KEY)$/, "") : snake(it.service);
+  const own = it.env || (p?.idEnv && isKeyId(it.secret) ? p.idEnv : p?.env) || (base ? `${base}_API_KEY` : "API_KEY");
+  const rest = it.fields
+    .filter((f) => f.value)
+    .map((f, i) => ({ label: f.label, value: f.value, name: p?.idEnv && isKeyId(f.value) ? p.idEnv : [base, snake(f.label) || i + 2].filter(Boolean).join("_") }));
+  return [{ name: own, value: it.secret, label: "" }, ...rest];
+}
+
+export const toDotenv = (vars: Variable[]) => vars.map((v) => `${v.name}=${/[\s#"'$`\\]/.test(v.value) ? JSON.stringify(v.value) : v.value}`).join("\n");
 
 /** Record the old secret when a save replaces it. */
 export function withHistory(prev: Item | undefined, next: Item): Item {

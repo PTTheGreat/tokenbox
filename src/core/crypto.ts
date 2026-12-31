@@ -1,5 +1,5 @@
 /**
- * TokenBox cryptography, all on WebCrypto. SECURITY.md has the full write-up.
+ * KeySquirrel cryptography, all on WebCrypto. SECURITY.md has the full write-up.
  *
  *  - A random 256-bit vault key encrypts every record with AES-256-GCM.
  *  - The vault key is stored only encrypted ("wrapped"): once per passkey, under a key derived
@@ -13,7 +13,7 @@ import { fromB64, fromBase32, randomBytes, toB64, toB64Url, toBase32, utf8, wipe
 type Bytes = Uint8Array<ArrayBuffer>;
 
 /** Input for the WebAuthn PRF extension. Constant: each passkey mixes in its own secret. */
-export const PRF_INPUT = utf8.encode("tokenbox/v1/prf");
+export const PRF_INPUT = utf8.encode("keysquirrel/v1/prf");
 
 async function hkdf(secret: Bytes, accountId: string, info: string): Promise<Bytes> {
   const base = await crypto.subtle.importKey("raw", secret, "HKDF", false, ["deriveBits"]);
@@ -27,7 +27,7 @@ export function importKey(raw: Bytes): Promise<CryptoKey> {
 }
 
 export async function passkeyWrappingKey(prfOutput: Bytes, accountId: string): Promise<CryptoKey> {
-  const raw = await hkdf(prfOutput, accountId, "tokenbox/v1/passkey");
+  const raw = await hkdf(prfOutput, accountId, "keysquirrel/v1/passkey");
   try {
     return await importKey(raw);
   } finally {
@@ -50,11 +50,11 @@ function recoveryBytes(code: string): Bytes {
 
 /** What the server sees when someone signs in with a recovery code. Reveals nothing about the wrapping key. */
 export async function recoveryAuth(code: string): Promise<string> {
-  return toB64Url(await hkdf(recoveryBytes(code), "", "tokenbox/v1/recovery-auth"));
+  return toB64Url(await hkdf(recoveryBytes(code), "", "keysquirrel/v1/recovery-auth"));
 }
 
 export async function recoveryWrappingKey(code: string, accountId: string): Promise<CryptoKey> {
-  return importKey(await hkdf(recoveryBytes(code), accountId, "tokenbox/v1/recovery-key"));
+  return importKey(await hkdf(recoveryBytes(code), accountId, "keysquirrel/v1/recovery-key"));
 }
 
 // ---------- AES-256-GCM ----------
@@ -97,7 +97,7 @@ export async function openJson<T>(key: CryptoKey, sealed: Sealed, aad: string): 
 
 // ---------- wrapping the vault key ----------
 
-const wrapAad = (accountId: string, by: "passkey" | "recovery") => `tokenbox/v1/vault-key/${accountId}/${by}`;
+const wrapAad = (accountId: string, by: "passkey" | "recovery") => `keysquirrel/v1/vault-key/${accountId}/${by}`;
 
 export const wrapVaultKey = (kek: CryptoKey, vaultKey: Bytes, accountId: string, by: "passkey" | "recovery") => seal(kek, vaultKey, wrapAad(accountId, by));
 

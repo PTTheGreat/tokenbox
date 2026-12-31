@@ -25,7 +25,7 @@ export interface Opened {
   elsewhere?: boolean;
 }
 
-const passkeyLabel = () => `TokenBox · ${new Date().toLocaleDateString()}`;
+const passkeyLabel = () => `KeySquirrel · ${new Date().toLocaleDateString()}`;
 
 export class Account {
   constructor(
