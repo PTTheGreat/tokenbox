@@ -14,6 +14,13 @@ enum Demo {
         return Mode(rawValue: args[i + 1])
     }
 
+    /// `-screen detail|add|settings` opens that screen on top of the list.
+    static var screen: String? {
+        let args = ProcessInfo.processInfo.arguments
+        guard let i = args.firstIndex(of: "-screen"), i + 1 < args.count else { return nil }
+        return args[i + 1]
+    }
+
     /// Fake keys in each platform's real shape, so they're recognised and masked as real ones would be.
     static func items(now: Date = Date()) -> [Item] {
         func fake(_ prefix: String, _ length: Int, _ tail: String) -> String {

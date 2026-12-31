@@ -7,6 +7,7 @@ struct VaultView: View {
     @State private var filter: Filter = .all
     @State private var adding = false
     @State private var showSettings = false
+    @State private var path: [String] = []
 
     enum Filter: Hashable {
         case all, tag(String), favorites, expiring, archived
@@ -39,7 +40,7 @@ struct VaultView: View {
     }
 
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             List {
                 if model.offerPasskeyHere {
                     Section {
@@ -135,6 +136,17 @@ struct VaultView: View {
             .animation(.snappy, value: model.toast)
             .sheet(isPresented: $adding) { ItemEditorView(original: nil) }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            #if DEBUG
+            .task {
+                try? await Task.sleep(for: .milliseconds(300))
+                switch Demo.screen {
+                case "detail": if let first = shown.first { path = [first.id] }
+                case "add": adding = true
+                case "settings": showSettings = true
+                default: break
+                }
+            }
+            #endif
         }
     }
 }

@@ -18,7 +18,7 @@ Everything App Store Connect asks for, ready to paste. Domain-dependent URLs ass
 | Privacy policy URL | https://keysquirrel.dev/privacy |
 | Support URL | https://keysquirrel.dev/support |
 | Marketing URL | https://keysquirrel.dev |
-| Copyright | 2026 Tim |
+| Copyright | 2026 （填你的名字或公司名） |
 
 ## 简体中文
 
