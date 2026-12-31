@@ -7,7 +7,7 @@ APP_DISPLAY_NAME = KeySquirrel
 APP_BUNDLE_ID = dev.keysquirrel.app
 // The site the vault lives on. Passkeys belong to it, so it must be the final domain before launch.
 // It must serve /.well-known/apple-app-site-association listing $(DEVELOPMENT_TEAM).$(APP_BUNDLE_ID).
-APP_DOMAIN = keysquirrel.dev
+APP_DOMAIN = keysquirrel.tokendance.life
 // Apple Developer team id (10 characters), from developer.apple.com → Membership.
 DEVELOPMENT_TEAM =
 

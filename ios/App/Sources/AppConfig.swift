@@ -4,7 +4,7 @@ import Foundation
 /// or moving to the final domain is a config change, not a code change.
 enum AppConfig {
     static let appName = Bundle.main.object(forInfoDictionaryKey: "TBAppName") as? String ?? "KeySquirrel"
-    static let domain = Bundle.main.object(forInfoDictionaryKey: "TBDomain") as? String ?? "keysquirrel.dev"
+    static let domain = Bundle.main.object(forInfoDictionaryKey: "TBDomain") as? String ?? "keysquirrel.tokendance.life"
     static var origin: URL { URL(string: "https://\(domain)")! }
     static var securityURL: URL { origin.appendingPathComponent("security") }
     static var privacyURL: URL { origin.appendingPathComponent("privacy") }

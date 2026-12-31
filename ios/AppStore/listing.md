@@ -1,7 +1,9 @@
 # KeySquirrel: App Store listing
 
-Everything App Store Connect asks for, ready to paste. Domain-dependent URLs assume
-`keysquirrel.dev`; change them if the domain changes.
+Everything App Store Connect asks for, ready to paste. Domain-dependent URLs assume the final
+`keysquirrel.dev`. Until it's bought the app runs on `keysquirrel.tokendance.life`
+(ios/Config/App.xcconfig); use that host in the URLs for a TestFlight build. Passkeys made on the
+interim domain won't open on the final one, so don't ship to the public on it.
 
 ## App information
 
