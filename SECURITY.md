@@ -1,61 +1,79 @@
 # TokenBox security design
 
-TokenBox stores API keys, the kind of secret a provider shows you once and never again.
-This document says exactly what protects them, and what doesn't.
+TokenBox stores API keys: the kind of secret a provider shows once and never again.
+This document says what protects them, and what doesn't.
 
-## Principles
+## In short
 
-1. **Local only.** The vault lives on your device (IndexedDB in the web app, `chrome.storage.local` in the extension). There is no TokenBox server, account or sync service.
-2. **Zero knowledge.** Everything written to storage is ciphertext, including item names, providers, purposes, notes and settings. Only record ids and a revision counter are in the clear.
-3. **No network.** The web app ships a Content-Security-Policy with `connect-src 'self'`, and the extension uses `connect-src 'none'` and requests **no host permissions**. A bug or a malicious dependency cannot quietly send your keys somewhere. Links to provider consoles open in a new tab; TokenBox never fetches them.
-4. **Small and auditable.** Runtime dependencies are React and [`hash-wasm`](https://github.com/Daninet/hash-wasm) (Argon2id). All other crypto is the browser's built-in WebCrypto.
+- Keys are encrypted on your device before they're uploaded. The server stores ciphertext it can't open.
+- One passkey touch both signs you in and unlocks the vault. There is no master password.
+- A recovery code, shown once, is the only other way in. We have no copy and can't reset it.
 
-## Key hierarchy
+## What opens a vault
 
 ```
-master password ──Argon2id(m=64 MiB, t=3, p=1, 16-byte salt)──► password key (AES-256)
-                                                                      │ unwraps
-recovery key (160 random bits) ──HKDF-SHA256(salt)──► recovery key ───┤
-                                                                      ▼
-                                                    vault key (256 random bits)
-                                                                      │ AES-256-GCM
-                                                                      ▼
-                                                 every item + vault settings
+passkey ── WebAuthn PRF ──► 32 secret bytes ── HKDF-SHA-256 ──► wrapping key ─┐
+                                                                              ├─► vault key (256 random bits)
+recovery code (160 random bits) ───────────── HKDF-SHA-256 ──► wrapping key ─┘            │ AES-256-GCM
+                                                                                          ▼
+                                                                          every key, note and setting
 ```
 
-* The **vault key** is generated with `crypto.getRandomValues` and never stored in the clear. It is stored twice, wrapped (AES-256-GCM) by the password key and by the recovery key.
-* Argon2id parameters exceed the [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) minimum (19 MiB, t=2). They are stored in the vault header so they can be raised later without breaking old vaults.
-* Each ciphertext uses a fresh 96-bit IV and **additional authenticated data** that binds it to its purpose and record id (`tokenbox/item/<id>`, `tokenbox/settings`, `tokenbox/vault-key/password`, …). Swapping, replaying or editing records is detected; a record that fails authentication is skipped, never trusted.
-* A wrong password is detected by AES-GCM authentication failure. There is no password hash or verifier to brute-force offline other than the wrapped key itself, which costs a full Argon2id evaluation per guess.
+- The **vault key** is random and made on your device. It is stored only encrypted ("wrapped"), once per passkey and once under the recovery code.
+- **PRF** is a WebAuthn extension: the authenticator computes a secret that only this passkey can produce, after checking your fingerprint, face or PIN. The browser gives it to the page. TokenBox never sends it. `src/core/passkey.ts` builds what goes to the server field by field, and `tests/e2e.mjs` checks that no PRF output appears in any request or in the database.
+- The **recovery code** is turned into two unrelated values: a proof the server can check (it stores only a SHA-256 of it) and a wrapping key it never sees. At 160 random bits it can't be guessed.
+- Passkeys are tied to the site's domain, so a lookalike site can't ask for them.
 
-## Recovery key
+## What each record looks like
 
-Created once at setup and shown once, like the API keys it protects. It is 160 bits from the CSPRNG, written as `TBX-XXXX-…` in base32, and can be printed as an Emergency Kit. Using it unwraps the vault key and immediately sets a new master password. It can be regenerated from Settings (the old one stops working).
+Every record is JSON, padded to a multiple of 512 bytes, then encrypted with AES-256-GCM under a fresh random IV. The account id, record id and revision are authenticated with it, so records can't be swapped, relabelled or passed off as another revision. One that fails authentication is ignored.
 
-There is no other way back in. TokenBox can't reset your password because nobody but you can decrypt the vault.
+Names, providers, purposes, notes and settings are encrypted exactly like the keys themselves. A deletion is an encrypted record too.
 
-## While unlocked
+## What the server knows
 
-* The vault key is imported into WebCrypto as **non-extractable**; decrypted items live only in page memory.
-* Auto-lock after inactivity (default 5 minutes), optionally on tab switch, and on ⌘/Ctrl+L. Locking drops the key and clears decrypted items.
-* Secrets are masked by default; a revealed secret hides itself again after 20 seconds.
-* Copying a secret clears the clipboard after 30 seconds (configurable). The web app clears it only if it still holds the copied value (when the browser won't let it check, it clears it anyway); the extension clears it from an offscreen document after the popup closes.
-* Secret inputs opt out of password-manager autofill and spellcheck so keys aren't sent to spellcheck services.
+A random account id; how many records you have, their approximate size and when they change; each passkey's public key, provider name (such as "Apple Passwords"), and when it was added and last used; when you sync; and, as any website does, your network address. No email, name or phone number. Request logs are switched off in the Worker's configuration, and only errors are logged, without contents.
 
-### Extension session
+## Syncing
 
-So the popup doesn't ask for the master password every time it opens, the raw vault key is kept in `chrome.storage.session`: memory only, never written to disk, cleared when the browser quits, hidden from content scripts (`TRUSTED_CONTEXTS`), and wiped by an alarm when the auto-lock interval passes. Locking manually removes it at once. This is the same trade-off other browser password managers make.
+Each edit must directly follow the revision the server holds. If two devices change the same key, the second gets the first one's version, merges on the device and sends the result. The newer edit wins, and if the losing side held a different key it goes into that record's history, so **no key is lost to a conflict**. A device never accepts a revision older than one it has already seen.
 
-## Backups
+## On your device
 
-**Export encrypted backup** writes the vault exactly as stored (header + ciphertext). It is useless without the master password that was current when it was exported, so it is safe to keep on a cloud drive. Importing a backup into another vault decrypts it with *its* password and re-encrypts every item under the receiving vault's key; newer edits win.
+- An encrypted copy is kept so the vault opens offline: IndexedDB on the web, `chrome.storage.local` in the extension. It holds the same ciphertext as the server, plus the wrapped keys.
+- While open, the vault key is a non-extractable WebCrypto key and decrypted items are only in memory. The vault locks after 10 idle minutes by default, in every tab at once.
+- Session tokens are held in memory only and last 12 hours. The server stores their hashes.
+- Adding or removing a passkey, replacing the recovery code and deleting the vault each need a passkey check from the last five minutes.
+- The page's Content Security Policy allows scripts and connections from its own origin only, with Trusted Types enforced.
 
-## What TokenBox does not protect against
+### The browser extension
 
-* Malware or a malicious browser extension running on your unlocked device with access to the page.
-* Someone who knows your master password, or your recovery key.
-* A weak master password chosen against advice. Argon2id slows guessing but cannot make `123456` safe.
-* Clipboard managers that record history before TokenBox clears the clipboard.
+The extension uses the website's passkeys, so it has access to that one site and no other. It can't read the pages you visit. Text you select and send with "Save to TokenBox" is the only thing it takes from a page.
+
+A popup closes whenever it loses focus, so the vault key is kept in `chrome.storage.session` to avoid a touch every time: in memory only, hidden from web pages, gone when the browser quits, and removed when the auto-lock time passes. Other browser password managers make the same trade.
+
+The extension clears the clipboard after 30 seconds by default. The website can't: browsers don't let a page touch the clipboard once you've switched away from it.
+
+## What it doesn't protect against
+
+- **Malware on an unlocked device**, or a browser extension allowed to read the page.
+- **A server that turns malicious.** It can't read what it stores, but it delivers the web app, and could deliver a version that leaks keys after you unlock. This is true of every web-based vault. The extension's code is fixed when it's installed, so it's less exposed.
+- **Withheld changes.** A server could refuse to pass on edits, or show a brand-new device an old copy. It can't forge or alter one.
+- **A lost, unlocked device.** Removing its passkey stops it signing in and ends its session, but doesn't erase what it already has, and the vault key stays the same. Someone who can use that passkey on that device could still open the old offline copy. If you lose a device, replace the keys that matter with their providers.
+- **Losing every passkey and the recovery code.** Nobody can open the vault then, including us.
+- **Someone else holding your recovery code.** It opens everything.
+
+## Which passkeys work
+
+The passkey has to support PRF. As of late 2026 that means iCloud Keychain (iOS 18 / macOS 15 and later), Google Password Manager, 1Password, and Windows 11 with current updates. Windows Hello on Windows 10 doesn't. If yours doesn't, TokenBox says so and creates nothing.
+
+## How it's checked
+
+- `tests/vault.test.ts`: encryption, tampering, merging, lost replies, rollback.
+- `tests/server.test.ts`: replayed and foreign challenges, wrong origins, other accounts, stale sessions, last-passkey rules.
+- `tests/e2e.mjs` and `tests/e2e-extension.mjs`: two devices and the extension in real Chrome, then a search of everything sent and stored for readable text.
+
+It hasn't had an independent security audit.
 
 ## Reporting a vulnerability
 

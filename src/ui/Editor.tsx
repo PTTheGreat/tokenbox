@@ -15,7 +15,7 @@ export function Editor({ initial, isNew, others, onDirty, onEnv, onSave, onCance
   onSave: (it: Item) => Promise<void>;
   onCancel: () => void;
 }) {
-  const { t, lang } = useApp();
+  const { t, lang, platform } = useApp();
   const [it, setIt] = useState<Item>(() => structuredClone(initial));
   const [picked, setPicked] = useState(!isNew);
   const [show, setShow] = useState(false);
@@ -30,12 +30,20 @@ export function Editor({ initial, isNew, others, onDirty, onEnv, onSave, onCance
   const twin = it.secret ? others.find((o) => o.id !== it.id && o.secret === it.secret) : undefined;
   const projects = useMemo(() => [...new Set(others.map((o) => o.project).filter(Boolean))], [others]);
   const prov = getProvider(it.provider);
+  const provName = prov.id === "custom" ? t.other_provider : prov.name;
 
   const setSecret = (raw: string) => {
     const secret = raw.trim();
     const [guess] = detectKey(secret).providers;
     if (picked || !guess) return patch({ secret });
     patch({ secret, provider: guess, title: autoTitle(it.title) ? getProvider(guess).name : it.title });
+  };
+  /** True when it was a whole .env file and has been handed over to the import dialog. */
+  const takeEnv = (text: string) => {
+    const lines = parseDotenv(text).filter((l) => l.value.length >= 8);
+    if (!isNew || lines.length < 2) return false;
+    onEnv(lines);
+    return true;
   };
   const pick = (id: string) => {
     setPicked(true);
@@ -49,7 +57,7 @@ export function Editor({ initial, isNew, others, onDirty, onEnv, onSave, onCance
     setSaving(true);
     await onSave({
       ...it,
-      title: it.title.trim() || prov.name,
+      title: it.title.trim() || provName,
       purpose: it.purpose.trim(),
       project: it.project.trim(),
       tags: tags.split(/[,，、]/).map((s) => s.trim()).filter(Boolean),
@@ -82,15 +90,11 @@ export function Editor({ initial, isNew, others, onDirty, onEnv, onSave, onCance
           data-lpignore="true"
           data-bwignore
           onChange={(e) => setSecret(e.target.value)}
-          onPaste={(e) => {
-            const text = e.clipboardData.getData("text/plain");
-            const lines = parseDotenv(text).filter((l) => l.value.length >= 8);
-            if (isNew && lines.length > 1) {
-              e.preventDefault();
-              onEnv(lines);
-            }
-          }}
+          onPaste={(e) => takeEnv(e.clipboardData.getData("text/plain")) && e.preventDefault()}
         />
+        {!it.secret && platform.kind === "web" && (
+          <Button className="small" onClick={() => void navigator.clipboard.readText().then((text) => takeEnv(text) || setSecret(text), () => {})}>{t.paste}</Button>
+        )}
         {it.secret && <IconButton label={show ? t.hide : t.show} onClick={() => setShow(!show)}>{show ? <Icon.EyeOff /> : <Icon.Eye />}</IconButton>}
       </div>
       {it.secret && isNew && (
@@ -115,7 +119,7 @@ export function Editor({ initial, isNew, others, onDirty, onEnv, onSave, onCance
         <textarea className="big" rows={2} value={it.purpose} placeholder={t.purpose_ph} autoFocus={isNew && !!it.secret} onChange={(e) => patch({ purpose: e.target.value })} />
       </label>
       <div className="f2">
-        <label className="f"><span>{t.name}</span><input value={it.title} placeholder={prov.name} onChange={(e) => patch({ title: e.target.value })} /></label>
+        <label className="f"><span>{t.name}</span><input value={it.title} placeholder={provName} onChange={(e) => patch({ title: e.target.value })} /></label>
         <label className="f">
           <span>{t.provider}</span>
           <select value={it.provider} onChange={(e) => pick(e.target.value)}>{PROVIDERS.map((p) => <option key={p.id} value={p.id}>{p.id === "custom" ? t.other_provider : p.name}</option>)}</select>

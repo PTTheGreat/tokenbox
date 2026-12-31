@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { daysUntil } from "../core/health";
 import type { Item } from "../core/items";
 import { getProvider } from "../core/providers";
@@ -10,6 +10,12 @@ const envLine = (it: Item) => `${getProvider(it.provider).env}=${/[\s#"'$`\\]/.t
 function SecretLine({ value, small }: { value: string; small?: boolean }) {
   const { t, copy } = useApp();
   const [show, setShow] = useState(false);
+  // Don't leave a key on screen when someone walks off.
+  useEffect(() => {
+    if (!show) return;
+    const id = setTimeout(() => setShow(false), 30_000);
+    return () => clearTimeout(id);
+  }, [show]);
   return (
     <div className={small ? "key-line small" : "key-line"}>
       <code data-testid={small ? undefined : "secret"}>{show ? value : maskKey(value, small ? 4 : 8)}</code>

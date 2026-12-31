@@ -236,6 +236,7 @@ dialog::backdrop { background: #0b0d1066; backdrop-filter: blur(3px); }
 .gate-card > .btn, .gate-card > .row { width: 100%; }
 .gate-card h1 { font-size: 26px; font-weight: 620; letter-spacing: -0.025em; line-height: 1.3; }
 .gate-card > .logo + h1 { margin-bottom: 14px; }
+.gate-card p.muted { text-wrap: balance; }
 .gate-card .check { justify-self: start; margin: 6px 0; text-align: left; }
 .gate-links { display: flex; gap: 26px; margin-top: 8px; }
 .badge-ok { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
@@ -365,7 +366,7 @@ dialog .code-grid { background: var(--sunk); font-size: 19px; margin: 0; }
 .f > legend { padding-bottom: 6px; }
 .f input:not([type="checkbox"]), .f select, .f textarea, .fx input { width: 100%; min-height: 42px; padding: 0 13px; border: 0; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-2); font-size: 15px; }
 .f textarea { padding: 10px 13px; line-height: 1.6; resize: vertical; }
-.f textarea.big { font-size: 17px; field-sizing: content; }
+.f textarea.big { font-size: 17px; field-sizing: content; resize: none; }
 .f :is(input, select, textarea)::placeholder { color: var(--ink-3); }
 .f :is(input, select, textarea):focus { outline: 0; box-shadow: inset 0 0 0 2px var(--accent); }
 .f .mono { font-size: 14px; }
@@ -404,7 +405,7 @@ select option { background: var(--surface); }
 .group h2.expired { color: var(--bad); }
 .group h2.expiring { color: var(--warn); }
 .group > p { font-size: 14px; }
-.card { margin-top: 12px; border-radius: 18px; box-shadow: inset 0 0 0 1px var(--line-2); overflow: hidden; }
+.card { margin-top: 12px; border-radius: 18px; border: 1px solid var(--line-2); overflow: hidden; }
 .card li + li { border-top: 1px solid var(--line); }
 .card li > button { display: flex; align-items: center; gap: 13px; width: 100%; padding: 12px 14px; border-radius: 18px; }
 .card li > button:hover { background: var(--hover); }

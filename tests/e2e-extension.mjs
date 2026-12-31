@@ -35,7 +35,8 @@ const watch = (p) => {
 };
 const shot = async (p, f) => {
   if (!SHOTS) return;
-  await p.waitForTimeout(500);
+  await p.locator(".toast").waitFor({ state: "detached" });
+  await p.waitForTimeout(400);
   await p.screenshot({ path: join(SHOTS, `${f}.png`) });
 };
 

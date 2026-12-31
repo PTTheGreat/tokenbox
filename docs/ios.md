@@ -1,23 +1,22 @@
 # TokenBox on iPhone
 
-## Today: install the web app
+## Today: add it to the Home Screen
 
-The web app is a full PWA and works offline. In Safari, open the hosted TokenBox page, tap **Share → Add to Home Screen**. It opens full-screen like a native app, the vault stays in that app's own storage on the phone, and nothing is sent to a server.
+The website works in Safari on iOS 18 and later, with Face ID or Touch ID through iCloud Keychain, and it syncs with your other devices. **Share → Add to Home Screen** makes it open full-screen like an app. It works offline.
 
-Limits of the PWA on iOS: no Face ID unlock, no system-wide AutoFill, and Safari may clear site data for home-screen apps that go unused for a long time. **Export an encrypted backup** occasionally.
+It can't add TokenBox to the share sheet or fill keys into other apps. That takes a native app.
 
-## Next: native app (planned)
+## Next: a native app (planned)
 
-A SwiftUI app that reads and writes the **same vault format**, so an encrypted backup moves between the extension, the web app and the phone.
+SwiftUI, opening the **same vault with the same passkey**.
 
 | Concern | Plan |
 | --- | --- |
-| UI | SwiftUI, same information architecture as the web app (list → detail, health check, settings). |
-| Crypto | CryptoKit `AES.GCM` + `HKDF<SHA256>`; Argon2id through a small audited C library (e.g. the reference `phc-winner-argon2`) with the same parameters. Shared test vectors with the TypeScript core. |
-| Storage | Encrypted records in the app container with `NSFileProtectionComplete`. |
-| Unlock | Master password, then optionally Face ID / Touch ID: the vault key is stored in the Keychain under `kSecAttrAccessibleWhenUnlockedThisDeviceOnly` with a `.biometryCurrentSet` access control, so it never leaves the Secure Enclave-protected keychain and is invalidated if biometrics change. |
-| Capture | Share extension: select a key in Safari or any app → Share → TokenBox, with the same local provider detection. |
-| Clipboard | `UIPasteboard` with `expirationDate` and `localOnly` so copied keys don't sync through Universal Clipboard. |
-| Sync | Optional, later: iCloud Drive file of the encrypted vault (still zero-knowledge), never a TokenBox server. |
+| Signing in | `ASAuthorizationPlatformPublicKeyCredentialProvider` with the PRF extension (iOS 18). The site publishes `/.well-known/apple-app-site-association` with `webcredentials`, so the app can use the passkey made on the web. |
+| Encryption | CryptoKit `HKDF<SHA256>` and `AES.GCM`, checked against test vectors from the TypeScript core. |
+| Sync | The existing API. The server needs the app's origin added and nothing else. |
+| Storage | The same ciphertext, in the app container with `NSFileProtectionComplete`. |
+| Capture | Share extension: select a key in any app, Share, TokenBox. |
+| Clipboard | `UIPasteboard` with `expirationDate` and `localOnly`, so a copied key expires and doesn't reach other devices. |
 
-Building it needs Xcode on a Mac and an Apple Developer account for TestFlight/App Store.
+Building it needs a Mac with Xcode and an Apple Developer account. The domain has to be final first, because the passkey belongs to it.

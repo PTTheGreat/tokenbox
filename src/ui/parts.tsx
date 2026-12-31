@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { ApiError, OfflineError } from "../core/api";
 import { PasskeyError } from "../core/passkey";
 import { detectKey, getProvider } from "../core/providers";
-import { BadRecoveryCodeError, WrongVaultError, type Account } from "../core/session";
+import { BadRecoveryCodeError, UnsyncedError, WrongVaultError, type Account } from "../core/session";
 import type { Lang, T } from "./i18n";
 import { Icon } from "./icons";
 import type { Platform } from "./platform";
@@ -25,6 +25,7 @@ export function explain(e: unknown, t: T): string {
   if (e instanceof OfflineError) return t.e_offline;
   if (e instanceof BadRecoveryCodeError) return t.e_bad_code;
   if (e instanceof WrongVaultError) return t.e_wrong_vault;
+  if (e instanceof UnsyncedError) return t.e_unsynced;
   if (e instanceof ApiError) {
     const known: Record<string, string> = {
       "unknown-passkey": t.e_unknown_passkey,

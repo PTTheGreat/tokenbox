@@ -6,7 +6,7 @@ import { newRecoveryCode, passkeyWrappingKey, recoveryAuth, recoveryWrappingKey,
 import { randomBytes } from "../src/core/encoding";
 import { analyze } from "../src/core/health";
 import { blankItem, merge, type Item } from "../src/core/items";
-import { openBackup } from "../src/core/session";
+import { Account, UnsyncedError, openBackup } from "../src/core/session";
 import { syncOnce } from "../src/core/sync";
 import { Vault } from "../src/core/vault";
 
@@ -120,6 +120,23 @@ describe("opening", () => {
     expect(await b.vault.importFrom(await openBackup(file, code))).toEqual({ added: 1, updated: 0 });
     expect(await b.vault.importFrom(await openBackup(file, code))).toEqual({ added: 0, updated: 0 });
     expect(b.vault.items()[0].title).toBe("kept");
+  });
+});
+
+describe("switching vaults on one device", () => {
+  it("won't throw away edits that never reached the server", async () => {
+    const mine = await device(new FakeServer(), randomBytes(32));
+    const { id } = await mine.vault.save(blankItem({ secret: "only copy" }));
+    const code = newRecoveryCode();
+    const recoveryWrap = await wrapVaultKey(await recoveryWrappingKey(code, "other"), randomBytes(32), "other", "recovery");
+    const api = { token: null, call: async () => ({ token: "t", accountId: "other", rpId: "localhost", recoveryWrap }) } as unknown as Api;
+    const account = new Account(api, mine.cache);
+    await expect(account.recover(code)).rejects.toThrow(UnsyncedError);
+    expect(mine.cache.map.has(id)).toBe(true);
+
+    await mine.sync();
+    expect((await account.recover(code)).vault.accountId).toBe("other");
+    expect(mine.cache.map.size).toBe(0);
   });
 });
 

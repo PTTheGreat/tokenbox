@@ -53,7 +53,8 @@ async function device(name, opts = {}) {
   ).authenticatorId;
   d.shot = async (file, o) => {
     if (!SHOTS) return;
-    await page.waitForTimeout(700);
+    await page.locator(".toast").waitFor({ state: "detached" });
+    await page.waitForTimeout(600);
     await page.screenshot({ path: join(SHOTS, `${file}.png`), ...o });
   };
   // Runs before app code: remember every PRF output so we can prove none was ever sent.

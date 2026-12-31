@@ -14,6 +14,8 @@ type Bytes = Uint8Array<ArrayBuffer>;
 
 export class WrongVaultError extends Error {}
 export class BadRecoveryCodeError extends Error {}
+/** This device still holds edits to another vault that never reached the server. */
+export class UnsyncedError extends Error {}
 
 export interface Opened {
   vault: Vault;
@@ -35,7 +37,10 @@ export class Account {
   private async remember(s: SessionResponse, keyWraps: CacheMeta["keyWraps"]): Promise<void> {
     const old = await this.cache.readMeta();
     const same = old?.accountId === s.accountId;
-    if (old && !same) await this.cache.clear();
+    if (old && !same) {
+      if ((await this.cache.records()).some((r) => r.dirty)) throw new UnsyncedError();
+      await this.cache.clear();
+    }
     await this.cache.writeMeta({
       accountId: s.accountId,
       rpId: s.rpId,
