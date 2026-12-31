@@ -24,7 +24,7 @@ final class AppModel {
     private(set) var pending = 0
     private(set) var syncState: SyncState = .idle
     /// When each key was last copied (ms), by id. On this phone only, never synced.
-    private(set) var used: Find.Used = UserDefaults.standard.dictionary(forKey: "used") as? Find.Used ?? [:]
+    var used: Find.Used = UserDefaults.standard.dictionary(forKey: "used") as? Find.Used ?? [:]
     private(set) var lastSynced: Date?
     var busy = false
     var message: String?
@@ -53,8 +53,37 @@ final class AppModel {
     }
 
     func start() async {
+        #if DEBUG
+        if let demo = Demo.mode {
+            await startDemo(demo)
+            return
+        }
+        #endif
         phase = await account.existingAccountId() == nil ? .welcome : .locked
     }
+
+    #if DEBUG
+    private func startDemo(_ mode: Demo.Mode) async {
+        guard mode != .locked else {
+            phase = .locked
+            return
+        }
+        let mem = MemoryCache()
+        guard let vault = try? await Vault.open(cache: mem, accountId: "demo", rawKey: Encoding.random(32)) else { return }
+        if mode == .unlocked {
+            for item in Demo.items().reversed() { _ = try? await vault.save(item) }
+        }
+        self.vault = vault
+        phase = .unlocked
+        await reload()
+        // Saves bump updatedAt; keep the made-up "recently used" order.
+        used = Dictionary(uniqueKeysWithValues: items.enumerated().map { ($1.id, Date().timeIntervalSince1970 * 1000 - Double($0) * 3_600_000) })
+        lastSynced = Date()
+        syncState = .synced
+        let changes = await vault.changes()
+        watch = Task { [weak self] in for await _ in changes { await self?.reload() } }
+    }
+    #endif
 
     // MARK: getting in
 
