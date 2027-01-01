@@ -17,6 +17,7 @@ What you save is encrypted on your device before it's uploaded. We can't see it 
 | Each passkey's public key, who provides it (such as "Apple Passwords"), when it was added and last used | Signing you in, and listing them in Settings |
 | A check value for your recovery code. It can't open the vault or reveal the code | Verifying the recovery code |
 | A check value for your session, which expires 30 days after your passkey was last checked | Keeping you signed in |
+| If you bought the lifetime version: where (Apple), a check value of the transaction number, when it was registered, and when it was refunded if it was | Unlocking the website, the extension and the iPhone app |
 
 The secret your passkey produces and the recovery code itself are never sent to the server. That's why we can't decrypt your data, and can't reset it for you either.
 
@@ -50,13 +51,21 @@ They read the clipboard only when you press Paste or paste something yourself. O
 
 An encrypted copy of the vault, so it opens offline; your language; and when each key was last used. That last one never leaves the device and only sorts the list.
 
+## Buying the lifetime version
+
+The free version holds up to 20 keys. The lifetime version is bought in the iPhone app, and Apple takes the payment. We don't receive your name, email, card number or billing address.
+
+After you pay, the app sends our server the receipt Apple signed. It contains the transaction number, what was bought, the price and the region. The server checks it, drops it, and keeps only what the table above lists. If you get a refund, Apple tells our server.
+
+Your device counts your keys itself. Nothing extra is reported for that.
+
 ## Who else handles the data
 
 [Cloudflare](https://www.cloudflare.com/privacypolicy/) provides the servers and the database. It stores and transmits the above on our behalf, possibly outside your country. Nobody else receives it. If the law required us to hand over data, we could only hand over what's listed here, and the records would still be encrypted.
 
 ## Keeping and deleting
 
-Data is kept until you delete it. Choose "Delete vault" in Settings and it's removed from the server right away, and from Cloudflare's database backups within 30 days. Uninstalling the app or the extension alone doesn't delete what's on the server.
+Data is kept until you delete it. Choose "Delete vault" in Settings and it's removed from the server right away, and from Cloudflare's database backups within 30 days. There is one exception: for a purchase that was refunded, a check value of its transaction number and the date of the refund stay, no longer tied to any vault, so that the same receipt can't be used again. Uninstalling the app or the extension alone doesn't delete what's on the server.
 
 You can also view, change and export everything in Settings at any time. We don't know which vault belongs to whom, so we can't look one up or delete one by name or email.
 
