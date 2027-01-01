@@ -20,7 +20,7 @@ export default defineConfig(({ mode }) => {
         runWorkerFirst: ["/api/*"],
       },
       // Runs next to the database: a request crosses the ocean once, however many questions it asks there.
-      placement: { region: "aws:ap-northeast-1" },
+      placement: { region: "aws:ap-east-1" },
       // Error logs only. Invocation logs would record who synced when.
       observability: { enabled: true, redactQueryString: true, logs: { enabled: true, invocationLogs: false } },
       env: {

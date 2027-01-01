@@ -51,6 +51,10 @@ npx cf deploy
 - 响应里有 `content-security-policy` 和 `strict-transport-security`。
 - 用真的指纹创建一个保险箱，存一把假的 key，再换一台设备打开。
 
+服务器代码放在香港（`cloudflare.config.ts` 里的 `placement`），离数据库最近。2027-01-01 比过东京、新加坡和香港，香港访问数据库最快。
+
+从中国大陆访问，免费版会把请求送到洛杉矶，一个来回要 1 到 15 秒，这是线路问题，改代码解决不了。应用因此尽量不等网络：网页和加密副本都在本机，登录过的设备碰一下就打开，同步在后台进行。第一次打开网页、第一次登录和同步仍然要走这条线路。
+
 `tokendance.life` 开着 Bot Fight Mode，Cloudflare 会往网页里加一段自己的脚本。`public/_headers` 里的 `no-transform` 让它不加，新增页面时要一起写上。它也可能拦住 iOS 应用的请求，免费版不能单独放行一个子域名，真的拦到了，只能整个关掉，或者换到单独的域名。
 
 出问题时，在 Cloudflare 后台这个 Worker 的 Deployments 页回到上一个版本。数据库的改动不会跟着回退。
