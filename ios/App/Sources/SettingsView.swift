@@ -21,12 +21,14 @@ struct SettingsView: View {
                         if model.plan.isPaid {
                             LabeledContent("终身版", value: "已解锁")
                         } else {
-                            LabeledContent("免费版", value: model.plan.limit.map { "\(model.items.count) / \($0) 把" } ?? "")
+                            LabeledContent("免费版", value: model.plan.limit.map { "\(model.items.count) / \($0) 把" } ?? "\(model.items.count) 把")
                             Button("解锁终身版") { model.showPaywall = true }
                             Button("恢复购买") { Task { await model.restorePurchases() } }
                         }
                     } header: {
                         Text("方案")
+                    } footer: {
+                        if !model.plan.isPaid { Text("终身版一次买断，不限数量。在 iPhone 上买了，网页和浏览器插件也一起解锁。") }
                     }
                 }
                 Section {

@@ -74,17 +74,17 @@ public struct VaultList: Codable, Sendable { public var vaults: [VaultInfo] }
 
 /// GET /api/plan. While the server doesn't know it yet (404), there's no limit.
 public struct Plan: Codable, Sendable, Equatable {
-    /// "free" or "lifetime".
+    /// "free" or "lifetime". "none" only here, for a server from before plans (404).
     public var plan: String
     /// How many item records the free plan keeps, archived ones included. nil: no limit, which is
     /// also what everyone gets before plans are on sale.
     public var limit: Int?
 
     public init(plan: String, limit: Int?) { self.plan = plan; self.limit = limit }
-    public static let unlimited = Plan(plan: "free", limit: nil)
+    public static let unlimited = Plan(plan: "none", limit: nil)
     public var isPaid: Bool { plan == "lifetime" }
-    /// Plans are on sale (or this vault has one): show them. Otherwise nothing about paying shows.
-    public var offered: Bool { isPaid || limit != nil }
+    /// The server knows plans: the lifetime unlock can be bought, even before the limit is on.
+    public var offered: Bool { plan != "none" }
     /// Whether a vault with `count` keys may take `adding` more.
     public func allows(_ count: Int, adding: Int = 1) -> Bool { isPaid || limit.map { count + adding <= $0 } ?? true }
 }

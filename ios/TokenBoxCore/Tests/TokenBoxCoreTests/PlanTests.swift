@@ -12,6 +12,7 @@ struct PlanTests {
         #expect(Plan.unlimited.allows(10_000))
         #expect(!Plan.unlimited.offered)
         #expect(free.offered)
+        #expect(Plan(plan: "free", limit: nil).offered)
         #expect(Plan(plan: "lifetime", limit: nil).offered)
     }
 }
