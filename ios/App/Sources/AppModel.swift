@@ -101,70 +101,60 @@ final class AppModel {
     }
 
     /// Opening from the lock screen. The vault is already on this phone, so the touch unwraps it
-    /// right here and the list shows at once; signing in to sync happens behind it. Only a phone
-    /// whose copy can't be opened locally waits on the server first.
+    /// right here and the list shows at once, with the session kept on the phone. When a
+    /// challenge is ready, the same touch renews that session in the background. Only a phone
+    /// with nothing it can open by itself waits on the server first.
     func unlock() async {
         await run {
-            let challenge = await self.account.hasStoredSession() ? nil : await self.takeChallenge()
-            if let here = try await self.account.unlockHere(challenge: challenge) {
-                let rawKey = here.opened.rawKey
-                await self.enter(here.opened)
-                if !here.signedIn, challenge != nil { Task { await self.finishSignIn(here.pk, rawKey: rawKey) } }
-                return
+            if await self.account.canOpenHere() {
+                let challenge = self.takeChallenge()
+                if let here = try await self.account.unlockHere(challenge: challenge) {
+                    let rawKey = here.opened.rawKey
+                    await self.enter(here.opened)
+                    if let proof = here.proof { Task { await self.prove(proof, rawKey: rawKey) } }
+                    return
+                }
             }
             await self.enter(try await self.account.signIn())
         }
     }
 
-    private func finishSignIn(_ pk: PasskeyResult, rawKey: Data) async {
-        do {
-            try await account.finishSignIn(pk, rawKey: rawKey)
-            await syncNow()
-        } catch let e as ApiError where e.code == "unknown-passkey" {
-            message = Self.describe(e)
-        } catch {
-            // Stays "signed out": the sync bar offers one more touch.
-            syncState = .signedOut
+    private func prove(_ pk: PasskeyResult, rawKey: Data) async {
+        switch await account.prove(pk, rawKey: rawKey) {
+        case .renewed: await syncNow()
+        case .passkeyRemoved:
+            lock()
+            phase = await account.canOpenHere() ? .locked : .welcome
+            message = "这个 passkey 已经从保险箱里移除，不能再用它打开。可以换一个 passkey，或者用恢复码。"
+        case .unchanged: break
         }
     }
 
     // MARK: a sign-in challenge held ready
 
     @ObservationIgnored private var challenge: (value: Data, at: Date)?
-    @ObservationIgnored private var fetchingChallenge: Task<Data?, Never>?
+    @ObservationIgnored private var fetchingChallenge: Task<Void, Never>?
 
-    /// Fetch a challenge while the lock screen is up, so the touch doesn't wait for the network.
+    /// Fetch a challenge while the lock screen is up, when the session wants renewing (or there is
+    /// none), so the touch can be shown to the server without waiting for it.
     func prepareUnlock() {
         guard phase == .locked, fetchingChallenge == nil else { return }
         if let c = challenge, Date().timeIntervalSince(c.at) < 300 { return }
         fetchingChallenge = Task { [weak self] in
-            guard let self else { return nil }
-            // Still signed in on this phone: the touch needs no challenge.
-            if await self.account.hasStoredSession() { self.fetchingChallenge = nil; return nil }
-            let value = try? await self.account.loginChallenge()
-            if let value { self.challenge = (value, Date()) }
+            guard let self else { return }
+            if await self.account.wantsChallenge(), let value = try? await self.account.loginChallenge() {
+                self.challenge = (value, Date())
+            }
             self.fetchingChallenge = nil
-            return value
         }
     }
 
-    /// A fresh challenge, or nil (open locally, sign in later) if the network is slow.
-    private func takeChallenge() async -> Data? {
-        if let c = challenge, Date().timeIntervalSince(c.at) < 480 {
-            challenge = nil
-            return c.value
-        }
-        challenge = nil
-        let running = fetchingChallenge ?? Task { [weak self] in try? await self?.account.loginChallenge() }
-        let value = await withTaskGroup(of: Data?.self) { group in
-            group.addTask { await running.value }
-            group.addTask { try? await Task.sleep(for: .seconds(2)); return nil }
-            let first = await group.next() ?? nil
-            group.cancelAll()
-            return first
-        }
-        challenge = nil
-        return value
+    /// The challenge if it's here and fresh (the server keeps one for 10 minutes). Never waited for:
+    /// without one the touch opens the vault all the same, and the next one renews.
+    private func takeChallenge() -> Data? {
+        defer { challenge = nil }
+        guard let c = challenge, Date().timeIntervalSince(c.at) < 480 else { return nil }
+        return c.value
     }
 
     func recover(code: String) async -> Bool {

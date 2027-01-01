@@ -141,6 +141,7 @@ public struct Account: Sendable {
         } catch is OfflineError {
             return try await unlockWith(pk.id, pk.prf)
         } catch let e as ApiError where e.code == "unknown-passkey" {
+            await forgetPasskey(pk.id)
             await passkeys.forget(rpId: o.rpId, credentialId: pk.id)
             throw e
         }
@@ -153,44 +154,66 @@ public struct Account: Sendable {
         return try Encoding.fromB64url(o.challenge)
     }
 
+    /// Whether this phone holds a copy that a touch can open by itself.
+    public func canOpenHere() async -> Bool { !((try? await cache.readMeta())?.keyWraps.isEmpty ?? true) }
+
+    /// Whether the lock screen should fetch a challenge, so the next touch renews the session.
+    public func wantsChallenge() async -> Bool {
+        guard let s = try? await cache.readMeta()?.session, Date().timeIntervalSince1970 * 1000 < s.ends else { return true }
+        return s.wantsRenewal
+    }
+
     /// The fast way in when this phone already holds the vault: one touch, the key is unwrapped
-    /// here and the vault opens at once, signed in with the session kept on this phone. Without
-    /// one, a challenge from `loginChallenge` makes the same touch a sign-in: hand `pk` to
-    /// `finishSignIn` in the background. Nil when there is nothing on this phone to open.
-    public func unlockHere(challenge: Data?) async throws -> (opened: Opened, pk: PasskeyResult, signedIn: Bool)? {
+    /// here and the vault opens at once, signed in with the session kept on this phone if it is
+    /// still good. With a challenge from `loginChallenge`, the same touch can also be shown to the
+    /// server: pass `proof` to `prove` in the background. Nil when there is nothing here to open.
+    public func unlockHere(challenge: Data?) async throws -> (opened: Opened, proof: PasskeyResult?)? {
         guard let meta = try await cache.readMeta(), !meta.keyWraps.isEmpty else { return nil }
         let pk = try await passkeys.use(rpId: meta.rpId, challenge: challenge, allow: Array(meta.keyWraps.keys))
         let opened = try await unlockWith(pk.id, pk.prf)
-        if let token = try await storedSession(rawKey: opened.rawKey) {
-            await api.setToken(token)
-            try await usedSession()
-            let id = pk.id
-            Task { _ = try? await api.call(.POST, "/session", KeepBody(passkey: id)) as Empty }
-            return (opened, pk, true)
+        await api.setToken(try await storedSession(rawKey: opened.rawKey))
+        return (opened, challenge == nil ? nil : pk)
+    }
+
+    struct RenewBody: Encodable, Sendable { var response: JSONValue; var renew: Bool }
+
+    public enum Proven: Sendable { case renewed, unchanged, passkeyRemoved }
+
+    /// Show the server the touch that just opened the vault. Only this renews the session, and
+    /// the old one is ended, so a stolen copy of it is worth nothing from then on. The renewed
+    /// session can sync but can't change the ways in. Other failures leave things as they were.
+    public func prove(_ pk: PasskeyResult, rawKey: Data) async -> Proven {
+        do {
+            let meta = try await cache.readMeta()
+            let s: SessionResponse = try await api.call(.POST, "/login", RenewBody(response: pk.response, renew: true))
+            guard s.accountId == meta?.accountId else { return .unchanged }
+            try await keepSession(s.token, rawKey: rawKey, accountId: s.accountId)
+            // Still on the old token: end it, then switch.
+            if await api.hasToken() { _ = try? await api.call(.POST, "/logout", Empty()) as Empty }
+            await api.setToken(s.token)
+            return .renewed
+        } catch let e as ApiError where e.code == "unknown-passkey" {
+            await forgetPasskey(pk.id)
+            return .passkeyRemoved
+        } catch {
+            return .unchanged
         }
-        return (opened, pk, false)
     }
 
-    struct KeepBody: Encodable, Sendable { var passkey: String }
-
-    /// Whether a touch will open this phone's copy signed in, with no server in between.
-    public func hasStoredSession() async -> Bool {
-        guard let s = try? await cache.readMeta()?.session else { return false }
-        return Date().timeIntervalSince1970 * 1000 < s.ends
+    /// The server doesn't know this passkey any more: it was removed, or the vault was deleted.
+    /// It shouldn't open what's left on this phone either.
+    public func forgetPasskey(_ id: String) async {
+        guard var meta = try? await cache.readMeta(), meta.keyWraps[id] != nil else { return }
+        meta.keyWraps[id] = nil
+        meta.session = nil
+        try? await cache.writeMeta(meta)
+        await api.setToken(nil)
+        await passkeys.forget(rpId: meta.rpId, credentialId: id)
     }
 
-    /// Turn the touch from `unlockHere` into a session, without another touch.
-    public func finishSignIn(_ pk: PasskeyResult, rawKey: Data) async throws {
-        let meta = try await cache.readMeta()
-        let s: SessionResponse = try await api.call(.POST, "/login", LoginBody(response: pk.response))
-        guard s.accountId == meta?.accountId else { throw WrongVaultError() }
-        await api.setToken(s.token)
-        try await remember(s, keyWraps: [pk.id: s.keyWrap!])
-        try await keepSession(s.token, rawKey: rawKey, accountId: s.accountId)
-    }
-
-    /// The server said this phone is signed out (401): forget the stored session, so the next
-    /// touch signs in again, and a phone whose passkey was removed can't get back in.
+    /// The server said this phone is signed out (401): forget only the stored session, so the
+    /// next touch signs in again. Removing any passkey signs every device out, so this is no
+    /// reason to forget this phone's passkey.
     public func dropSession() async {
         await api.setToken(nil)
         if var meta = try? await cache.readMeta(), meta.session != nil {
@@ -202,19 +225,13 @@ public struct Account: Sendable {
     private func keepSession(_ token: String, rawKey: Data, accountId: String) async throws {
         guard var meta = try await cache.readMeta(), meta.accountId == accountId else { return }
         let now = Date().timeIntervalSince1970 * 1000
-        meta.session = StoredSession(sealed: try VaultCrypto.sealSession(token, rawKey: rawKey, accountId: accountId), since: now, used: now)
+        meta.session = StoredSession(sealed: try VaultCrypto.sealSession(token, rawKey: rawKey, accountId: accountId), since: now)
         try await cache.writeMeta(meta)
     }
 
     private func storedSession(rawKey: Data) async throws -> String? {
         guard let meta = try await cache.readMeta(), let s = meta.session, Date().timeIntervalSince1970 * 1000 < s.ends else { return nil }
         return try? VaultCrypto.openSession(s.sealed, rawKey: rawKey, accountId: meta.accountId)
-    }
-
-    private func usedSession() async throws {
-        guard var meta = try await cache.readMeta(), meta.session != nil else { return }
-        meta.session!.used = Date().timeIntervalSince1970 * 1000
-        try await cache.writeMeta(meta)
     }
 
     /// Unlock the copy on this phone without the server. Sync needs a full sign-in later.

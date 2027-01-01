@@ -15,6 +15,7 @@ actor FakeServer: ServerAPI {
 
     func setToken(_ t: String?) { token = t }
     func hasToken() -> Bool { token != nil }
+    func removePasskey(_ id: String) { keyWraps[id] = nil }
     func goOffline(_ v: Bool) { offline = v }
     func dropNext() { dropNextReply = true }
     func rev(_ id: String) -> Int? { rows[id]?.record.rev }
@@ -51,6 +52,8 @@ actor FakeServer: ServerAPI {
             keyWraps[id] = ("acct", kw)
             recovery[json["recoveryAuth"]!.string!] = ("acct", rw)
             out = SessionResponse(token: "t", accountId: "acct", rpId: "example.com", keyWrap: kw, recoveryWrap: rw)
+        case (.POST, "/logout"):
+            out = [String: String]()
         case (.POST, "/login/options"):
             out = ["challenge": "AAAA", "rpId": "example.com"]
         case (.POST, "/login"):
@@ -213,27 +216,34 @@ func item(_ title: String, secret: String) -> Item {
         // Nothing on a new phone: the fast way has nothing to open.
         #expect(try await Account(api: server, cache: MemoryCache(), passkeys: pks, appName: "Test").unlockHere(challenge: nil) == nil)
 
-        // Sign-up left a session on the phone, sealed with the vault key: a touch opens signed in.
-        #expect(await phone.hasStoredSession())
+        // Sign-up left a session on the phone, sealed with the vault key: a touch opens signed in,
+        // and a fresh session wants no renewal, so the lock screen fetches nothing.
+        #expect(await phone.wantsChallenge() == false)
         let again = try #require(try await phone.unlockHere(challenge: nil))
-        #expect(again.signedIn)
+        #expect(again.proof == nil)
         #expect(await server.hasToken())
         try await syncOnce(api: server, cache: phone.cache, vault: again.opened.vault)
 
-        // The server signed this phone out: the touch still opens the copy here, and the same
-        // touch signs in again when it came with a challenge.
+        // Signed out by the server: the touch still opens the copy here; with a challenge the
+        // same touch renews the session.
         await phone.dropSession()
-        #expect(await phone.hasStoredSession() == false)
         #expect(try await phone.cache.readMeta()?.session == nil)
-        let challenge = try await phone.loginChallenge()
-        let here = try #require(try await phone.unlockHere(challenge: challenge))
-        #expect(here.signedIn == false)
+        #expect(await phone.wantsChallenge())
+        let here = try #require(try await phone.unlockHere(challenge: try await phone.loginChallenge()))
         #expect(try await here.opened.vault.items().first?.secret == "s")
         #expect(await server.hasToken() == false)
-        try await phone.finishSignIn(here.pk, rawKey: here.opened.rawKey)
+        let proof = try #require(here.proof)
+        #expect(await phone.prove(proof, rawKey: here.opened.rawKey) == .renewed)
         #expect(await server.hasToken())
-        #expect(await phone.hasStoredSession())
+        #expect(await phone.wantsChallenge() == false)
         try await syncOnce(api: server, cache: phone.cache, vault: here.opened.vault)
+
+        // The passkey was removed elsewhere: this phone forgets it and can't open with it.
+        await server.removePasskey(proof.id)
+        let last = try #require(try await phone.unlockHere(challenge: try await phone.loginChallenge()))
+        #expect(await phone.prove(try #require(last.proof), rawKey: last.opened.rawKey) == .passkeyRemoved)
+        #expect(await phone.canOpenHere() == false)
+        #expect(try await phone.cache.readMeta()?.session == nil)
     }
 
     @Test func refusesToDropUnsyncedEditsOfAnotherVault() async throws {

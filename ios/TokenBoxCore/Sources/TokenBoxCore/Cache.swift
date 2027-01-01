@@ -21,12 +21,13 @@ public struct CacheMeta: Codable, Sendable, Equatable {
 
 public struct StoredSession: Codable, Sendable, Equatable {
     public var sealed: Sealed
-    /// When the server last checked a passkey or the recovery code, and when the vault was last opened (ms).
+    /// When the server last checked a passkey or the recovery code (ms).
     public var since: Double
-    public var used: Double
 
-    /// Same rule as sessionEnds in src/shared/protocol.ts: 30 days unused, 90 at most.
-    public var ends: Double { min(used + 30 * Self.day, since + 90 * Self.day) }
+    /// SESSION_LIFE in src/shared/protocol.ts: 30 days after the server last checked a passkey.
+    public var ends: Double { since + 30 * Self.day }
+    /// RENEW_AFTER in src/core/session.ts: a session this fresh isn't renewed on every touch.
+    public var wantsRenewal: Bool { Date().timeIntervalSince1970 * 1000 - since > 12 * 3_600_000 }
     static let day: Double = 86_400_000
 }
 
