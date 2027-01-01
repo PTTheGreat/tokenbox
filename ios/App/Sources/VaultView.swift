@@ -110,22 +110,26 @@ struct VaultView: View {
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: String.self) { id in ItemDetailView(id: id) }
             .toolbar {
+                // One button a side leaves the middle to the name, which fits in full even on an SE.
                 ToolbarItem(placement: .topBarLeading) {
-                    // The navigation title already names the app; a wordmark here shrinks to unreadable.
-                    Image("logo").resizable().scaledToFit().frame(width: 24, height: 24)
-                        .accessibilityLabel(AppConfig.appName)
-                }
-                ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("设置")
-                    Button { model.lock() } label: { Image(systemName: "lock") }.accessibilityLabel("锁上")
-                    // Reads the clipboard only when tapped, with no prompt: copy a key anywhere, tap, done.
-                    PasteButton(payloadType: String.self) { strings in
-                        if let s = strings.first { model.offer(s) }
-                    }
-                    .labelStyle(.iconOnly).buttonBorderShape(.circle).tint(.ksAccent)
-                    Button { adding = model.canAdd() } label: { Label("添加", systemImage: "plus") }
-                        .labelStyle(.titleAndIcon).buttonStyle(.bordered).tint(.ksInk)
                 }
+                ToolbarItem(placement: .principal) {
+                    HStack(spacing: 6) {
+                        Image("logo").resizable().scaledToFit().frame(width: 22, height: 22)
+                        Text(AppConfig.appName).font(.headline).foregroundStyle(Color.ksInk)
+                    }
+                    .fixedSize()
+                    .accessibilityElement(children: .combine)
+                    .accessibilityAddTraits(.isHeader)
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { model.lock() } label: { Image(systemName: "lock") }.accessibilityLabel("锁上")
+                }
+            }
+            // Saving a key is the main thing people do here, so it sits under the thumb, not in the bar.
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                if !model.items.isEmpty { AddBar(adding: $adding) }
             }
             .onChange(of: chips.map(\.1)) { _, labels in
                 // A tag that no longer exists can't stay selected.
@@ -137,7 +141,7 @@ struct VaultView: View {
                         .padding(.horizontal, 16).padding(.vertical, 10)
                         .foregroundStyle(Color.ksOnPrimary)
                         .background(Color.ksPrimary, in: Capsule())
-                        .padding(.bottom, 24)
+                        .padding(.bottom, model.items.isEmpty ? 24 : 92)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
                 }
             }
@@ -164,6 +168,38 @@ struct VaultView: View {
             }
             #endif
         }
+    }
+}
+
+/// Paste and Add, side by side at the bottom of the list.
+struct AddBar: View {
+    @Environment(AppModel.self) private var model
+    @Binding var adding: Bool
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Spacer(minLength: 0)
+            // Reads the clipboard only when tapped, with no prompt: copy a key anywhere, tap, done.
+            PasteButton(payloadType: String.self) { strings in
+                if let s = strings.first { model.offer(s) }
+            }
+            .labelStyle(.titleAndIcon)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .tint(.ksAccent)
+            Button { adding = model.canAdd() } label: {
+                Label("添加", systemImage: "plus").padding(.horizontal, 4)
+            }
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .tint(.ksInk)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 10)
+        .padding(.bottom, 8)
+        .background(.bar)
     }
 }
 
@@ -244,8 +280,9 @@ struct ItemRow: View {
             }
             Spacer(minLength: 8)
             if let d = item.daysToExpiry(), d <= 30 {
-                Text(d < 0 ? "已过期" : "\(d) 天后到期")
-                    .font(.caption2.weight(.medium))
+                Text(d < 0 ? "已过期" : d == 0 ? "今天到期" : "剩 \(d) 天")
+                    .font(.caption2.weight(.medium)).fixedSize()
+                    .accessibilityLabel(d < 0 ? "已过期" : "\(d) 天后到期")
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(d < 0 ? Color.ksBadSoft : .ksWarnSoft, in: Capsule())
                     .foregroundStyle(d < 0 ? Color.ksBad : .ksWarn)
