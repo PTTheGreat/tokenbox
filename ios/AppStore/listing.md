@@ -1,9 +1,9 @@
 # KeySquirrel: App Store listing
 
-Everything App Store Connect asks for, ready to paste. Domain-dependent URLs assume the final
-`keysquirrel.dev`. Until it's bought the app runs on `keysquirrel.tokendance.life`
-(ios/Config/App.xcconfig); use that host in the URLs for a TestFlight build. Passkeys made on the
-interim domain won't open on the final one, so don't ship to the public on it.
+Everything App Store Connect asks for, ready to paste. The app ships on
+`keysquirrel.tokendance.life` for good (Tim's choice, 2027-01-01), so passkeys stay bound to it.
+Should the domain ever change, the site's /.well-known/webauthn can name the new origin (see
+docs/launch.md) and the app lists both domains under Associated Domains.
 
 ## App information
 
@@ -17,10 +17,11 @@ interim domain won't open on the final one, so don't ship to the public on it.
 | Secondary category | Productivity |
 | Age rating | 4+ (no objectionable content; answer "No" to every question) |
 | Price | Free |
-| Privacy policy URL | https://keysquirrel.dev/privacy |
-| Support URL | https://keysquirrel.dev/support |
-| Marketing URL | https://keysquirrel.dev |
-| Copyright | 2026 + the operator name in site.config.ts (OPERATOR) |
+| Privacy policy URL | https://keysquirrel.tokendance.life/privacy |
+| Support URL | https://keysquirrel.tokendance.life/support |
+| Marketing URL | https://keysquirrel.tokendance.life |
+| Copyright | 2027 TokenDance |
+| Availability | Every storefront except China mainland for now: it needs an ICP filing number (and, from 2027-01-31, the AI-content declaration). Add it once filed. |
 
 ## 简体中文
 
@@ -118,9 +119,11 @@ is set to NO in Info.plist, so no annual self-classification report is needed fo
 > KeySquirrel has no username or password. To try it, tap "用 passkey 创建保险箱" (Create a vault
 > with a passkey) on a device signed in to iCloud with iCloud Keychain on, and confirm with Face ID
 > or Touch ID. A recovery code is shown once; tick the box and continue. Then tap "+ 添加" and paste
-> any text as a key (for example sk-proj-reviewtest0123456789abcdef).
+> any text as a key (for example sk-proj-reviewtest0123456789abcdef). The paste button at the
+> top right saves whatever key is on the clipboard, and the Share sheet in other apps offers
+> "KeySquirrel" for text that contains a key.
 >
-> The same vault opens on https://keysquirrel.dev with the same passkey. Account deletion is in
+> The same vault opens on https://keysquirrel.tokendance.life with the same passkey. Account deletion is in
 > Settings (gear icon) → 删除账号和所有数据.
 
 No demo account is needed: anyone can create a vault in seconds, and a shared account would need
@@ -144,10 +147,10 @@ or the system Paste button shows as disabled. Suggested order and captions:
 
 ## Before submitting
 
-- [ ] Domain bought, site and sync server deployed, `/.well-known/apple-app-site-association`
-      lists `<TEAMID>.dev.keysquirrel.app`
-- [ ] `/privacy` and `/support` pages live on the site
-- [ ] Sign up on the web, open the same vault in the app on a real iPhone (checks PRF salt handling)
+- [x] Site and sync server deployed, `/.well-known/apple-app-site-association`
+      lists `4JJNG29W5T.dev.keysquirrel.app`
+- [x] `/privacy` and `/support` pages live on the site
+- [x] Sign up on the web, open the same vault in the app on a real iPhone (build 3)
 - [ ] App Store Connect record created with the bundle id above
 - [ ] Archive with the Release configuration and upload from Xcode (Product → Archive)
 - [ ] Tim approves submitting for review
