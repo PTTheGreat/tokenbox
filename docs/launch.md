@@ -46,7 +46,8 @@ npx cf deploy
 
 域名的 DNS 和证书由 Cloudflare 自动配好，可能要等几分钟。之后检查：
 
-- 首页、`/privacy`、`/security`、`/support` 都能打开。
+- 介绍页 `/`、保险箱 `/app`、`/privacy`、`/security`、`/security-details`、`/support` 都能打开。
+- 介绍页上的插件能下载，版本和网站一致。它在部署时自动打包。插件上架以后，把 `src/ui/Landing.tsx` 里的下载按钮换成商店链接。
 - `/.well-known/apple-app-site-association` 返回 200 和 `application/json`，没有跳转。
 - 响应里有 `content-security-policy` 和 `strict-transport-security`。
 - 用真的指纹创建一个保险箱，存一把假的 key，再换一台设备打开。

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { wipe } from "../core/encoding";
 import type { Opened } from "../core/session";
 import { Syncer } from "../core/sync";
@@ -11,6 +11,8 @@ import { Shell } from "./Shell";
 
 type Stage =
   | { at: "loading" | "welcome" | "locked" | "recover" }
+  /** The website's front page, on a device that has a vault. Without one it's "welcome". */
+  | { at: "home" }
   | { at: "code"; opened: Opened; code: string }
   | { at: "add-here"; opened: Opened; why: "scanned" | "recovered" }
   | { at: "open"; vault: Vault; syncer: Syncer };
@@ -36,6 +38,15 @@ function Main() {
   current.current = open?.vault ?? null;
   const waiting = useRef(false);
   waiting.current = stage.at === "locked" || stage.at === "welcome";
+
+  // The website introduces itself at "/", and the vault lives at "/app".
+  useLayoutEffect(() => {
+    if (platform.kind !== "web" || stage.at === "loading") return;
+    document.getElementById("still")?.remove();
+    const front = stage.at === "home" || stage.at === "welcome";
+    if (front === (location.pathname === "/app")) history.replaceState(null, "", front ? "/" : "/app");
+    document.title = front ? `KeySquirrel | ${t.hero_1}${t.hero_2}` : "KeySquirrel";
+  }, [platform, stage.at, t]);
 
   /** The raw key is wiped here: from now on only a non-extractable copy exists. */
   const enter = useCallback(
@@ -96,7 +107,7 @@ function Main() {
     if (platform.intent === "open") account.prepared = (await platform.relay?.take("number")) ?? null;
     const kept = platform.intent ? null : await platform.session?.load();
     if (meta && kept) return enter(await account.resume(kept.rawKey, kept.token));
-    setStage({ at: meta ? "locked" : "welcome" });
+    setStage({ at: !meta ? "welcome" : platform.kind === "web" && location.pathname !== "/app" ? "home" : "locked" });
   }, [account, enter, platform]);
   useEffect(() => void look(), [look]);
 
@@ -147,8 +158,9 @@ function Main() {
   switch (stage.at) {
     case "loading":
       return null;
+    case "home":
     case "welcome":
-      return platform.kind === "web" ? <Landing onCreate={create} onOpen={signIn} onRecover={toRecover} /> : <Welcome onCreate={create} onOpen={signIn} onRecover={toRecover} />;
+      return platform.kind === "web" ? <Landing has={stage.at === "home"} onCreate={create} onOpen={signIn} onRecover={toRecover} /> : <Welcome onCreate={create} onOpen={signIn} onRecover={toRecover} />;
     case "locked":
       return (
         <Unlock

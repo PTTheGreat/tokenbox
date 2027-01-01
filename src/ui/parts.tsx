@@ -106,12 +106,11 @@ export function explain(e: unknown, t: T): string {
 }
 
 /** The website's own pages. They follow the language of the app you came from. */
-export function DocLink({ to }: { to: "privacy" | "security" | "support" }) {
+export function DocLink({ to, children }: { to: "privacy" | "security" | "support"; children?: ReactNode }) {
   const { t, lang, platform } = useApp();
-  return <a href={`${platform.base}/${to}?lang=${lang}`} target={platform.kind === "web" ? undefined : "_blank"} rel="noreferrer">{t[`doc_${to}`]}</a>;
+  return <a href={`${platform.base}/${to}?lang=${lang}`} target={platform.kind === "web" ? undefined : "_blank"} rel="noreferrer">{children ?? t[`doc_${to}`]}</a>;
 }
 
-/** Run one async action at a time and keep its error for display. */
 /**
  * While a passkey button is on screen, keep what its prompt needs at hand, so the prompt appears on the click itself.
  * False while that is still on its way. The extension's popup does it for the window that will ask.
@@ -148,6 +147,7 @@ export function useReady(need: Need | null): boolean {
   return ready;
 }
 
+/** Run one async action at a time and keep its error for display. */
 export function useAction() {
   const { t } = useApp();
   const [busy, setBusy] = useState(false);

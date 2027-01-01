@@ -4,6 +4,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { pages } from "./scripts/pages.ts";
+import { landing, trial } from "./scripts/site.ts";
 
 /** Writes sw.js with the list of files this build needs offline. */
 function offline(): Plugin {
@@ -13,7 +14,7 @@ function offline(): Plugin {
     applyToEnvironment: (env) => env.name === "client",
     generateBundle(_, bundle) {
       const built = Object.keys(bundle).filter((f) => /\.(js|css|svg)$/.test(f) || /geist.*-latin-wght.*\.woff2$/.test(f));
-      const files = ["/", "/manifest.webmanifest", "/icons/icon.svg", ...built.filter((f) => !f.endsWith(".svg")).map((f) => `/${f}`)];
+      const files = ["/", "/app", "/page.js", "/manifest.webmanifest", "/icons/icon.svg", ...built.filter((f) => !f.endsWith(".svg")).map((f) => `/${f}`)];
       const later = built.filter((f) => f.endsWith(".svg")).map((f) => `/${f}`);
       const source = readFileSync(new URL("src/web/sw.js", import.meta.url), "utf8");
       const version = createHash("sha256").update(source + files.join() + later.join()).digest("hex").slice(0, 10);
@@ -23,9 +24,9 @@ function offline(): Plugin {
 }
 
 // The website and its server, together. `npm run dev` runs both, with a local database.
-export default defineConfig({
-  plugins: [react(), cloudflare(), pages(), offline()],
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), cloudflare(), pages(), landing(), trial(mode), offline()],
   server: { port: 5173, strictPort: true },
   preview: { port: 5173, strictPort: true },
   build: { target: "es2022", assetsInlineLimit: 0 },
-});
+}));

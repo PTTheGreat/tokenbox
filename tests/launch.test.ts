@@ -9,7 +9,7 @@ describe("what has to be right before launch", () => {
   });
 
   it("has privacy, security and help pages in both languages, with every blank filled in", () => {
-    expect(PAGES).toEqual(["privacy", "security", "support"]);
+    expect(PAGES).toEqual(["privacy", "security", "support", "security-details"]);
     for (const p of PAGES) {
       const page = html(p);
       expect(page).toContain('<article lang="zh-CN">');

@@ -1,5 +1,5 @@
 /**
- * Exports the brand as files: the icons in public/icons, and with a folder argument the full kit
+ * Exports the brand as files: the icons in public/icons, the picture for shared links, and with a folder argument the full kit
  * for other apps and stores.
  *
  *   node scripts/brand.mjs [folder]
@@ -47,6 +47,12 @@ for (const size of [16, 32]) await png(`${icons}toolbar-${size}.png`, svg("0 0 1
 // iOS and Android cut their own corners.
 await png(`${icons}icon-180.png`, icon(0.68, 0), 180);
 await png(`${icons}icon-maskable-512.png`, icon(0.56, 0), 512);
+
+// What a chat shows when someone shares the address.
+const inside = (source, x, y, width, height) => source.replace("<svg ", `<svg x="${x}" y="${y}" width="${width}" height="${height}" `);
+const words = svg(`0 0 ${WORDMARK.width} ${WORDMARK.height}`, `<path fill="#fff" d="${WORDMARK.d}"/>`);
+const card = `<rect width="1200" height="630" fill="${COLORS.forest}"/>${inside(draw(SITTING, COLORS.forest), 118, 135, 410, 361)}${inside(words, 604, 272, 478, (478 * WORDMARK.height) / WORDMARK.width)}`;
+await png(new URL("../public/og.png", import.meta.url).pathname, svg("0 0 1200 630", card), 1200, 630);
 
 const kit = process.argv[2];
 if (kit) {

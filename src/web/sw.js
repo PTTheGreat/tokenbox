@@ -36,8 +36,8 @@ self.addEventListener("fetch", (e) => {
   if (e.request.mode === "navigate") {
     // The app comes from the device. After each visit the browser checks for a newer sw.js, which brings the
     // newer app with it for the next one. Other pages are the newest when online, and the app when not.
-    const saved = () => caches.match("/");
-    e.respondWith(url.pathname === "/" ? saved().then((hit) => hit ?? fetch(e.request)) : fetch(e.request).catch(saved));
+    const app = url.pathname === "/" || url.pathname === "/app";
+    e.respondWith(app ? caches.match(url.pathname).then((hit) => hit ?? fetch(e.request)) : fetch(e.request).catch(() => caches.match("/")));
   } else {
     e.respondWith(
       caches.match(e.request).then(async (hit) => {

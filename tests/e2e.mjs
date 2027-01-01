@@ -147,6 +147,12 @@ try {
   let code = "";
 
   console.log("first device");
+  await check("the vault's own address shows the front page when there is no vault", async () => {
+    await a.page.goto(`${BASE}/app`);
+    await a.page.getByRole("button", { name: "用 passkey 创建保险箱" }).first().waitFor();
+    assert.equal(new URL(a.page.url()).pathname, "/");
+  });
+
   await check("create a vault with a passkey and see the recovery code once", async () => {
     await a.page.goto(BASE);
     await a.shot("01-landing");
@@ -154,7 +160,7 @@ try {
     await a.page.waitForTimeout(700);
     await a.shot("02-landing-server");
     await slowly(a, async () => {
-      await a.page.getByRole("button", { name: "用 passkey 创建保险箱" }).click();
+      await a.page.locator(".l-hero").getByRole("button", { name: "用 passkey 创建保险箱" }).click();
       code = await a.page.getByTestId("recovery-code").getAttribute("aria-label");
       await atOnce(a.page);
     });
@@ -271,6 +277,23 @@ try {
     await row(a.page, "客服机器人").waitFor();
   });
 
+  await check("the front page introduces it to everyone, and opens the vault with one touch", async () => {
+    await a.page.goto(BASE);
+    await a.page.getByRole("heading", { name: "Chrome 插件" }).waitFor();
+    assert.equal(await a.page.getByRole("button", { name: "用 passkey 创建保险箱" }).count(), 0);
+    await a.shot("09-front");
+    await a.page.locator(".l-hero").getByRole("button", { name: "打开我的保险箱" }).click();
+    await row(a.page, "客服机器人").waitFor();
+    assert.equal(new URL(a.page.url()).pathname, "/app");
+  });
+
+  await check("the extension to try is there, for this very site", async () => {
+    const { status, head, type } = await a.page.evaluate(() =>
+      fetch("/download/keysquirrel-extension.zip").then(async (r) => ({ status: r.status, type: r.headers.get("content-type"), head: [...new Uint8Array(await r.arrayBuffer()).slice(0, 2)] })),
+    );
+    assert.deepEqual([status, type, head], [200, "application/zip", [0x50, 0x4b]]);
+  });
+
   await check("on a slow network it opens at once, and syncs after", async () => {
     await addKey(b.page, fake("gsk_", 52, "slo1"), { title: "网慢时到的" });
     await b.page.getByRole("button", { name: "返回" }).click();
@@ -319,7 +342,7 @@ try {
 
   await check("locking in one tab locks the others", async () => {
     const tab = await a.ctx.newPage();
-    await tab.goto(BASE);
+    await tab.goto(`${BASE}/app`);
     await tab.getByRole("button", { name: "打开", exact: true }).waitFor();
     await tab.evaluate(() => new BroadcastChannel("keysquirrel").postMessage({ type: "locked" }));
     await a.page.getByRole("button", { name: "打开", exact: true }).click();
@@ -397,9 +420,22 @@ try {
   await check("explains itself and leaves no half-made vault", async () => {
     const old = await device("no prf", { prf: false });
     await old.page.goto(BASE);
-    await old.page.getByRole("button", { name: "用 passkey 创建保险箱" }).click();
+    await old.page.locator(".l-hero").getByRole("button", { name: "用 passkey 创建保险箱" }).click();
     await old.page.getByText("还不能用来打开保险箱").waitFor();
     await old.ctx.close();
+  });
+
+  console.log("before any script has run");
+  await check("the front page can be read, in your language, and breaks no rule of its own", async () => {
+    for (const [locale, text, other] of [["zh-CN", "我们打不开你的保险箱", "We can't open your vault"], ["en-US", "We can't open your vault", "我们打不开你的保险箱"]]) {
+      const d = await device(`still ${locale}`, { locale, serviceWorkers: "block" });
+      await d.page.route("**/assets/*.js", () => {});
+      await d.page.goto(BASE, { waitUntil: "commit" });
+      await d.page.getByText(text).waitFor();
+      assert.equal(await d.page.getByText(other).isVisible(), false);
+      assert.deepEqual(d.errors, []);
+      await d.ctx.close();
+    }
   });
 
   console.log("privacy");
@@ -437,7 +473,7 @@ try {
     await a.page.getByRole("button", { name: "删除", exact: true }).click();
     await a.page.getByLabel("输入“删除”确认").fill("删除");
     await a.page.getByRole("button", { name: "全部删除" }).click();
-    await a.page.getByRole("button", { name: "用 passkey 创建保险箱" }).waitFor();
+    await a.page.locator(".l-hero").getByRole("button", { name: "用 passkey 创建保险箱" }).waitFor();
   });
   console.log("all passed");
 } catch (e) {

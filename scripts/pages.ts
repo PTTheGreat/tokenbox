@@ -1,7 +1,7 @@
 /**
- * The website's written pages: /privacy, /security and /support. Each holds both languages, so one
+ * The website's written pages: /privacy, /security, /support and /security-details. Each holds both languages, so one
  * address suits the app stores, people without JavaScript, and everyone else (public/page.js picks one).
- * The text is Markdown in docs/site, and SECURITY.md for the English half of /security.
+ * The text is Markdown in docs/site, and SECURITY.md for the English half of /security-details.
  */
 import { readFileSync } from "node:fs";
 import { marked } from "marked";
@@ -15,11 +15,14 @@ const NAMES: Record<string, Record<Lang, string>> = {
   privacy: { zh: "隐私政策", en: "Privacy" },
   security: { zh: "安全说明", en: "Security" },
   support: { zh: "帮助", en: "Help" },
+  "security-details": { zh: "安全说明，技术版", en: "Security in detail" },
 };
 export const PAGES = Object.keys(NAMES);
+/** Linked from every page. The detailed one is linked from /security. */
+const MAIN = PAGES.filter((p) => p !== "security-details");
 
 const root = new URL("..", import.meta.url);
-const source = (page: string, lang: Lang) => readFileSync(new URL(page === "security" && lang === "en" ? "SECURITY.md" : `docs/site/${page}.${lang}.md`, root), "utf8");
+const source = (page: string, lang: Lang) => readFileSync(new URL(page === "security-details" && lang === "en" ? "SECURITY.md" : `docs/site/${page}.${lang}.md`, root), "utf8");
 
 const FACTS: Record<string, Record<Lang, string>> = {
   host: { zh: PRODUCTION_HOST ?? "localhost:5173", en: PRODUCTION_HOST ?? "localhost:5173" },
@@ -30,8 +33,20 @@ const FACTS: Record<string, Record<Lang, string>> = {
   },
 };
 
+/** One key on its way from one device to another, as each of them sees it. */
+function journey(lang: Lang): string {
+  const zh = lang === "zh";
+  const name = zh ? "博客的自动摘要" : "Blog summaries";
+  const device = (title: string) => `<li><b>${title}</b><p>${name}<code>sk-or-v1-9f3a…c41e</code></p></li>`;
+  return `<ol class="journey">
+${device(zh ? "你的电脑" : "Your computer")}
+<li class="server"><b>${zh ? "服务器" : "The server"}</b><p><code>q7Zk0vXc2mB9tLwE4uRy8NfHs1Jd6oPaT5gWi3KxMbV+CzDnQeUhAr/S</code></p></li>
+${device(zh ? "你的手机" : "Your phone")}
+</ol>`;
+}
+
 function article(page: string, lang: Lang): string {
-  const text = source(page, lang).replace(/\{\{(\w+)\}\}/g, (_, k: string) => FACTS[k][lang]);
+  const text = source(page, lang).replace(/\{\{(\w+)\}\}/g, (_, k: string) => (k === "journey" ? journey(lang) : FACTS[k][lang]));
   const html = (marked.parse(text, { async: false }) as string).replaceAll("<table>", '<div class="wide"><table>').replaceAll("</table>", "</table></div>");
   return `<article lang="${LANGS[lang]}">${html}</article>`;
 }
@@ -62,7 +77,7 @@ export const html = (page: string) => `<!doctype html>
       ${article(page, "zh")}
       ${article(page, "en")}
     </main>
-    <footer>${PAGES.map((p) => `<a href="/${p}"${p === page ? ' aria-current="page"' : ""}>${both(p)}</a>`).join("")}</footer>
+    <footer>${MAIN.map((p) => `<a href="/${p}"${p === page ? ' aria-current="page"' : ""}>${both(p)}</a>`).join("")}</footer>
   </body>
 </html>
 `;
@@ -73,7 +88,7 @@ export function pages(): Plugin {
     applyToEnvironment: (env) => env.name === "client",
     configureServer(server) {
       server.middlewares.use((req, res, next) => {
-        const page = req.url?.match(/^\/(\w+)(\.html)?(\?|$)/)?.[1];
+        const page = req.url?.match(/^\/([\w-]+)(\.html)?(\?|$)/)?.[1];
         if (!page || !PAGES.includes(page)) return next();
         res.setHeader("content-type", "text/html; charset=utf-8");
         res.end(html(page));

@@ -3,7 +3,7 @@
   "short_name": "KeySquirrel",
   "description": "API key 和 token 的保险箱：按用途记住每一把，用 passkey 打开。A vault for API keys and tokens.",
   "id": "/",
-  "start_url": "/",
+  "start_url": "/app",
   "scope": "/",
   "display": "standalone",
   "background_color": "#f2f4f0",

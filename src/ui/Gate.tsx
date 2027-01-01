@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { Need } from "../core/session";
 import { Icon } from "./icons";
-import { Button, Confirm, Dialog, ErrorNote, download, fmtDate, useAction, useApp, useReady } from "./parts";
+import { Button, Confirm, Dialog, DocLink, ErrorNote, download, fmtDate, useAction, useApp, useReady } from "./parts";
 import type { Intent } from "./platform";
 import { Squirrel } from "./Squirrel";
 
@@ -66,6 +66,7 @@ export function Unlock({ onOpen, onRecover, onForget }: { onOpen: Go; onRecover:
       <div className="gate-links">
         <button type="button" className="quiet" onClick={() => (platform.authWindow ? platform.authWindow("recover") : onRecover())}>{t.use_code}</button>
         <button type="button" className="quiet" onClick={async () => setForget((await platform.cache.records()).filter((r) => r.dirty).length)}>{t.other_vault}</button>
+        {platform.kind === "web" && <a className="quiet" href="/">{t.about}</a>}
       </div>
       {forget !== null && (
         <Confirm title={t.other_vault} body={forget ? t.other_vault_pending(forget) : t.other_vault_sure} go={t.remove_copy} danger={forget > 0} onGo={() => void onForget()} onClose={() => setForget(null)} />
@@ -87,6 +88,7 @@ export function Welcome({ onCreate, onOpen, onRecover }: { onCreate: Go; onOpen:
         <PasskeyButton label={t.create} intent="create" onGo={onCreate} onError={setError} />
         <PasskeyButton label={t.open_mine} intent="open" onGo={onOpen} className="big outline" onError={setError} icon={false} />
         <ErrorNote>{error}</ErrorNote>
+        <p className="l-safe"><Icon.Lock width={17} height={17} /><span>{t.safe} <DocLink to="security">{t.safe_how}</DocLink></span></p>
       </div>
       <div className="gate-links">
         <button type="button" className="quiet" onClick={() => (platform.authWindow ? platform.authWindow("recover") : onRecover())}>{t.have_code}</button>

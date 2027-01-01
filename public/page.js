@@ -1,4 +1,4 @@
-// Shows one of the two languages on /privacy, /security and /support. Without it both are shown.
+// Shows one of the two languages on the written pages, such as /privacy. Without it both are shown.
 (() => {
   const root = document.documentElement;
   const saved = () => {
@@ -17,6 +17,8 @@
   addEventListener("DOMContentLoaded", () => {
     const title = () => (document.title = `${document.querySelector(`article:lang(${root.lang}) h1`).textContent} | KeySquirrel`);
     const button = document.getElementById("lang");
+    // The landing page brings its own.
+    if (!button) return;
     button.hidden = false;
     button.addEventListener("click", () => {
       show(root.dataset.lang === "zh" ? "en" : "zh");
