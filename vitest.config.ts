@@ -1,3 +1,6 @@
 import { defineConfig } from "vitest/config";
 
-export default defineConfig({ test: { environment: "node", include: ["tests/*.test.ts"] } });
+// The site and version that scripts/site.ts builds into the terminal tool.
+const define = { __SITE__: '"http://localhost:5173"', __VERSION__: '"test"' };
+
+export default defineConfig({ define, test: { environment: "node", include: ["tests/*.test.ts"] } });

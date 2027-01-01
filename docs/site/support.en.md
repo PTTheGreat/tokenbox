@@ -41,6 +41,30 @@ Open it and choose Edit. You can change the platform, purpose and tags without t
 
 Yes. Deleting it from KeySquirrel only means it's no longer kept here. To stop it working, revoke it with the platform.
 
+### How do I let Claude Code, Codex or Cursor use my keys?
+
+You need a computer with Node.js 20 or later. In your terminal, run:
+
+```
+npm install -g https://{{host}}/download/keysquirrel.tgz
+keysquirrel connect
+```
+
+Your browser opens. Unlock with your passkey and choose the keys for this computer. Back in the terminal, press Enter, and it's added to the agents you have. Then start a new conversation and say "run it with my blog key".
+
+- **When a key is missing**, the agent asks for it. Your browser opens and says who wants it and what for, and one touch hands it over. If you don't have one yet, save it right there.
+- **When a project reads a `.env` file**, let the agent fill it in, or run `keysquirrel fill --use blog` yourself. It makes sure the file stays out of Git. When you replace the key in KeySquirrel, the file is updated the next time you use an agent or the tool.
+- **When an MCP server's settings ask for a key**, make its command `keysquirrel run --use blog -- the original command`, and the key doesn't have to be written there.
+- **Any other agent** that supports MCP works too. `keysquirrel agents` shows what to add.
+
+Agents that run in the cloud, such as Claude Code in the browser, can't reach your computer. Use their own settings for secrets.
+
+### What can an agent do with a key?
+
+Everything the key allows, spending money included. So give it keys with a limit and only the permissions it needs, set at the platform. It can also read the key itself. KeySquirrel keeps keys out of the conversation and hides them in what commands print, but it can't stop a program that means to leak one.
+
+To take keys back, open "Agents and terminal" in Settings and choose Change or Disconnect. They're deleted there the next time that computer uses them online. If you've lost the computer, replace those keys at their platforms too.
+
 ### How do the free and lifetime versions differ?
 
 The free version holds up to 20 keys and has every feature. The lifetime version has no limit, is paid for once, and unlocks the website, the extension and the iPhone app together. When the free version is full, you can still see, copy and edit what you have. You just can't add more, and deleting one you don't need makes room.

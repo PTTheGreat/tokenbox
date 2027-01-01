@@ -37,15 +37,16 @@ No tool protects against everything. In these cases KeySquirrel can't help:
 
 - **Malware on your device.** While the vault is open, a program that controls your device can see what's in it.
 - **Someone else has your recovery code.** It opens everything, so look after it like cash.
-- **Someone takes over our website.** The web version is sent to you by our site each time, and whoever controls the site could swap in a version that steals keys. Every web-based password manager has this risk. The extension's code is fixed once it's installed, so its risk is smaller.
+- **Someone takes over our website.** The web version is sent to you by our site each time, and whoever controls the site could swap in a version that steals keys. Every web-based password manager has this risk. The code of the extension and the terminal tool is fixed once it's installed, so the risk is smaller there.
 - **Keys you've used.** Once you fill a key into a site, that site has it.
+- **Keys you've given to agents.** Programs running as you on a computer, agents included, can read the keys you chose for it. They can't reach the others. Set a spending limit at the platform for keys you give them.
 - **Losing both your passkey and your recovery code.** Then nobody can open the vault, including us.
 
 ## What you can do
 
 - Write the recovery code down and keep it away from your devices.
 - Export an encrypted backup from Settings now and then.
-- If you lose a device, remove its passkey in Settings on another one, then replace the keys that matter with their platforms.
+- If you lose a device, remove its passkey in Settings on another one, disconnect it if it was connected for agents, then replace the keys that matter with their platforms.
 
 ## Why believe any of this
 

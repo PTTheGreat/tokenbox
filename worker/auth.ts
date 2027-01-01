@@ -250,6 +250,7 @@ export async function deleteAccount(env: Env, s: Session) {
       "DELETE FROM records WHERE account_id = ?",
       "DELETE FROM passkeys WHERE account_id = ?",
       "DELETE FROM sessions WHERE account_id = ?",
+      "DELETE FROM computers WHERE account_id = ?",
       // A refunded one stays, tied to nobody, so that its receipt can't be used again.
       "DELETE FROM purchases WHERE account_id = ? AND refunded_at IS NULL",
       "DELETE FROM accounts WHERE id = ?",

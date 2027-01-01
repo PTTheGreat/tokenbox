@@ -8,6 +8,8 @@ import { NEARLY } from "../core/plan";
 import { detectKey } from "../core/providers";
 import type { Syncer } from "../core/sync";
 import type { Vault } from "../core/vault";
+import type { Request } from "../core/computers";
+import { Asked } from "./Agents";
 import { Detail } from "./Detail";
 import { Editor } from "./Editor";
 import { EnvImport } from "./EnvImport";
@@ -49,7 +51,7 @@ function SyncBadge({ vault, syncer, compact }: { vault: Vault; syncer: Syncer; c
   );
 }
 
-export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer: Syncer; onLock: () => void; onGone: () => void }) {
+export function Shell({ vault, syncer, request, onRequestDone, onLock, onGone }: { vault: Vault; syncer: Syncer; request: Request | null; onRequestDone: () => void; onLock: () => void; onGone: () => void }) {
   const { t, platform, toast, copy, used } = useApp();
   const version = useSyncExternalStore(vault.subscribe, () => vault.version);
   const items = useMemo(() => (vault.locked ? [] : vault.items()), [vault, version]);
@@ -61,6 +63,8 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
   const [dropping, setDropping] = useState(false);
   const [offer, setOffer] = useState(false);
+  /** While an agent waits for a key: "away" as long as one is being saved for it, and then that key's id. */
+  const [asking, setAsking] = useState("");
   const { plan, room, ask } = usePlan(true, items.length);
   const dirty = useRef(false);
   const search = useRef<HTMLInputElement>(null);
@@ -119,6 +123,10 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
       if (view.kind === "health" || view.kind === "settings") setView({ kind: "all" });
       show({ mode: "edit", item, isNew: true });
     });
+  const bring = (item: Item) => {
+    setAsking(room ? "away" : "");
+    add(item);
+  };
   const take = (text: string): boolean => {
     const r = readPaste(text);
     if (!r) return false;
@@ -196,6 +204,7 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
 
   const save = async (it: Item) => {
     const saved = await vault.save(it);
+    if (request && asking === "away") setAsking(saved.id);
     show({ mode: "view", id: saved.id });
     if (q && !matches(saved, q)) setQuery("");
     toast(t.stored);
@@ -247,7 +256,10 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
           setEnv(e);
         }}
         onSave={save}
-        onCancel={() => guard(() => show(pane.isNew ? { mode: "none" } : { mode: "view", id: pane.item.id }))}
+        onCancel={() => guard(() => {
+          setAsking("");
+          show(pane.isNew ? { mode: "none" } : { mode: "view", id: pane.item.id });
+        })}
       />
     ) : current ? (
       <Detail
@@ -369,6 +381,7 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
         />
       )}
       {offer && plan?.limit != null && <Upgrade plan={plan} room={room} ask={ask} onClose={() => setOffer(false)} />}
+      {request && asking !== "away" && <Asked request={request} saved={asking} vault={vault} syncer={syncer} onNew={bring} onClose={onRequestDone} />}
       {leaving && (
         <Confirm
           title={t.discard_title}

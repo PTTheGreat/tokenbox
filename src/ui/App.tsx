@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { readRequest } from "../core/computers";
 import { wipe } from "../core/encoding";
 import type { Opened } from "../core/session";
 import { Syncer } from "../core/sync";
 import type { Vault } from "../core/vault";
 import { AddHere, Recover, RecoveryCode, Unlock, Welcome } from "./Gate";
 import { Landing } from "./Landing";
-import { Provide, useApp } from "./parts";
+import { Icon } from "./icons";
+import { IconButton, Provide, useApp } from "./parts";
 import type { Platform } from "./platform";
 import { Shell } from "./Shell";
 
@@ -31,6 +33,11 @@ function Main() {
   const { t, lang, platform, account, toast, vault: current } = useApp();
   const [stage, setStage] = useState<Stage>({ at: "loading" });
   const [, redraw] = useState(0);
+  /** Set when the terminal tool opened this page. */
+  const [request, setRequest] = useState(() => (platform.kind === "web" ? readRequest(location.hash) : null));
+  useEffect(() => {
+    if (readRequest(location.hash)) history.replaceState(null, "", location.pathname);
+  }, []);
 
   const open = stage.at === "open" ? stage : null;
   const openRef = useRef(open);
@@ -157,48 +164,58 @@ function Main() {
   };
   const toRecover = () => setStage({ at: "recover" });
 
-  switch (stage.at) {
-    case "loading":
-      return null;
-    case "home":
-    case "welcome":
-      return platform.kind === "web" ? <Landing has={stage.at === "home"} onCreate={create} onOpen={signIn} onRecover={toRecover} /> : <Welcome onCreate={create} onOpen={signIn} onRecover={toRecover} />;
-    case "locked":
-      return (
-        <Unlock
-          onOpen={signIn}
-          onRecover={toRecover}
-          onForget={async () => {
-            await platform.cache.clear();
-            await close("welcome", true);
-          }}
-        />
-      );
-    case "recover":
-      return (
-        <Recover
-          onBack={async () => setStage({ at: (await platform.cache.readMeta()) ? "locked" : "welcome" })}
-          onCode={async (code) => setStage({ at: "add-here", opened: await account.recover(code), why: "recovered" })}
-        />
-      );
-    case "code":
-      return <RecoveryCode code={stage.code} onDone={() => void enter(stage.opened)} />;
-    case "add-here":
-      return (
-        <AddHere
-          why={stage.why}
-          onAdd={async () => {
-            await account.addPasskey(stage.opened.vault.accountId, stage.opened.rawKey);
-            toast(t.pk_added_ok);
-            await enter(stage.opened);
-          }}
-          onSkip={() => {
-            if (stage.why === "scanned") localStorage.setItem(SKIP_ADD, "1");
-            void enter(stage.opened);
-          }}
-        />
-      );
-    case "open":
-      return <Shell vault={stage.vault} syncer={stage.syncer} onLock={lock} onGone={() => void close("welcome", true)} />;
-  }
+  const screen = () => {
+    switch (stage.at) {
+      case "loading":
+        return null;
+      case "home":
+      case "welcome":
+        return platform.kind === "web" ? <Landing has={stage.at === "home"} onCreate={create} onOpen={signIn} onRecover={toRecover} /> : <Welcome onCreate={create} onOpen={signIn} onRecover={toRecover} />;
+      case "locked":
+        return (
+          <Unlock
+            onOpen={signIn}
+            onRecover={toRecover}
+            onForget={async () => {
+              await platform.cache.clear();
+              await close("welcome", true);
+            }}
+          />
+        );
+      case "recover":
+        return (
+          <Recover
+            onBack={async () => setStage({ at: (await platform.cache.readMeta()) ? "locked" : "welcome" })}
+            onCode={async (code) => setStage({ at: "add-here", opened: await account.recover(code), why: "recovered" })}
+          />
+        );
+      case "code":
+        return <RecoveryCode code={stage.code} onDone={() => void enter(stage.opened)} />;
+      case "add-here":
+        return (
+          <AddHere
+            why={stage.why}
+            onAdd={async () => {
+              await account.addPasskey(stage.opened.vault.accountId, stage.opened.rawKey);
+              toast(t.pk_added_ok);
+              await enter(stage.opened);
+            }}
+            onSkip={() => {
+              if (stage.why === "scanned") localStorage.setItem(SKIP_ADD, "1");
+              void enter(stage.opened);
+            }}
+          />
+        );
+      case "open":
+        return <Shell vault={stage.vault} syncer={stage.syncer} request={request} onRequestDone={() => setRequest(null)} onLock={lock} onGone={() => void close("welcome", true)} />;
+    }
+  };
+  return (
+    <>
+      {screen()}
+      {request && !open && stage.at !== "loading" && (
+        <p className="asked" role="status"><Icon.Terminal /><span>{request.want ? t.ag_waiting_for(request.want.who || t.ag_agent, request.want.what) : t.ag_waiting}</span><IconButton label={t.cancel} onClick={() => setRequest(null)}><Icon.Close /></IconButton></p>
+      )}
+    </>
+  );
 }

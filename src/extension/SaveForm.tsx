@@ -3,7 +3,7 @@ import { addHalf, itemFrom, replaceKey, type Capture } from "../core/capture";
 import { samePlatform, type Item } from "../core/items";
 import { getProvider } from "../core/providers";
 import { NEARLY, roomFor } from "../core/plan";
-import { syncOnce } from "../core/sync";
+import { syncAll } from "../core/sync";
 import type { Vault } from "../core/vault";
 import { Icon } from "../ui/icons";
 import { Button, ErrorNote, IconButton, PlatformLogo, TagPicker, knownTags, maskKey, useAction, useApp } from "../ui/parts";
@@ -99,7 +99,7 @@ export function SaveForm({ ticket, door, unlock, signIn, onSaved, onDone, onClos
         await chrome.storage.session.set({ [LAST_KEY]: last });
       }
       finish(target ? t.stored_replaced : saved.length > 1 ? t.stored_n(saved.length) : t.stored);
-      if (platform.api.token) await syncOnce(platform.api, platform.cache, v).catch(() => {});
+      if (platform.api.token) await syncAll(platform.api, platform.cache, v).catch(() => {});
     });
 
   // Signing in happened in another window, after "Save" was pressed here.

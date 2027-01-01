@@ -81,6 +81,21 @@ npx cf deploy
 
 `/.well-known/apple-app-site-association` 和 App Store 的步骤见 [ios.md](ios.md)。
 
+## 9. 开始收费（要所有者同意）
+
+免费版存 20 把，终身版一次买断，只在 iPhone 应用里卖，买了之后网页、插件和 iPhone 一起解锁。服务器和界面都已经上线，由 `site.config.ts` 里的 `SALE_STARTS` 控制。它是 `null` 时，谁都没有数量限制，也看不到任何和收费有关的内容。
+
+1. 在 App Store Connect 里填服务器通知网址，正式和沙盒都填 `https://keysquirrel.tokendance.life/api/apple/notifications`，版本选 Version 2。退款靠它通知。
+2. 用 TestFlight 买一次（不收钱），确认网页和插件跟着解锁。
+3. iOS 1.0 通过审核之后、提交 1.1 之前，合并 `feat/lifetime-privacy` 并部署。里面只有隐私政策关于购买的那段，所有者在 2027-01-01 看过，同意了。合并时改更新日期。不早放，是因为审核 1.0 的人会看到应用里还没有的内购。
+4. 1.1 通过审核并且能下载以后，把 `SALE_STARTS` 填成接下来的某个时间，例如 `"2027-02-01T00:00:00Z"`，再合并 `feat/lifetime`（帮助、介绍页和 `llms.txt` 里的价格说明），一起部署。应用不用更新。
+   - 那个时间之前创建的保险箱，自动得到终身版。**定了就不要改早**，否则有人会失去它。
+   - 免费数量是 `FREE_KEYS`。改小会让一些人突然存不进去，改大没有影响。
+   - 网页上写的价格在 `src/ui/i18n.ts` 的 `up_what`，和 App Store 里的价格一起改。
+5. Chrome 商店要求开发者自己申报是不是商家（trader）。收费以后要重新判断一次。选“是”的话，商店会在插件页面上公开姓名、地址和电话，见[它的说明](https://developer.chrome.com/docs/webstore/program-policies/trader-verification-faq)。
+
+数量由设备自己数，服务器不拦。服务器看得到条数，但是拦下来会让离线时存的 key 传不上去，丢 key 比多存几把严重得多。
+
 ## 万一要换域名
 
 没有这个打算，这里只记下已经查清楚的办法。passkey 跟着域名走，保险箱里的数据不跟着走。换的时候数据库和 Worker 都不变，只是多一个网址，所以已经存的 key 都在。要处理的只是“怎么打开”。

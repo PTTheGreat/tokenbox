@@ -115,6 +115,34 @@ export const wrapOtherKey = (first: CryptoKey, vaultKey: Bytes, accountId: strin
 
 export const unwrapOtherKey = (first: CryptoKey, wrapped: Sealed, accountId: string, vaultId: string, epoch: number) => open(first, wrapped, otherAad(accountId, vaultId, epoch));
 
+// ---------- a computer's keys ----------
+
+const computerAad = (id: string, rev: number) => `keysquirrel/v1/computer/${id}/${rev}`;
+
+/** Symmetric, so a bundle that opens was made by someone with the vault: the server can't make one up. */
+export const sealForComputer = (key: CryptoKey, value: unknown, id: string, rev: number) => sealJson(key, value, computerAad(id, rev));
+
+export const openForComputer = <T>(key: CryptoKey, sealed: Sealed, id: string, rev: number) => openJson<T>(key, sealed, computerAad(id, rev));
+
+const P256 = { name: "ECDH", namedCurve: "P-256" };
+
+export const newPair = () => crypto.subtle.generateKey(P256, false, ["deriveBits"]) as Promise<CryptoKeyPair>;
+
+export const publicPart = async (pair: CryptoKeyPair) => new Uint8Array(await crypto.subtle.exportKey("raw", pair.publicKey));
+
+/** The same key at both ends, from one's own pair and the other's public half. `context` is what the two are talking about. */
+export async function agree(mine: CryptoKeyPair, theirs: Bytes, context: string): Promise<CryptoKey> {
+  const other = await crypto.subtle.importKey("raw", theirs, P256, false, []);
+  const shared = new Uint8Array(await crypto.subtle.deriveBits({ name: "ECDH", public: other }, mine.privateKey, 256));
+  const raw = await hkdf(shared, context, "keysquirrel/v1/connect");
+  try {
+    return await importKey(raw);
+  } finally {
+    wipe(shared);
+    wipe(raw);
+  }
+}
+
 /** SHA-256 of a string, hex. In memory only, for spotting duplicates. */
 export async function sha256Hex(s: string): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", utf8.encode(s));
