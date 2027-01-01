@@ -6,7 +6,7 @@
 
 ![首页](docs/screenshots/landing.png)
 
-> 还没有正式上线。域名没定，现在只能在本地运行。
+> 现在就能用：[keysquirrel.tokendance.life](https://keysquirrel.tokendance.life)
 
 ## 它怎么用
 
@@ -27,14 +27,14 @@
 | 形态 | 状态 |
 | --- | --- |
 | 网页，可以安装到桌面和手机主屏幕 | 可用 |
-| Chrome / Edge 插件，需要 130 或更新的版本 | 可用，还没有上架 |
-| iOS 应用 | 开发中，见 [docs/ios.md](docs/ios.md)，现在可以把网页添加到主屏幕 |
+| Chrome / Edge 插件，需要 130 或更新的版本 | 可用，还没有上架，[在首页下载试用版](https://keysquirrel.tokendance.life/#get) |
+| iOS 应用 | 内测中，见 [docs/ios.md](docs/ios.md)，现在可以把网页添加到主屏幕 |
 
 ## 安全
 
 key 在你的设备上加密后才上传，服务器只有密文。能解开它的只有你的 passkey 和一个只显示一次的恢复码，两样都不会发给服务器。
 
-插件安装时只能访问自己的网站。它先告诉你会读什么，你同意之后，才在认识的平台和你自己加过的网站上运行，判断都在你的电脑上完成。它具体读什么、防不住什么、服务器能知道什么，都写在[安全说明](docs/site/security.zh.md)（[English](SECURITY.md)）和[隐私政策](docs/site/privacy.zh.md)里。目前没有做过第三方安全审计。
+插件安装时只能访问自己的网站。它先告诉你会读什么，你同意之后，才在认识的平台和你自己加过的网站上运行，判断都在你的电脑上完成。它具体读什么、防不住什么、服务器能知道什么，都写在[安全说明](docs/site/security.zh.md)（[English](docs/site/security.en.md)）、[技术版](docs/site/security-details.zh.md)（[English](SECURITY.md)）和[隐私政策](docs/site/privacy.zh.md)里。目前没有做过第三方安全审计。
 
 ## 在本地运行
 
@@ -44,28 +44,30 @@ key 在你的设备上加密后才上传，服务器只有密文。能解开它�
 npm install
 npm run dev              # http://localhost:5173，网页、服务端和本地数据库一起启动
 npm test                 # 单元测试和服务端测试
-npm run build:extension -- --mode local  # 插件，输出到 dist-extension/
+npm run build:extension -- --mode preview  # 插件，输出到 dist-extension/
 ```
 
-安装插件：打开 `chrome://extensions`，开启开发者模式，选“加载已解压的扩展程序”，选中 `dist-extension/`。本地版插件连接的是 `localhost:5173`，要先运行网页。
+安装插件：打开 `chrome://extensions`，开启开发者模式，选“加载未打包的扩展程序”，选中 `dist-extension/`。本地版插件连接的是 `localhost:5173`，要先运行网页。
 
-端到端测试需要 Chrome：先 `npm run build:extension -- --mode local`，在一个终端运行 `npm run preview`，再在另一个终端运行 `npm run test:e2e`。插件测试用的是仿照平台做的页面（`tests/pages.mjs`）和假 key，不会访问真的网站。
+端到端测试需要 Chrome：先 `npm run build:extension -- --mode preview`，在一个终端运行 `npm run preview`，再在另一个终端运行 `npm run test:e2e`。日常用的 Chrome 已经不能从命令行加载插件，所以先装测试专用的那一版：`npx playwright-core install chromium`，再加上环境变量 `CHROME_CHANNEL=chromium`。插件测试用的是仿照平台做的页面（`tests/pages.mjs`）和假 key，不会访问真的网站。
 
 ```
 src/core/       加密、同步、passkey、平台识别，和界面无关
 src/ui/         界面，网页和插件共用
-src/web/        网页入口和离线支持
+src/web/        网页入口和离线支持。`/` 是介绍页（`/zh`、`/en` 是固定语言的），`/app` 是保险箱
+scripts/        把介绍页写成静态网页，打包插件，生成图标和商店图片
 src/extension/  插件
 worker/         服务端（Cloudflare Workers + D1）
 migrations/     数据库结构
 docs/site/      隐私政策、安全说明和帮助页的文字
+docs/vaults.md  一个账号多个保险箱的数据格式和接口，为共享打底，界面还没有用到
 ```
 
-## 上线（还没有执行过）
+## 上线
 
-步骤在 [docs/launch.md](docs/launch.md)，Chrome 商店要填的内容在 [docs/store/listing.md](docs/store/listing.md)。
+网站在 [keysquirrel.tokendance.life](https://keysquirrel.tokendance.life)，由 [TokenDance](https://tokendance.life) 运营。部署步骤在 [docs/launch.md](docs/launch.md)，Chrome 商店要填的内容在 [docs/store/listing.md](docs/store/listing.md)，商店版还没有提交。
 
-`npm run rehearse` 用正式域名的配置打包，在本机冒充那个域名，把上面的端到端测试跑一遍，不碰线上。
+`npm run rehearse` 用正式的配置打包，在本机冒充那个域名，把上面的端到端测试跑一遍，不碰线上。同样的测试也能直接在线上跑，见 [tests/live.mjs](tests/live.mjs)，它会删掉自己建的保险箱。
 
 ## License
 

@@ -18,6 +18,10 @@ passkey 会跟着 iCloud 钥匙串、Google 密码管理器或 1Password 走。�
 
 用创建保险箱时存下的恢复码：打开 {{host}}，选“用恢复码打开”。恢复码和 passkey 都没有了的话，谁也打不开，包括我们。
 
+### 怎么知道打开的是真的 KeySquirrel？
+
+网址只有一个：{{host}}。passkey 只在这个网址上能用，仿冒的网站调不出来。恢复码没有这层保护，所以只在这个网址、我们的插件和 App 里输入它。
+
 ### 提示这个 passkey 工具不能用来打开保险箱
 
 保险箱需要 passkey 的一项新功能（PRF）。可以用的有：iOS 18、macOS 15 或更新版本上的 iCloud 钥匙串，Google 密码管理器，1Password，以及更新过的 Windows 11。Windows 10 自带的不行，可以改用手机扫码。

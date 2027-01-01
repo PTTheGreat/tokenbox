@@ -18,14 +18,14 @@ export class Api {
   /** `base` is "" on the website and the site's origin in the extension. */
   constructor(private base: string) {}
 
-  async call<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown, keepalive = false): Promise<T> {
+  async call<T>(method: "GET" | "POST" | "PUT" | "DELETE", path: string, body?: unknown, keepalive = false, token = this.token): Promise<T> {
     let res: Response;
     try {
       res = await fetch(`${this.base}/api${path}`, {
         method,
         headers: {
           ...(body === undefined ? {} : { "content-type": "application/json" }),
-          ...(this.token ? { authorization: `Bearer ${this.token}` } : {}),
+          ...(token ? { authorization: `Bearer ${token}` } : {}),
         },
         body: body === undefined ? undefined : JSON.stringify(body),
         credentials: "omit",

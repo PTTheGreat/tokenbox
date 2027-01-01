@@ -103,6 +103,18 @@ export const wrapVaultKey = (kek: CryptoKey, vaultKey: Bytes, accountId: string,
 
 export const unwrapVaultKey = (kek: CryptoKey, wrapped: Sealed, accountId: string, by: "passkey" | "recovery") => open(kek, wrapped, wrapAad(accountId, by));
 
+// ---------- more vaults ----------
+
+const otherAad = (accountId: string, vaultId: string, epoch: number) => `keysquirrel/v1/vault-key/${accountId}/vault/${vaultId}/${epoch}`;
+
+/**
+ * Another vault's key, under the key of the account's first vault. Only the account's own devices can make one, so
+ * the server can't slip in a vault whose key it knows.
+ */
+export const wrapOtherKey = (first: CryptoKey, vaultKey: Bytes, accountId: string, vaultId: string, epoch: number) => seal(first, vaultKey, otherAad(accountId, vaultId, epoch));
+
+export const unwrapOtherKey = (first: CryptoKey, wrapped: Sealed, accountId: string, vaultId: string, epoch: number) => open(first, wrapped, otherAad(accountId, vaultId, epoch));
+
 /** SHA-256 of a string, hex. In memory only, for spotting duplicates. */
 export async function sha256Hex(s: string): Promise<string> {
   const d = await crypto.subtle.digest("SHA-256", utf8.encode(s));

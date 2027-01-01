@@ -4,7 +4,7 @@ import type { Used } from "../core/find";
 import type { Item } from "../core/items";
 import { PasskeyError } from "../core/passkey";
 import { detectKey, getProvider } from "../core/providers";
-import { Account, BadRecoveryCodeError, UnsyncedError, WrongVaultError } from "../core/session";
+import { Account, BadRecoveryCodeError, UnsyncedError, WrongVaultError, type Need } from "../core/session";
 import type { Vault } from "../core/vault";
 import { dict, type Lang, type T } from "./i18n";
 import { Icon } from "./icons";
@@ -32,7 +32,7 @@ export function Provide({ platform, children }: { platform: Platform; children: 
   const [lang, setLangState] = useState(platform.lang.initial);
   const [message, setMessage] = useState<{ text: string; n: number } | null>(null);
   const [used, setUsed] = useState<Used>({});
-  const account = useMemo(() => new Account(platform.api, platform.cache), [platform]);
+  const account = useMemo(() => new Account(platform.api, platform.cache, platform.session?.renew), [platform]);
   const vault = useRef<Vault | null>(null);
   const t = dict[lang];
 
@@ -106,9 +106,45 @@ export function explain(e: unknown, t: T): string {
 }
 
 /** The website's own pages. They follow the language of the app you came from. */
-export function DocLink({ to }: { to: "privacy" | "security" | "support" }) {
+export function DocLink({ to, children }: { to: "privacy" | "security" | "support"; children?: ReactNode }) {
   const { t, lang, platform } = useApp();
-  return <a href={`${platform.base}/${to}?lang=${lang}`} target={platform.kind === "web" ? undefined : "_blank"} rel="noreferrer">{t[`doc_${to}`]}</a>;
+  return <a href={`${platform.base}/${to}?lang=${lang}`} target={platform.kind === "web" ? undefined : "_blank"} rel="noreferrer">{children ?? t[`doc_${to}`]}</a>;
+}
+
+/**
+ * While a passkey button is on screen, keep what its prompt needs at hand, so the prompt appears on the click itself.
+ * False while that is still on its way. The extension's popup does it for the window that will ask.
+ */
+export function useReady(need: Need | null): boolean {
+  const { platform, account } = useApp();
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    if (!need || (platform.authWindow && need !== "open")) return;
+    let last = -Infinity;
+    const prepare = () => {
+      if (document.visibilityState !== "visible" || performance.now() - last < 5_000) return;
+      last = performance.now();
+      account.prepare(need).then(
+        () => {
+          setReady(true);
+          const number = platform.authWindow && account.prepared;
+          if (number) void platform.relay?.put("number", number);
+        },
+        // The click asks again, and explains.
+        () => {},
+      );
+    };
+    prepare();
+    // What was fetched goes stale on a page left open. Signs of someone coming back bring a new one.
+    const signs = ["pointermove", "pointerdown", "keydown", "focus"] as const;
+    for (const s of signs) window.addEventListener(s, prepare, { passive: true });
+    document.addEventListener("visibilitychange", prepare);
+    return () => {
+      for (const s of signs) window.removeEventListener(s, prepare);
+      document.removeEventListener("visibilitychange", prepare);
+    };
+  }, [need, platform, account]);
+  return ready;
 }
 
 /** Run one async action at a time and keep its error for display. */

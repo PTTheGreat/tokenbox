@@ -18,6 +18,10 @@ Your passkey travels with iCloud Keychain, Google Password Manager or 1Password.
 
 Use the recovery code you saved when you made the vault: open {{host}} and choose "Use a recovery code". Without the code and without a passkey nobody can open it, including us.
 
+### How do I know it's the real KeySquirrel?
+
+There is one address: {{host}}. Your passkey works only there, so a fake site can't call it up. A recovery code has no such protection: only enter it at this address, in our extension or in our app.
+
 ### It says my passkey provider can't open a vault
 
 The vault needs a recent passkey feature called PRF. These have it: iCloud Keychain on iOS 18, macOS 15 or later, Google Password Manager, 1Password, and up-to-date Windows 11. The one built into Windows 10 doesn't. Scan with your phone there instead.

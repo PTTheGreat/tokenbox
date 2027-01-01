@@ -5,7 +5,7 @@ import { fromB64, toB64 } from "../core/encoding";
 import { isKnownSite, SITE_MATCHES } from "../core/providers";
 import { guessLang } from "../ui/i18n";
 import type { Intent, News, Platform, Site } from "../ui/platform";
-import { CARDS_KEY, cardsOn, LANG_KEY, SESSION_KEY, USED_KEY, type Message, type SessionEntry } from "./messages";
+import { CARDS_KEY, cardsOn, LANG_KEY, RELAY, SESSION_KEY, USED_KEY, type Message, type SessionEntry } from "./messages";
 
 /** Set by vite.extension.config.ts: the site this extension signs in to. */
 declare const __SITE__: string;
@@ -72,9 +72,21 @@ export async function extensionPlatform(): Promise<Platform> {
         await chrome.storage.session.set({ [SESSION_KEY]: { k: toB64(rawKey), token, exp, minutes } satisfies SessionEntry });
         send({ type: "lock-at", when: exp });
       },
+      async renew(token) {
+        const s = await readSession();
+        if (s) await chrome.storage.session.set({ [SESSION_KEY]: { ...s, token } satisfies SessionEntry });
+      },
       async clear() {
         await chrome.storage.session.remove(SESSION_KEY);
         send({ type: "cancel-lock" });
+      },
+    },
+    relay: {
+      put: (what, value) => chrome.storage.session.set({ [RELAY + what]: value }),
+      async take(what) {
+        const value = (await chrome.storage.session.get(RELAY + what))[RELAY + what];
+        await chrome.storage.session.remove(RELAY + what);
+        return (value as never) ?? null;
       },
     },
     async copy(text, seconds) {

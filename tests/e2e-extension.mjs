@@ -9,6 +9,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { leaveNothing } from "./live.mjs";
 import { SITE_MATCHES } from "../src/core/providers.ts";
 import { KEYS, servePages } from "./pages.mjs";
 
@@ -33,7 +34,8 @@ const AUTHENTICATOR = { protocol: "ctap2", ctap2Version: "ctap2_1", transport: "
 /** One browser with the extension, a tab to browse in, and a passkey device that tab can use. */
 async function start(name) {
   const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "keysquirrel-ext-")), {
-    channel: "chrome",
+    // The Chrome people install no longer loads extensions from the command line. The one made for testing does.
+    channel: process.env.CHROME_CHANNEL ?? "chrome",
     headless: true,
     locale: "zh-CN",
     // A real window and scale: emulated ones don't reach frames that run in another process, like the card.
@@ -47,7 +49,7 @@ async function start(name) {
       `--force-device-scale-factor=${SHOTS ? 2 : 1}`,
       ...(process.env.DARK ? ["--force-dark-mode"] : []),
       // The sites are stand-ins, so nothing but the local server may be reached.
-      "--no-proxy-server",
+      ...(EXTRA.some((a) => a.includes("proxy")) ? [] : ["--no-proxy-server"]),
       ...(EXTRA.length ? EXTRA : ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"]),
     ],
   });
@@ -62,7 +64,11 @@ async function start(name) {
   };
   ctx.pages().forEach(watch);
   ctx.on("page", watch);
-  ctx.on("request", (r) => r.url().startsWith(BASE) && r.postData() && b.sent.push(r.postData()));
+  ctx.on("request", (r) => {
+    if (!r.url().startsWith(BASE)) return;
+    if (r.postData()) b.sent.push(r.postData());
+    b.token = r.headers().authorization ?? b.token;
+  });
   b.check = async (what, fn) => {
     b.step = what;
     await fn();
@@ -297,6 +303,33 @@ async function everyday(b) {
     await gone(page);
   });
 
+  await b.check("one touch in the sign-in window also renews the sign-in, across three windows", async () => {
+    const until = async (what, fn, arg) => {
+      for (let i = 0; i < 80; i++) {
+        if (await b.sw.evaluate(fn, arg)) return;
+        await page.waitForTimeout(100);
+      }
+      throw new Error(`never happened: ${what}`);
+    };
+    const relayed = (k) => chrome.storage.session.get(`ks:relay:${k}`).then((s) => !!s[`ks:relay:${k}`]);
+    await lock(b);
+    await b.sw.evaluate(async () => {
+      const { "ks:meta": m } = await chrome.storage.local.get("ks:meta");
+      await chrome.storage.local.set({ "ks:meta": { ...m, session: { ...m.session, since: m.session.since - 86_400_000 } } });
+    });
+    const first = await b.popup();
+    await until("the popup gets the number", relayed, "number");
+    await first.close();
+    await page.goto(b.url("?auth=open&from=card"));
+    await until("the window leaves the proof", relayed, "proof");
+    const then = await b.popup();
+    await then.locator(".rows li").first().waitFor();
+    await until("the sign-in is renewed", () => chrome.storage.local.get("ks:meta").then((s) => s["ks:meta"].session.since > Date.now() - 60_000));
+    await then.close();
+    assert.equal(await b.sw.evaluate(() => chrome.storage.session.get(null).then((s) => Object.keys(s).filter((k) => k.startsWith("ks:relay:")).length)), 0);
+    await page.goto("https://openrouter.ai/settings/keys");
+  });
+
   await b.check("the popup: search, Enter, copied", async () => {
     const p = await b.popup();
     await p.setViewportSize({ width: 392, height: 580 });
@@ -478,6 +511,7 @@ await Promise.all(
       for (const [i, p] of b.ctx.pages().entries()) await p.screenshot({ path: `/tmp/ext-fail-${name}-${i}.png` }).catch(() => {});
       process.exitCode = 1;
     } finally {
+      await leaveNothing(await b.popup(), b.token);
       await b.ctx.close();
     }
   }),

@@ -6,7 +6,7 @@ import { openBackup } from "../core/session";
 import type { BackupFile, Vault } from "../core/vault";
 import { RecoveryCodeDialog } from "./Gate";
 import { Icon } from "./icons";
-import { Button, Confirm, Dialog, DocLink, ErrorNote, IconButton, Switch, download, fmtDay, useAction, useApp } from "./parts";
+import { Button, Confirm, Dialog, DocLink, ErrorNote, IconButton, Switch, download, fmtDay, useAction, useApp, useReady } from "./parts";
 import type { Cards, Platform } from "./platform";
 
 type Ask = { kind: "remove"; pk: PasskeyInfo } | { kind: "recovery" } | { kind: "delete" } | { kind: "backup"; file: BackupFile };
@@ -29,7 +29,7 @@ export function Settings({ vault, onGone, onEnv }: { vault: Vault; onGone: () =>
 
   /** Everything here that changes access starts with a fresh touch. */
   const withKey = async (fn: (rawKey: Uint8Array<ArrayBuffer>) => Promise<void>) => {
-    const rawKey = await account.confirm(vault.accountId);
+    const rawKey = await account.confirm(vault);
     try {
       await platform.session?.save(rawKey, platform.api.token, settings.autoLockMinutes);
       await fn(rawKey);
@@ -58,6 +58,7 @@ export function Settings({ vault, onGone, onEnv }: { vault: Vault; onGone: () =>
 
   const name = (pk: PasskeyInfo) => pk.provider || "Passkey";
   const manage = platform.openFull;
+  useReady(manage ? null : "confirm");
 
   return (
     <div className="page-in">

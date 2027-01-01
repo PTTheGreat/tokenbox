@@ -1,0 +1,20 @@
+# KeySquirrel
+
+> An encrypted vault for API keys. Many platforms show a new key only once: KeySquirrel offers to save it when you copy it, finds it again by purpose, platform, tag or last four characters, and fills it in where it's needed. Keys are encrypted on the user's device, so the server only holds ciphertext.
+
+- Who it's for: people who create API keys for AI models, scraping, cloud, developer tools and payments, for work or for themselves.
+- Forms: a website for computers and phones, and a Chrome extension (Chrome 130 or later). The extension isn't in the Chrome Web Store yet and is loaded by hand. An iPhone app is in testing and isn't in the App Store yet.
+- Opening it: a passkey (fingerprint, face or device password), or a recovery code shown once. No email, no master password. If both are lost, nobody can open the vault, including us.
+- Encryption: AES-256-GCM on the device, with keys derived from the passkey (WebAuthn PRF) or the recovery code. Names, tags and notes are encrypted too.
+- What it can't protect from: malware on an unlocked device, a leaked recovery code, or a compromised website serving altered code. It hasn't had an independent security audit.
+- Languages: Chinese and English.
+
+## Pages
+
+- [Introduction in English]({{site}}/en)
+- [Introduction in Chinese]({{site}}/zh)
+- [Security in plain words]({{site}}/security)
+- [Security design in detail]({{site}}/security-details)
+- [Privacy policy]({{site}}/privacy)
+- [Help]({{site}}/support)
+- [Source code](https://github.com/PTTheGreat/tokenbox)

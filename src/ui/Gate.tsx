@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import type { Need } from "../core/session";
 import { Icon } from "./icons";
-import { Button, Confirm, Dialog, ErrorNote, download, fmtDate, useAction, useApp } from "./parts";
+import { Button, Confirm, Dialog, DocLink, ErrorNote, download, fmtDate, useAction, useApp, useReady } from "./parts";
 import type { Intent } from "./platform";
 import { Squirrel } from "./Squirrel";
 
@@ -16,9 +17,20 @@ export function LangSwitch() {
 }
 
 /** The one button that matters. In the extension's popup it opens a window for the passkey prompt. */
-export function PasskeyButton({ label, onGo, intent, className = "primary big", onError, icon = true }: { label: string; onGo: Go; intent?: Intent; className?: string; onError?: (e: string) => void; icon?: boolean }) {
-  const { t, platform } = useApp();
+export function PasskeyButton({ label, onGo, intent, needs = intent === "recover" ? undefined : intent, className = "primary big", onError, icon = true }: { label: string; onGo: Go; intent?: Intent; needs?: Need; className?: string; onError?: (e: string) => void; icon?: boolean }) {
+  const { t, platform, account } = useApp();
   const a = useAction();
+  const ready = useReady(needs ?? null);
+  const [touched, setTouched] = useState(false);
+  useEffect(() => {
+    if (!a.busy) return;
+    const done = () => setTouched(true);
+    account.touched.add(done);
+    return () => {
+      account.touched.delete(done);
+      setTouched(false);
+    };
+  }, [a.busy, account]);
   // The sign-in window was opened by pressing this very button in the popup, so carry straight on.
   const started = useRef(false);
   useEffect(() => {
@@ -31,7 +43,7 @@ export function PasskeyButton({ label, onGo, intent, className = "primary big", 
     <>
       <Button className={className} busy={a.busy} onClick={() => (intent && platform.authWindow ? platform.authWindow(intent) : void a.run(onGo))}>
         {icon && <Icon.Passkey width={20} height={20} />}
-        {a.busy ? t.waiting : label}
+        {a.busy ? (touched ? t.opening : ready ? t.waiting : t.connecting) : label}
       </Button>
       {!onError && <ErrorNote>{a.error}</ErrorNote>}
     </>
@@ -54,6 +66,7 @@ export function Unlock({ onOpen, onRecover, onForget }: { onOpen: Go; onRecover:
       <div className="gate-links">
         <button type="button" className="quiet" onClick={() => (platform.authWindow ? platform.authWindow("recover") : onRecover())}>{t.use_code}</button>
         <button type="button" className="quiet" onClick={async () => setForget((await platform.cache.records()).filter((r) => r.dirty).length)}>{t.other_vault}</button>
+        {platform.kind === "web" && <a className="quiet" href="/">{t.about}</a>}
       </div>
       {forget !== null && (
         <Confirm title={t.other_vault} body={forget ? t.other_vault_pending(forget) : t.other_vault_sure} go={t.remove_copy} danger={forget > 0} onGo={() => void onForget()} onClose={() => setForget(null)} />
@@ -75,6 +88,7 @@ export function Welcome({ onCreate, onOpen, onRecover }: { onCreate: Go; onOpen:
         <PasskeyButton label={t.create} intent="create" onGo={onCreate} onError={setError} />
         <PasskeyButton label={t.open_mine} intent="open" onGo={onOpen} className="big outline" onError={setError} icon={false} />
         <ErrorNote>{error}</ErrorNote>
+        <p className="l-safe"><Icon.Lock width={17} height={17} /><span>{t.safe} <DocLink to="security">{t.safe_how}</DocLink></span></p>
       </div>
       <div className="gate-links">
         <button type="button" className="quiet" onClick={() => (platform.authWindow ? platform.authWindow("recover") : onRecover())}>{t.have_code}</button>
@@ -180,7 +194,7 @@ export function AddHere({ why, onAdd, onSkip }: { why: "scanned" | "recovered"; 
         <span className="badge-ok"><Icon.Passkey width={28} height={28} /></span>
         <h1>{t.add_here_title}</h1>
         <p className="muted">{why === "scanned" ? t.add_here_scanned : t.add_here_recovered}</p>
-        <PasskeyButton label={t.add_here_go} onGo={onAdd} />
+        <PasskeyButton label={t.add_here_go} needs="add" onGo={onAdd} />
         <button type="button" className="quiet" onClick={onSkip}>{t.add_here_skip}</button>
       </div>
     </main>

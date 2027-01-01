@@ -20,7 +20,8 @@ const platform: Platform = {
   cache: new IndexedDbCache(),
   site: location.host,
   base: "",
-  lang: { initial: guessLang(localStorage.getItem(LANG_KEY)), save: (l) => localStorage.setItem(LANG_KEY, l) },
+  // public/page.js has already chosen: the address, then what was picked before, then the browser.
+  lang: { initial: guessLang(document.documentElement.dataset.lang), save: (l) => localStorage.setItem(LANG_KEY, l) },
   used: { load: async () => loadUsed(), mark: async (id) => localStorage.setItem(USED_KEY, JSON.stringify({ ...loadUsed(), [id]: Date.now() })) },
   tell: (n) => tabs.postMessage(n),
   listen(fn) {
@@ -40,6 +41,9 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
     "keysquirrel-sw",
     { createScriptURL: () => "/sw.js" },
   );
+  // A newer version arrived while this one was open. Locking is the moment nobody is in the middle of something.
+  const before = navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => (platform.onLocked = before ? () => location.reload() : undefined));
   navigator.serviceWorker.register(policy?.createScriptURL("") ?? "/sw.js").catch(console.error);
 }
 

@@ -1,4 +1,4 @@
-// Shows one of the two languages on /privacy, /security and /support. Without it both are shown.
+// Chooses one of the two languages a page holds. Without it both are shown.
 (() => {
   const root = document.documentElement;
   const saved = () => {
@@ -8,7 +8,7 @@
       return null;
     }
   };
-  const asked = new URLSearchParams(location.search).get("lang");
+  const asked = location.pathname.match(/^\/(zh|en)$/)?.[1] ?? new URLSearchParams(location.search).get("lang");
   const show = (lang) => {
     root.dataset.lang = lang;
     root.lang = lang === "zh" ? "zh-CN" : "en";
@@ -17,6 +17,8 @@
   addEventListener("DOMContentLoaded", () => {
     const title = () => (document.title = `${document.querySelector(`article:lang(${root.lang}) h1`).textContent} | KeySquirrel`);
     const button = document.getElementById("lang");
+    // The landing page brings its own.
+    if (!button) return;
     button.hidden = false;
     button.addEventListener("click", () => {
       show(root.dataset.lang === "zh" ? "en" : "zh");

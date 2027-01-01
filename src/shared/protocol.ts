@@ -35,12 +35,37 @@ export interface SessionResponse {
   recoveryWrap: Sealed;
 }
 
+const DAY = 86_400_000;
+
+/** A device stays signed in this long after the server last checked its passkey. Nothing but a passkey extends it. */
+export const SESSION_LIFE = 30 * DAY;
+
+/** How long a challenge can wait for its touch. */
+export const CHALLENGE_LIFE = 10 * 60_000;
+
 export interface PasskeyInfo {
   id: string;
   provider: string;
   synced: boolean;
   createdAt: number;
   lastUsedAt: number;
+}
+
+/** A vault beyond the account's first. Its records sync like the first one's, with `vault=<id>` added to the address. */
+export interface VaultInfo {
+  id: string;
+  role: "owner";
+  /** Which of the vault's keys `keyWrap` holds. 1 until the key is first replaced. */
+  epoch: number;
+  /** The vault's key, encrypted under the key of the account's first vault. */
+  keyWrap: Sealed;
+  createdAt: number;
+}
+
+export interface NewVault {
+  /** 16 random bytes, base64url, made on the device: the wrapped key is bound to it. */
+  id: string;
+  keyWrap: Sealed;
 }
 
 export interface PullResponse {
@@ -57,11 +82,13 @@ export interface PushResponse {
 }
 
 export const LIMITS = {
-  /** Records per account, tombstones included. */
+  /** Records per vault, tombstones included. */
   records: 5000,
   /** Base64 characters per record. */
   recordSize: 64 * 1024,
   pushBatch: 40,
   pullPage: 200,
   passkeys: 10,
+  /** Besides the first. */
+  vaults: 5,
 } as const;

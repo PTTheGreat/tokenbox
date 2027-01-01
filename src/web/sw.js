@@ -1,13 +1,23 @@
 /**
- * Keeps the app itself on the device so an existing vault opens without a network.
+ * Keeps the app itself on the device, so it opens at once, with a slow network or none.
  * Vault data is never cached here: it lives, encrypted, in IndexedDB. /api is never touched.
- * FILES and VERSION are filled in by vite.config.ts.
+ * FILES, LATER and VERSION are filled in by vite.config.ts.
  */
 const CACHE = "keysquirrel-__VERSION__";
 const FILES = __FILES__;
+/** Platform logos. Nice to have, so a slow network can't hold up the rest. */
+const LATER = __LATER__;
+
+const save = (request, response) => caches.open(CACHE).then((c) => c.put(request, response));
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE).then(async (c) => {
+      await c.addAll(FILES);
+      for (const f of LATER) void c.add(f).catch(() => {});
+      await self.skipWaiting();
+    }),
+  );
 });
 
 self.addEventListener("activate", (e) => {
@@ -21,11 +31,21 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api")) return;
+  // /cdn-cgi/ is Cloudflare's own.
+  if (e.request.method !== "GET" || url.origin !== location.origin || /^\/(api|cdn-cgi)\//.test(url.pathname)) return;
   if (e.request.mode === "navigate") {
-    // Newest version when online, the saved one when not.
-    e.respondWith(fetch(e.request).catch(() => caches.match("/")));
+    // The app comes from the device. After each visit the browser checks for a newer sw.js, which brings the
+    // newer app with it for the next one. Other pages are the newest when online, and the app when not.
+    const app = url.pathname === "/" || url.pathname === "/app";
+    e.respondWith(app ? caches.match(url.pathname).then((hit) => hit ?? fetch(e.request)) : fetch(e.request).catch(() => caches.match("/")));
   } else {
-    e.respondWith(caches.match(e.request).then((hit) => hit ?? fetch(e.request)));
+    e.respondWith(
+      caches.match(e.request).then(async (hit) => {
+        if (hit) return hit;
+        const res = await fetch(e.request);
+        if (url.pathname.startsWith("/assets/") && res.ok) e.waitUntil(save(e.request, res.clone()));
+        return res;
+      }),
+    );
   }
 });

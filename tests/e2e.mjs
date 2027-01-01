@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
+import { leaveNothing } from "./live.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:5173";
 /** Extra switches for Chrome, for tests/rehearse.mjs. */
@@ -25,6 +26,7 @@ const KEYS = {
   github: fake("ghp_", 36, "mW2s"),
 };
 
+const devices = [];
 const browser = await chromium.launch({ channel: "chrome", args: EXTRA });
 let step = "";
 const check = async (name, fn) => {
@@ -45,6 +47,7 @@ async function device(name, opts = {}) {
   page.on("request", (r) => {
     d.hosts.add(new URL(r.url()).host);
     if (r.postData()) d.wire.push(r.postData());
+    d.token = r.headers().authorization ?? d.token;
   });
   d.cdp = await ctx.newCDPSession(page);
   await d.cdp.send("WebAuthn.enable");
@@ -62,9 +65,11 @@ async function device(name, opts = {}) {
   // Runs before app code: remember every PRF output so we can prove none was ever sent.
   await page.addInitScript(() => {
     window.__prf = [];
+    addEventListener("click", () => (window.__clicked = performance.now()), true);
     for (const m of ["create", "get"]) {
       const real = navigator.credentials[m].bind(navigator.credentials);
       navigator.credentials[m] = async (o) => {
+        window.__wait = performance.now() - window.__clicked;
         const c = await real(o);
         const r = c?.getClientExtensionResults?.().prf?.results?.first;
         if (r) window.__prf.push(btoa(String.fromCharCode(...new Uint8Array(r))));
@@ -72,6 +77,7 @@ async function device(name, opts = {}) {
       };
     }
   });
+  devices.push(d);
   return d;
 }
 
@@ -97,6 +103,31 @@ async function addKey(page, key, { title, tags = [] }) {
   await page.getByRole("button", { name: "保存", exact: true }).click();
   await page.locator(".detail .d-head").waitFor();
 }
+/** Every answer from the server takes three seconds, as it can on a bad day. */
+async function slowly(d, fn) {
+  const api = "**/api/**";
+  await d.ctx.route(api, async (r) => {
+    await new Promise((ok) => setTimeout(ok, 3000));
+    await r.continue().catch(() => {});
+  });
+  await fn();
+  await d.ctx.unrouteAll({ behavior: "wait" });
+}
+/** The browser was asked for the passkey on the click itself, without waiting for the server. */
+async function atOnce(page) {
+  const wait = await page.evaluate(() => window.__wait);
+  assert.ok(wait < 250, `the passkey prompt came ${Math.round(wait)} ms after the click`);
+}
+/** What the device keeps about its vault. `aged` makes its sign-in a day older first. */
+const meta = (page, aged) =>
+  page.evaluate(async (aged) => {
+    const ask = (r) => new Promise((ok) => (r.onsuccess = () => ok(r.result)));
+    const store = (await ask(indexedDB.open("keysquirrel"))).transaction("meta", "readwrite").objectStore("meta");
+    const m = await ask(store.get("vault"));
+    if (aged) m.session.since -= 86_400_000;
+    await ask(store.put(m, "vault"));
+    return m;
+  }, aged);
 const synced = (page) => page.locator(".sync-synced:visible").filter({ hasNotText: "待同步" }).first().waitFor();
 const row = (page, text) => page.locator(".rows li").filter({ hasText: text });
 /** Keep "switching back to the tab", which syncs straight away, until the other device's change shows up. */
@@ -116,14 +147,23 @@ try {
   let code = "";
 
   console.log("first device");
+  await check("the vault's own address shows the front page when there is no vault", async () => {
+    await a.page.goto(`${BASE}/app`);
+    await a.page.getByRole("button", { name: "用 passkey 创建保险箱" }).first().waitFor();
+    assert.equal(new URL(a.page.url()).pathname, "/");
+  });
+
   await check("create a vault with a passkey and see the recovery code once", async () => {
     await a.page.goto(BASE);
     await a.shot("01-landing");
     await a.page.getByRole("button", { name: "服务器看到的" }).click();
     await a.page.waitForTimeout(700);
     await a.shot("02-landing-server");
-    await a.page.getByRole("button", { name: "用 passkey 创建保险箱" }).click();
-    code = await a.page.getByTestId("recovery-code").getAttribute("aria-label");
+    await slowly(a, async () => {
+      await a.page.locator(".l-hero").getByRole("button", { name: "用 passkey 创建保险箱" }).click();
+      code = await a.page.getByTestId("recovery-code").getAttribute("aria-label");
+      await atOnce(a.page);
+    });
     assert.match(code, /^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$/);
     const enter = a.page.getByRole("button", { name: "进入保险箱" });
     assert.equal(await enter.isDisabled(), true);
@@ -237,6 +277,56 @@ try {
     await row(a.page, "客服机器人").waitFor();
   });
 
+  await check("the front page introduces it to everyone, and opens the vault with one touch", async () => {
+    await a.page.goto(BASE);
+    await a.page.getByRole("heading", { name: "Chrome 插件" }).waitFor();
+    assert.equal(await a.page.getByRole("button", { name: "用 passkey 创建保险箱" }).count(), 0);
+    await a.shot("09-front");
+    await a.page.locator(".l-hero").getByRole("button", { name: "打开我的保险箱" }).click();
+    await row(a.page, "客服机器人").waitFor();
+    assert.equal(new URL(a.page.url()).pathname, "/app");
+  });
+
+  await check("the extension to try is there, for this very site", async () => {
+    const { status, head, type } = await a.page.evaluate(() =>
+      fetch("/download/keysquirrel-extension.zip").then(async (r) => ({ status: r.status, type: r.headers.get("content-type"), head: [...new Uint8Array(await r.arrayBuffer()).slice(0, 2)] })),
+    );
+    assert.deepEqual([status, type, head], [200, "application/zip", [0x50, 0x4b]]);
+  });
+
+  await check("on a slow network it opens at once, and syncs after", async () => {
+    await addKey(b.page, fake("gsk_", 52, "slo1"), { title: "网慢时到的" });
+    await b.page.getByRole("button", { name: "返回" }).click();
+    await synced(b.page);
+    await a.page.reload();
+    await slowly(a, async () => {
+      await a.page.getByRole("button", { name: "打开", exact: true }).click();
+      await row(a.page, "客服机器人").waitFor({ timeout: 1500 });
+      await atOnce(a.page);
+      await row(a.page, "网慢时到的").waitFor();
+      await synced(a.page);
+    });
+    await row(b.page, "网慢时到的").locator(".row-main").click();
+    await b.page.locator(".d-bar").getByRole("button", { name: "删除" }).click();
+    await b.page.locator("dialog").getByRole("button", { name: "删除", exact: true }).click();
+    await synced(b.page);
+    await arrives(a.page, row(a.page, "网慢时到的"), "detached");
+  });
+
+  await check("the same touch renews the sign-in, and the old one stops working", async () => {
+    const old = a.token;
+    await meta(a.page, "aged");
+    await a.page.reload();
+    await a.page.waitForResponse((r) => r.url().endsWith("/login/options"));
+    await a.page.getByRole("button", { name: "打开", exact: true }).click();
+    await row(a.page, "客服机器人").waitFor();
+    await a.page.waitForResponse((r) => r.url().endsWith("/logout"));
+    const status = (token) => a.page.evaluate((authorization) => fetch("/api/sync?since=0", { headers: { authorization } }).then((r) => r.status), token);
+    assert.equal(await status(old), 401);
+    await arrives(a.page, a.page.locator(".sync-synced:visible").first());
+    assert.ok((await meta(a.page)).session.since > Date.now() - 60_000);
+  });
+
   await check("works with no network at all: app, unlock and edits", async () => {
     await a.page.evaluate(() => navigator.serviceWorker.ready);
     await a.page.waitForTimeout(500);
@@ -246,15 +336,13 @@ try {
     await row(a.page, "客服机器人").waitFor();
     await addKey(a.page, fake("gsk_", 52, "off1"), { title: "断网时存的" });
     await a.ctx.setOffline(false);
-    // Unlocking offline can't sign in, so syncing takes one more touch.
-    await a.page.locator(".sync-signed-out:visible").click();
     await synced(a.page);
     await arrives(b.page, row(b.page, "断网时存的"));
   });
 
   await check("locking in one tab locks the others", async () => {
     const tab = await a.ctx.newPage();
-    await tab.goto(BASE);
+    await tab.goto(`${BASE}/app`);
     await tab.getByRole("button", { name: "打开", exact: true }).waitFor();
     await tab.evaluate(() => new BroadcastChannel("keysquirrel").postMessage({ type: "locked" }));
     await a.page.getByRole("button", { name: "打开", exact: true }).click();
@@ -324,15 +412,104 @@ try {
     await arrives(b.page, b.page.locator(".sync-signed-out:visible"));
     await b.page.locator(".sync-signed-out:visible").click();
     await b.page.getByText("对应的保险箱已经不在了").waitFor();
+    await b.page.getByRole("button", { name: "打开", exact: true }).waitFor();
+    assert.deepEqual((await meta(b.page)).keyWraps, {});
+  });
+
+  // No screen uses these yet, so the server is asked directly, with the sign-in that was just confirmed.
+  await check("the account can hold another vault, and deleting one takes its records and no others", async () => {
+    const seen = await a.page.evaluate(async (authorization) => {
+      const api = async (method, path, body) => {
+        const r = await fetch(`/api${path}`, { method, headers: { authorization, "content-type": "application/json" }, body: body && JSON.stringify(body) });
+        return { status: r.status, ...(await r.json()) };
+      };
+      const id = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, "-").replace(/\//g, "_").slice(0, 22);
+      const sealed = { iv: "AAAAAAAAAAAAAAAA", ct: "A".repeat(32) };
+      const count = async (at) => ((r) => r.records?.length ?? r.error)(await api("GET", `/sync?since=0${at}`));
+      const first = await count("");
+      const [x, y] = [id(), id()];
+      for (const v of [x, y]) {
+        await api("POST", "/vaults", { id: v, keyWrap: sealed });
+        await api("POST", `/sync?vault=${v}`, { records: [{ id: "a", rev: 1, ...sealed }] });
+      }
+      const held = [await count(`&vault=${x}`), await count(`&vault=${y}`)];
+      const left = (await api("DELETE", `/vaults/${x}`)).vaults.map((v) => v.id === y);
+      const gone = await count(`&vault=${x}`);
+      // The same id again starts empty: nothing was left behind.
+      await api("POST", "/vaults", { id: x, keyWrap: sealed });
+      return { held, left, gone, again: await count(`&vault=${x}`), kept: await count(`&vault=${y}`), same: (await count("")) === first && first > 0 };
+    }, a.token);
+    assert.deepEqual(seen, { held: [1, 1], left: [true], gone: "unknown-vault", again: 0, kept: 1, same: true });
   });
 
   console.log("a passkey provider without PRF");
   await check("explains itself and leaves no half-made vault", async () => {
     const old = await device("no prf", { prf: false });
     await old.page.goto(BASE);
-    await old.page.getByRole("button", { name: "用 passkey 创建保险箱" }).click();
+    await old.page.locator(".l-hero").getByRole("button", { name: "用 passkey 创建保险箱" }).click();
     await old.page.getByText("还不能用来打开保险箱").waitFor();
     await old.ctx.close();
+  });
+
+  console.log("before any script has run");
+  await check("the front page can be read, in your language, and breaks no rule of its own", async () => {
+    for (const [locale, text, other] of [["zh-CN", "我们打不开你的保险箱", "We can't open your vault"], ["en-US", "We can't open your vault", "我们打不开你的保险箱"]]) {
+      const d = await device(`still ${locale}`, { locale, serviceWorkers: "block" });
+      await d.page.route("**/assets/*.js", () => {});
+      await d.page.goto(BASE, { waitUntil: "commit" });
+      await d.page.getByText(text).waitFor();
+      assert.equal(await d.page.getByText(other).isVisible(), false);
+      assert.deepEqual(d.errors, []);
+      await d.ctx.close();
+    }
+  });
+
+  console.log("being found");
+  await check("each language has an address of its own, whatever the browser speaks", async () => {
+    for (const [path, locale, title] of [["/zh", "en-US", "我们打不开你的保险箱"], ["/en", "zh-CN", "We can't open your vault"]]) {
+      const d = await device(path, { locale });
+      await d.page.goto(BASE + path);
+      await d.page.locator("#still").waitFor({ state: "detached" });
+      await d.page.getByRole("heading", { name: title }).waitFor();
+      assert.equal(new URL(d.page.url()).pathname, path);
+      const found = await d.page.evaluate(() => ({
+        canonical: document.querySelector("link[rel=canonical]").href,
+        others: [...document.querySelectorAll("link[hreflang]")].map((l) => [l.hreflang, new URL(l.href).pathname]),
+        app: JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)["@type"],
+      }));
+      assert.equal(new URL(found.canonical).pathname, path);
+      assert.deepEqual(found.others, [["x-default", "/"], ["zh-CN", "/zh"], ["en", "/en"]]);
+      assert.equal(found.app, "SoftwareApplication");
+      // The language button goes to the other one's address.
+      await d.page.locator(".l-top").getByRole("button", { name: path === "/zh" ? "English" : "中文" }).click();
+      await d.page.waitForURL(BASE + (path === "/zh" ? "/en" : "/zh"));
+      assert.deepEqual(d.errors, []);
+      await d.ctx.close();
+    }
+  });
+
+  await check("search engines get real files, and a real 404", async () => {
+    const d = await device("robot", { serviceWorkers: "block" });
+    await d.page.goto(BASE);
+    const get = (path) =>
+      d.page.evaluate(async (p) => {
+        const r = await fetch(p);
+        return { status: r.status, type: r.headers.get("content-type").split(";")[0], text: await r.text() };
+      }, path);
+    const [robots, map, llms, app, gone] = await Promise.all(["/robots.txt", "/sitemap.xml", "/llms.txt", "/app", "/no-such-page"].map(get));
+    assert.deepEqual([robots.status, robots.type], [200, "text/plain"]);
+    assert.match(robots.text, /^Sitemap: https:\/\/\S+\/sitemap\.xml$/m);
+    assert.deepEqual([map.status, llms.status, llms.type], [200, 200, "text/plain"]);
+    const listed = [...map.text.matchAll(/<loc>([^<]+)</g)].map((m) => new URL(m[1]).pathname);
+    assert.deepEqual(listed, ["/", "/zh", "/en", "/privacy", "/security", "/support", "/security-details"]);
+    for (const page of await Promise.all(listed.map(get))) {
+      assert.equal(page.status, 200);
+      assert.match(page.text, /<meta name="description"[\s\S]*<link rel="canonical"/);
+      assert.doesNotMatch(page.text, /noindex/);
+    }
+    assert.match(app.text, /noindex/);
+    assert.equal(gone.status, 404);
+    await d.ctx.close();
   });
 
   console.log("privacy");
@@ -350,7 +527,7 @@ try {
       const all = (s) => new Promise((r) => (db.transaction(s).objectStore(s).getAll().onsuccess = (e) => r(e.target.result)));
       return JSON.stringify([await all("meta"), await all("records"), { ...localStorage }]);
     });
-    for (const s of [...secrets, ...prf]) assert.ok(!local.includes(s), `on disk: ${s.slice(0, 12)}…`);
+    for (const s of [...secrets, ...prf, a.token.slice("Bearer ".length)]) assert.ok(!local.includes(s), `on disk: ${s.slice(0, 12)}…`);
 
     const files = [];
     const walk = (dir) => readdirSync(dir).forEach((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : files.push(join(dir, f))));
@@ -370,12 +547,13 @@ try {
     await a.page.getByRole("button", { name: "删除", exact: true }).click();
     await a.page.getByLabel("输入“删除”确认").fill("删除");
     await a.page.getByRole("button", { name: "全部删除" }).click();
-    await a.page.getByRole("button", { name: "用 passkey 创建保险箱" }).waitFor();
+    await a.page.locator(".l-hero").getByRole("button", { name: "用 passkey 创建保险箱" }).waitFor();
   });
   console.log("all passed");
 } catch (e) {
   console.error(`\nFAILED: ${step}\n`, e);
   for (const [i, c] of browser.contexts().entries()) for (const p of c.pages()) await p.screenshot({ path: `/tmp/e2e-fail-${i}.png` }).catch(() => {});
+  for (const d of devices) await leaveNothing(d.page, d.token);
   process.exitCode = 1;
 } finally {
   await browser.close();

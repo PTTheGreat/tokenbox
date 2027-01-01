@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { wipe } from "../core/encoding";
 import type { Opened } from "../core/session";
 import { Syncer } from "../core/sync";
@@ -11,6 +11,8 @@ import { Shell } from "./Shell";
 
 type Stage =
   | { at: "loading" | "welcome" | "locked" | "recover" }
+  /** The website's front page, on a device that has a vault. Without one it's "welcome". */
+  | { at: "home" }
   | { at: "code"; opened: Opened; code: string }
   | { at: "add-here"; opened: Opened; why: "scanned" | "recovered" }
   | { at: "open"; vault: Vault; syncer: Syncer };
@@ -26,7 +28,7 @@ export function App({ platform }: { platform: Platform }) {
 }
 
 function Main() {
-  const { t, platform, account, toast, vault: current } = useApp();
+  const { t, lang, platform, account, toast, vault: current } = useApp();
   const [stage, setStage] = useState<Stage>({ at: "loading" });
   const [, redraw] = useState(0);
 
@@ -37,19 +39,35 @@ function Main() {
   const waiting = useRef(false);
   waiting.current = stage.at === "locked" || stage.at === "welcome";
 
+  // The website introduces itself at "/", or at "/zh" and "/en" in that language. The vault lives at "/app".
+  useLayoutEffect(() => {
+    if (platform.kind !== "web" || stage.at === "loading") return;
+    document.getElementById("still")?.remove();
+    const front = stage.at === "home" || stage.at === "welcome";
+    const path = location.pathname;
+    const right = !front ? "/app" : path === "/app" ? "/" : /^\/(zh|en)$/.test(path) ? `/${lang}` : path;
+    if (right !== path) history.replaceState(null, "", right);
+    document.title = front ? t.page_title : "KeySquirrel";
+  }, [platform, stage.at, t, lang]);
+
   /** The raw key is wiped here: from now on only a non-extractable copy exists. */
   const enter = useCallback(
-    async ({ vault, rawKey }: Opened) => {
+    async ({ vault, rawKey, proof }: Opened) => {
       waiting.current = false;
       await platform.session?.save(rawKey, platform.api.token, vault.settings.autoLockMinutes);
       wipe(rawKey);
-      if (platform.onOpened) return platform.onOpened();
+      if (platform.onOpened) {
+        if (proof) await platform.relay?.put("proof", proof);
+        return platform.onOpened();
+      }
       vault.onWrite = (ids) => platform.tell({ type: "wrote", ids });
       const syncer = new Syncer(platform.api, platform.cache, vault, () => redraw((n) => n + 1));
       setStage({ at: "open", vault, syncer });
       void syncer.run();
+      const touch = proof ?? (await platform.relay?.take("proof"));
+      if (touch) await account.prove(vault, touch);
     },
-    [platform],
+    [account, platform],
   );
 
   const close = useCallback(
@@ -64,19 +82,34 @@ function Main() {
         platform.tell({ type: next === "locked" ? "locked" : "gone" });
         await platform.session?.clear();
       }
-      await account.signOut();
+      // A locked vault stays signed in: its session rests encrypted, and the next touch opens both.
+      if (next === "locked") platform.api.token = null;
+      else await account.signOut();
+      if (cur) platform.onLocked?.();
     },
     [account, platform],
   );
   const lock = useCallback(() => void close("locked", true), [close]);
 
+  // Someone removed this device's passkey, or deleted the vault, from another device.
+  useEffect(() => {
+    const out = () => {
+      if (!openRef.current) return;
+      toast(t.e_unknown_passkey);
+      lock();
+    };
+    account.removed.add(out);
+    return () => void account.removed.delete(out);
+  }, [account, lock, toast, t]);
+
   /** Straight in if the extension still has the vault open. */
   const look = useCallback(async () => {
     const meta = await platform.cache.readMeta();
     if (platform.intent === "recover") return setStage({ at: "recover" });
+    if (platform.intent === "open") account.prepared = (await platform.relay?.take("number")) ?? null;
     const kept = platform.intent ? null : await platform.session?.load();
     if (meta && kept) return enter(await account.resume(kept.rawKey, kept.token));
-    setStage({ at: meta ? "locked" : "welcome" });
+    setStage({ at: !meta ? "welcome" : platform.kind === "web" && location.pathname !== "/app" ? "home" : "locked" });
   }, [account, enter, platform]);
   useEffect(() => void look(), [look]);
 
@@ -127,8 +160,9 @@ function Main() {
   switch (stage.at) {
     case "loading":
       return null;
+    case "home":
     case "welcome":
-      return platform.kind === "web" ? <Landing onCreate={create} onOpen={signIn} onRecover={toRecover} /> : <Welcome onCreate={create} onOpen={signIn} onRecover={toRecover} />;
+      return platform.kind === "web" ? <Landing has={stage.at === "home"} onCreate={create} onOpen={signIn} onRecover={toRecover} /> : <Welcome onCreate={create} onOpen={signIn} onRecover={toRecover} />;
     case "locked":
       return (
         <Unlock

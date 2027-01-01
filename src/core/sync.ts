@@ -1,24 +1,24 @@
 import { LIMITS, type PullResponse, type PushResponse } from "../shared/protocol";
 import { ApiError, OfflineError, type Api } from "./api";
-import type { Cache } from "./cache";
+import type { Cache, OtherMeta } from "./cache";
 import type { Vault } from "./vault";
 
 export type SyncState = "idle" | "syncing" | "synced" | "offline" | "signed-out" | "error";
 
-/** Send what changed here, fetch what changed elsewhere, merge, repeat until both sides agree. */
-export async function syncOnce(api: Api, cache: Cache, vault: Vault): Promise<void> {
+/** `other` names a vault beyond the first. Send what changed here, fetch what changed elsewhere, merge, repeat until both sides agree. */
+export async function syncOnce<M extends OtherMeta>(api: Api, cache: Cache<M>, vault: Vault<M>, other?: string): Promise<void> {
   for (let round = 0; round < 5; round++) {
     const outbox = await vault.outbox();
     for (let i = 0; i < outbox.length; i += LIMITS.pushBatch) {
       const batch = outbox.slice(i, i + LIMITS.pushBatch);
-      const { accepted, conflicts } = await api.call<PushResponse>("POST", "/sync", { records: batch.map(({ id, rev, iv, ct }) => ({ id, rev, iv, ct })) });
+      const { accepted, conflicts } = await api.call<PushResponse>("POST", other ? `/sync?vault=${other}` : "/sync", { records: batch.map(({ id, rev, iv, ct }) => ({ id, rev, iv, ct })) });
       await vault.markSynced(batch.filter((r) => accepted.includes(r.id)));
       await vault.applyRemote(conflicts);
     }
     for (let more = true; more; ) {
       const meta = await cache.readMeta();
       if (!meta) return;
-      const page = await api.call<PullResponse>("GET", `/sync?since=${meta.seq}`);
+      const page = await api.call<PullResponse>("GET", `/sync?since=${meta.seq}${other ? `&vault=${other}` : ""}`);
       await vault.applyRemote(page.records);
       // Re-read: other code may have written meta while the request was out.
       const now = await cache.readMeta();
@@ -82,7 +82,8 @@ export class Syncer {
   };
 
   private async go() {
-    if (!this.api.token) {
+    const token = (this.api.token ??= await this.vault.session());
+    if (!token) {
       // Unlocked without a network: once it's back, syncing needs one more touch.
       this.set(navigator.onLine ? "signed-out" : "offline");
       return;
@@ -96,7 +97,11 @@ export class Syncer {
       if (this.vault.locked) return;
       if (e instanceof OfflineError) this.set("offline");
       else if (e instanceof ApiError && e.status === 401) {
-        this.api.token = null;
+        // Another window may have signed in again, which ends the session they shared.
+        const kept = await this.vault.session();
+        this.api.token = kept === token ? null : kept;
+        if (this.api.token) return void (this.again = true);
+        await this.vault.keepSession(null);
         this.set("signed-out");
       } else {
         console.error(e);

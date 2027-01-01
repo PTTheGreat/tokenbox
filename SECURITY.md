@@ -40,9 +40,9 @@ Each edit must directly follow the revision the server holds. If two devices cha
 
 ## On your device
 
-- An encrypted copy is kept so the vault opens offline: IndexedDB on the web, `chrome.storage.local` in the extension. It holds the same ciphertext as the server, plus the wrapped keys.
+- An encrypted copy is kept so the vault opens at once, with a slow network or none: IndexedDB on the web, `chrome.storage.local` in the extension. It holds the same ciphertext as the server, plus the wrapped keys.
 - While open, the vault key is a non-extractable WebCrypto key and decrypted items are only in memory. The vault locks after 10 idle minutes by default, in every tab at once.
-- Session tokens are held in memory only and last 12 hours. The server stores their hashes.
+- A device stays signed in for 30 days after the server last checked its passkey, and nothing but a passkey extends that. The touch that opens the vault also renews the session when the server can be reached, and the old session ends. A session renewed this way can sync and nothing else. Its token is stored encrypted under the vault key, so it takes the same touch to read, and is in memory only while the vault is open. The server stores its hash. Removing any passkey ends the sessions of all other devices.
 - Adding or removing a passkey, replacing the recovery code and deleting the vault each need a passkey check from the last five minutes.
 - The page's Content Security Policy allows scripts and connections from its own origin only, with Trusted Types enforced.
 
@@ -67,11 +67,11 @@ The extension clears the clipboard after 30 seconds by default. The website can'
 
 ## What it doesn't protect against
 
-- **Malware on an unlocked device**, or another browser extension allowed to read the page you're on.
+- **Malware on an unlocked device**, or another browser extension allowed to read the page you're on. Besides what's on screen, it could take the session. That can't decrypt anything, but until you next renew it, or for 30 days at most, it could overwrite the encrypted records on the server with garbage. An encrypted backup protects against that.
 - **The page a key comes from or goes to.** A platform sees the key it made, and a site you fill a key into has it from then on.
 - **A server that turns malicious.** It can't read what it stores, but it delivers the web app, and could deliver a version that leaks keys after you unlock. This is true of every web-based vault. The extension's code is fixed when it's installed, so it's less exposed.
 - **Withheld changes.** A server could refuse to pass on edits, or show a brand-new device an old copy. It can't forge or alter one.
-- **A lost, unlocked device.** Removing its passkey stops it signing in and ends its session, but doesn't erase what it already has, and the vault key stays the same. Someone who can use that passkey on that device could still open the old offline copy. If you lose a device, replace the keys that matter with their providers.
+- **A lost, unlocked device.** Removing its passkey stops it signing in and ends its session, and when it next tries to sign in, it deletes its wrapped key and can't open the copy it has, online or offline. Until then, someone who can use that passkey on that device could still open that copy, and the vault key stays the same. If you lose a device, replace the keys that matter with their providers.
 - **Losing every passkey and the recovery code.** Nobody can open the vault then, including us.
 - **Someone else holding your recovery code.** It opens everything.
 
@@ -84,6 +84,7 @@ The passkey has to support PRF. As of late 2026 that means iCloud Keychain (iOS 
 - `tests/capture.test.ts`: what counts as a key and which fields want one, including ordinary text that must be left alone.
 - `tests/vault.test.ts`: encryption, tampering, merging, lost replies, rollback.
 - `tests/server.test.ts`: replayed and foreign challenges, wrong origins, other accounts, stale sessions, last-passkey rules.
+- `tests/vaults.test.ts`: several vaults in one account, the groundwork for sharing. No screen uses it yet. The format is in [docs/vaults.md](docs/vaults.md).
 - `tests/e2e.mjs` and `tests/e2e-extension.mjs`: two devices, and the extension on stand-ins for real platform pages, in real Chrome. Then a search of everything sent and stored for readable text.
 
 It hasn't had an independent security audit.

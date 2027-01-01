@@ -2,13 +2,17 @@ import { useEffect, useRef, useState } from "react";
 import { importKey, sealJson } from "../core/crypto";
 import { randomBytes } from "../core/encoding";
 import { KINDS, PROVIDERS } from "../core/providers";
+import { OPERATOR, OPERATOR_SITE } from "./brand";
 import { LangSwitch, PasskeyButton } from "./Gate";
 import { Icon } from "./icons";
 import { DocLink, ErrorNote, PlatformLogo, useApp } from "./parts";
 import { Squirrel, Wordmark } from "./Squirrel";
 
 const REPO = "https://github.com/PTTheGreat/tokenbox";
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/** Where vite.config.ts puts the extension. */
+const TRIAL = "/download/keysquirrel-extension.zip";
+/** There is no window while the page is being built. */
+const calm = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const logo = (provider: string, size: number, service = "") => <PlatformLogo of={{ provider, service }} size={size} />;
 
 // ---------- copying a key, start to finish ----------
@@ -158,17 +162,26 @@ function TwoSides() {
 
 // ---------- the page ----------
 
-export function Landing({ onCreate, onOpen, onRecover }: { onCreate: () => Promise<void>; onOpen: () => Promise<void>; onRecover: () => void }) {
+/** `has`: this device already has a vault, so the way in comes first. */
+export function Landing({ has, onCreate, onOpen, onRecover }: { has: boolean; onCreate: () => Promise<void>; onOpen: () => Promise<void>; onRecover: () => void }) {
   const { t, lang } = useApp();
   const [error, setError] = useState("");
   const [blog, price] = DEMO;
+  // The section a link points to wasn't there yet when the page loaded.
+  useEffect(() => {
+    if (location.hash && !scrollY) document.getElementById(location.hash.slice(1))?.scrollIntoView();
+  }, []);
+  const open = (className: string, icon: boolean) => <PasskeyButton label={t.open_mine} intent="open" onGo={onOpen} className={className} onError={setError} icon={icon} />;
+  const create = (className?: string) => <PasskeyButton label={t.create} intent="create" onGo={onCreate} className={className} onError={setError} />;
   return (
     <div className="landing">
       <header className="l-top">
         <Wordmark />
         <nav>
+          <a href="#safe">{t.nav_safe}</a>
+          <a href="#get">{t.nav_get}</a>
           <LangSwitch />
-          <PasskeyButton label={t.open_mine} onGo={onOpen} className="" onError={setError} icon={false} />
+          {open("", false)}
         </nav>
       </header>
 
@@ -177,8 +190,12 @@ export function Landing({ onCreate, onOpen, onRecover }: { onCreate: () => Promi
           <div className="l-copy">
             <h1><span>{t.hero_1}</span><span>{t.hero_2}</span></h1>
             <p>{t.hero_sub}</p>
-            <PasskeyButton label={t.create} onGo={onCreate} onError={setError} />
-            <div className="l-small"><span>{t.no_account}</span><button type="button" className="quiet" onClick={onRecover}>{t.have_code}</button></div>
+            <div className="l-go">
+              {has ? open("primary big", true) : create()}
+              <a className="btn outline big" href="#get">{t.get_go}</a>
+            </div>
+            <p className="l-safe"><Icon.Lock width={17} height={17} /><span>{t.safe} <a href="#safe">{t.safe_how}</a></span></p>
+            {!has && <div className="l-small"><span>{t.no_account}</span><button type="button" className="quiet" onClick={onRecover}>{t.have_code}</button></div>}
             <ErrorNote>{error}</ErrorNote>
           </div>
           <Scene />
@@ -212,6 +229,41 @@ export function Landing({ onCreate, onOpen, onRecover }: { onCreate: () => Promi
           </article>
         </section>
 
+        <section className="l-trust" id="safe">
+          <div><h2>{t.trust_t}</h2><p>{t.trust_b}</p></div>
+          <TwoSides />
+          <dl>
+            {t.trust.map(([q, a]) => <div key={q}><dt>{q}</dt><dd>{a}</dd></div>)}
+          </dl>
+          <DocLink to="security">{t.trust_more}</DocLink>
+        </section>
+
+        <section className="l-get" id="get">
+          <h2>{t.get_t}</h2>
+          <p>{t.get_b}</p>
+          <article className="l-ext forest">
+            <div>
+              <h3>{t.get_ext}</h3>
+              <p>{t.get_ext_b}</p>
+              <a className="btn primary big" href={TRIAL} download><Icon.Download width={20} height={20} />{t.get_ext_go}</a>
+              <small>{t.get_ext_needs}</small>
+            </div>
+            <div>
+              <b>{t.get_ext_state}</b>
+              <ol>{t.get_ext_how.map((step) => <li key={step}>{step}</li>)}</ol>
+            </div>
+          </article>
+          <article>
+            <h3>{t.get_web}</h3>
+            <p>{t.get_web_b}</p>
+            {has ? open("", true) : create("")}
+          </article>
+          <article>
+            <h3>{t.get_ios}<span>{t.get_ios_state}</span></h3>
+            <p>{t.get_ios_b}</p>
+          </article>
+        </section>
+
         <section className="l-wall">
           <div><h2>{t.wall_t}</h2><p>{t.wall_b(PROVIDERS.length)}</p></div>
           <dl>
@@ -223,11 +275,6 @@ export function Landing({ onCreate, onOpen, onRecover }: { onCreate: () => Promi
             ))}
             <div><dt>{t.wall_more}</dt><dd><span className="yours"><Icon.Plus /></span></dd></div>
           </dl>
-        </section>
-
-        <section className="l-trust">
-          <div><h2>{t.trust_t}</h2><p>{t.trust_b}</p><DocLink to="security" /></div>
-          <TwoSides />
         </section>
 
         <section className="l-faq">
@@ -251,6 +298,7 @@ export function Landing({ onCreate, onOpen, onRecover }: { onCreate: () => Promi
           <DocLink to="security" />
           <DocLink to="support" />
           <a href={REPO} target="_blank" rel="noreferrer">{t.source}</a>
+          <a href={OPERATOR_SITE} target="_blank" rel="noreferrer">{t.made_by(OPERATOR)}</a>
         </nav>
       </footer>
     </div>
