@@ -50,8 +50,16 @@ async function check(jws: unknown, root: string): Promise<object> {
   const { alg, x5c } = json(head) as { alg?: unknown; x5c?: unknown };
   if (alg !== "ES256" || !Array.isArray(x5c) || x5c.length !== 3 || !x5c.every((c) => typeof c === "string")) throw new Error("header");
   const payload = json(body);
-  const at = new Date(payload.signedDate as number);
-  const [leaf, middle, top] = x5c.map((c: string) => new X509Certificate(c));
+  const leaf = await signer(x5c, new Date(payload.signedDate as number), root);
+  const key = await leaf.publicKey.export({ name: "ECDSA", namedCurve: "P-256" }, ["verify"]);
+  const signed = new TextEncoder().encode(`${head}.${body}`);
+  if (!(await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, fromB64url(signature), signed))) throw new Error("signature");
+  return payload;
+}
+
+/** The certificate that signed, once the three are shown to lead from it to Apple. */
+export async function signer(x5c: string[], at: Date, root = APPLE_ROOT): Promise<X509Certificate> {
+  const [leaf, middle, top] = x5c.map((c) => new X509Certificate(c));
 
   if (hex(await crypto.subtle.digest("SHA-256", top.rawData)) !== root) throw new Error("root");
   if (!leaf.getExtension(SIGNS_RECEIPTS) || !middle.getExtension(ISSUES_THOSE)) throw new Error("purpose");
@@ -59,8 +67,5 @@ async function check(jws: unknown, root: string): Promise<object> {
   for (const [cert, by] of [[leaf, middle], [middle, top]]) {
     if (cert.issuer !== by.subject || !(await cert.verify({ publicKey: by.publicKey, date: at }))) throw new Error("chain");
   }
-  const key = await leaf.publicKey.export({ name: "ECDSA", namedCurve: "P-256" }, ["verify"]);
-  const signed = new TextEncoder().encode(`${head}.${body}`);
-  if (!(await crypto.subtle.verify({ name: "ECDSA", hash: "SHA-256" }, key, fromB64url(signature), signed))) throw new Error("signature");
-  return payload;
+  return leaf;
 }

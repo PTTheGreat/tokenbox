@@ -2,7 +2,7 @@
  * Everything between "I touched the sensor" and "here is my open vault":
  * creating, opening, recovering and changing how a vault can be opened.
  */
-import { CHALLENGE_LIFE, type PasskeyInfo, type SessionResponse, type SignupOptions } from "../shared/protocol";
+import { CHALLENGE_LIFE, type PasskeyInfo, type Plan, type SessionResponse, type SignupOptions } from "../shared/protocol";
 import { Api, ApiError, OfflineError } from "./api";
 import { MemoryCache, type Cache, type CacheMeta } from "./cache";
 import { newRecoveryCode, passkeyWrappingKey, recoveryAuth, recoveryWrappingKey, unwrapVaultKey, wrapVaultKey } from "./crypto";
@@ -163,6 +163,7 @@ export class Account {
       keyWraps: { ...(same ? old.keyWraps : {}), ...keyWraps },
       seq: same ? old.seq : 0,
       vaults: same ? old.vaults : undefined,
+      plan: same ? old.plan : undefined,
     });
   }
 
@@ -335,6 +336,19 @@ export class Account {
     const told = this.api.token ? this.api.call("POST", "/logout", {}, true).catch(() => {}) : Promise.resolve();
     this.api.token = null;
     return told;
+  }
+
+  // ---------- what the account may hold ----------
+
+  async knownPlan(): Promise<Plan | null> {
+    return (await this.cache.readMeta())?.plan ?? null;
+  }
+
+  async plan(): Promise<Plan> {
+    const plan = await this.api.call<Plan>("GET", "/plan");
+    const meta = await this.cache.readMeta();
+    if (meta && JSON.stringify(meta.plan) !== JSON.stringify(plan)) await this.cache.writeMeta({ ...meta, plan });
+    return plan;
   }
 
   // ---------- changing how the vault opens ----------

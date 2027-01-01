@@ -369,6 +369,59 @@ try {
     await synced(a.page);
   });
 
+  await check("at the free limit: said beforehand, nothing held back, and lifted once it's bought", async () => {
+    const { page } = a;
+    const all = page.locator(".side .nav").filter({ hasText: "全部" }).locator("em");
+    const had = Number(await all.textContent()) + Number((await page.locator(".side .nav").filter({ hasText: "已归档" }).locator("em").allTextContents())[0] ?? 0);
+    // The sale hasn't started, so the answer it will give then is given here.
+    let plan = { plan: "free", limit: had + 1 };
+    await a.ctx.route("**/api/plan", (r) => r.fulfill({ json: plan }));
+    await page.reload();
+    await page.getByRole("button", { name: "打开", exact: true }).click();
+    await page.getByText("免费版还能存 1 把").waitFor();
+    await a.shot("13-limit-near");
+    await addKey(page, fake("sk-proj-", 60, "Lm01"), { title: "最后一把" });
+    await page.locator(".add-site").getByText(`免费版最多存 ${had + 1} 把`).waitFor();
+
+    await paste(page, fake("sk-proj-", 60, "Lm02"));
+    await page.locator("dialog").getByText("一次买断").waitFor();
+    await a.shot("14-limit-full");
+    await page.locator("dialog").getByRole("button", { name: "我买好了" }).click();
+    await page.getByText("还没有查到").waitFor();
+    await page.keyboard.press("Escape");
+    await paste(page, `A_KEY=${fake("sk-proj-", 60, "Lm03")}\nB_KEY=${fake("sk-proj-", 60, "Lm04")}\n`);
+    await page.locator("dialog").getByText("免费版已经存满了").waitFor();
+    assert.ok(await page.locator("dialog").getByRole("button", { name: "保存 2 把" }).isDisabled());
+    await page.locator("dialog").getByRole("button", { name: "取消" }).click();
+
+    // What's there can still be copied, changed and deleted.
+    await row(page, "最后一把").locator(".row-main").click();
+    await page.getByRole("button", { name: "编辑" }).click();
+    await page.getByLabel("它用来做什么").fill("改过名的最后一把");
+    await page.getByRole("button", { name: "保存", exact: true }).click();
+    await row(page, "改过名的最后一把").locator(".row-copy").click();
+    await page.getByText("已复制").waitFor();
+
+    await page.locator(".side").getByText("设置").click();
+    await page.getByText(`免费版，已存 ${had + 1} / ${had + 1} 把`).waitFor();
+    await a.shot("15-limit-settings");
+    await page.getByRole("button", { name: "看看终身版" }).click();
+    plan = { plan: "lifetime", limit: null };
+    await page.locator("dialog").getByRole("button", { name: "我买好了" }).click();
+    await page.getByText("已经解锁").waitFor();
+    await page.getByText("不限数量，网页").waitFor();
+    await page.locator(".side").getByText("全部", { exact: true }).click();
+    await addKey(page, fake("sk-proj-", 60, "Lm05"), { title: "解锁后的" });
+    for (const name of ["解锁后的", "改过名的最后一把"]) {
+      await row(page, name).locator(".row-main").click();
+      await page.locator(".d-bar").getByRole("button", { name: "删除" }).click();
+      await page.locator("dialog").getByRole("button", { name: "删除", exact: true }).click();
+      await row(page, name).waitFor({ state: "detached" });
+    }
+    await synced(page);
+    await a.ctx.unrouteAll({ behavior: "wait" });
+  });
+
   console.log("ways in");
   await check("new recovery code kills the old one", async () => {
     await a.page.locator(".side").getByText("设置").click();

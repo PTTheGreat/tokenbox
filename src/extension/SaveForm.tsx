@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { addHalf, itemFrom, replaceKey, type Capture } from "../core/capture";
 import { samePlatform, type Item } from "../core/items";
 import { getProvider } from "../core/providers";
+import { NEARLY, roomFor } from "../core/plan";
 import { syncOnce } from "../core/sync";
 import type { Vault } from "../core/vault";
 import { Icon } from "../ui/icons";
 import { Button, ErrorNote, IconButton, PlatformLogo, TagPicker, knownTags, maskKey, useAction, useApp } from "../ui/parts";
 import type { Intent } from "../ui/platform";
 import { Squirrel } from "../ui/Squirrel";
+import { Bought, usePlan } from "../ui/Upgrade";
 import type { Door } from "./door";
 import { DRAFT, LAST_KEY, type Draft, type LastSaved, type SaveTicket } from "./messages";
 
@@ -28,7 +30,7 @@ export function SaveForm({ ticket, door, unlock, signIn, onSaved, onDone, onClos
   onDone: () => void;
   onClose: () => void;
 }) {
-  const { t, platform } = useApp();
+  const { t, platform, account } = useApp();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [service, setService] = useState<string | null>(null);
   const [off, setOff] = useState<string[]>([]);
@@ -37,11 +39,13 @@ export function SaveForm({ ticket, door, unlock, signIn, onSaved, onDone, onClos
   const [apart, setApart] = useState(false);
   const [away, setAway] = useState(false);
   const [done, setDone] = useState("");
+  const [full, setFull] = useState(false);
   const a = useAction();
   const title = useRef<HTMLInputElement>(null);
 
   const vault = door.at === "open" ? door.vault : null;
   const items = useMemo(() => vault?.items() ?? [], [vault, vault?.version]);
+  const { plan, room, ask } = usePlan(!!vault, items.length);
   const keys = ticket.keys.map((k) => (service !== null && !getProvider(k.provider) ? { ...k, service: service.trim() || k.service } : k));
   const one = keys.length === 1 ? keys[0] : null;
   const picked = keys.filter((k) => !off.includes(k.secret));
@@ -85,6 +89,8 @@ export function SaveForm({ ticket, door, unlock, signIn, onSaved, onDone, onClos
       else {
         const same = how === "ask" && fresh.length === 1 && name ? all.find((it) => !it.archived && samePlatform(it, itemFrom(fresh[0], name, [])) && it.title.toLowerCase() === name.toLowerCase()) : undefined;
         if (same) return setTwin(same);
+        // What's in the vault and what the server last said are both on this device, so nobody waits for this.
+        if (fresh.length > roomFor(await account.knownPlan(), all.length)) return setFull(true);
         await v.saveMany((saved = fresh.map((k) => itemFrom(k, name, draft!.tags))));
       }
 
@@ -152,6 +158,24 @@ export function SaveForm({ ticket, door, unlock, signIn, onSaved, onDone, onClos
     </Button>
   );
 
+  if (full && vault && plan?.limit != null) {
+    return (
+      <div className="save" role="group" aria-label={t.save}>
+        {close}
+        {head}
+        <div className="s-ask">
+          <b>{room ? t.up_too_many(room) : t.up_full(plan.limit)}</b>
+          <p>{t.up_waits}</p>
+        </div>
+        <ErrorNote>{a.error}</ErrorNote>
+        <div className="row">
+          <Button onClick={() => setFull(false)}>{t.back}</Button>
+          <Bought className="primary" ask={ask} onDone={() => (setFull(false), void save("ask"))} />
+        </div>
+      </div>
+    );
+  }
+
   // One question at a time.
   if (twin || joins) {
     return (
@@ -197,6 +221,7 @@ export function SaveForm({ ticket, door, unlock, signIn, onSaved, onDone, onClos
           {alike.slice(0, 20).map((it) => <option key={it.id} value={it.id}>{t.as_replace(it.title)} ••••{it.secret.slice(-4)}</option>)}
         </select>
       )}
+      {vault && room <= NEARLY && !into && <p className="hint">{room ? t.up_left(room) : t.up_too_many(0)}</p>}
       <ErrorNote>{a.error}</ErrorNote>
       {away && !vault && <p className="s-away">{t.finish_window}</p>}
       {door.at === "none" ? (

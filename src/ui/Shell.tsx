@@ -4,6 +4,7 @@ import { wipe } from "../core/encoding";
 import { byRecent, isFrom, matches } from "../core/find";
 import { analyze, type Issue } from "../core/health";
 import { blankItem, platformName, type Item } from "../core/items";
+import { NEARLY } from "../core/plan";
 import { detectKey } from "../core/providers";
 import type { Syncer } from "../core/sync";
 import type { Vault } from "../core/vault";
@@ -15,6 +16,7 @@ import { Icon } from "./icons";
 import { Button, Confirm, IconButton, PlatformLogo, explain, lastFour, useApp, useReady } from "./parts";
 import { Settings } from "./Settings";
 import { Squirrel, Wordmark } from "./Squirrel";
+import { Upgrade, usePlan } from "./Upgrade";
 
 type View = { kind: "all" | "favorites" | "archived" | "health" | "settings" } | { kind: "tag" | "platform"; value: string };
 type Pane = { mode: "none" } | { mode: "view"; id: string } | { mode: "edit"; item: Item; isNew: boolean };
@@ -58,6 +60,8 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
   const [issues, setIssues] = useState<Issue[]>([]);
   const [leaving, setLeaving] = useState<(() => void) | null>(null);
   const [dropping, setDropping] = useState(false);
+  const [offer, setOffer] = useState(false);
+  const { plan, room, ask } = usePlan(true, items.length);
   const dirty = useRef(false);
   const search = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -111,6 +115,7 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
   const select = (id: string) => guard(() => show({ mode: "view", id }));
   const add = (item = blankItem({ tags: view.kind === "tag" ? [view.value] : [] })) =>
     guard(() => {
+      if (!room) return setOffer(true);
       if (view.kind === "health" || view.kind === "settings") setView({ kind: "all" });
       show({ mode: "edit", item, isNew: true });
     });
@@ -296,7 +301,7 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
               }}
             />
           ) : (
-            <Settings vault={vault} onGone={onGone} onEnv={setEnv} />
+            <Settings vault={vault} plan={plan} keys={items.length} onUpgrade={() => setOffer(true)} onGone={onGone} onEnv={setEnv} />
           )}
         </section>
       ) : (
@@ -328,6 +333,12 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
             ) : (
               <Empty query={q ? query.trim() : ""} onAdd={() => add()} />
             )}
+            {room <= NEARLY && (
+              <p className="add-site">
+                <span>{room ? t.up_left(room) : t.up_full(plan!.limit!)}</span>
+                <Button className="small" onClick={() => setOffer(true)}>{t.up_see}</Button>
+              </p>
+            )}
             {platform.here?.add && <AddSite host={host} onAdd={platform.here.add} />}
           </section>
           <section className="detail-col">{detail ?? (live.length > 0 && <p className="pick">{t.pick_one}</p>)}</section>
@@ -347,6 +358,7 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
         <EnvImport
           lines={env}
           items={items}
+          room={room}
           onClose={() => setEnv(null)}
           onSave={async (more) => {
             await vault.saveMany(more);
@@ -356,6 +368,7 @@ export function Shell({ vault, syncer, onLock, onGone }: { vault: Vault; syncer:
           }}
         />
       )}
+      {offer && plan?.limit != null && <Upgrade plan={plan} room={room} ask={ask} onClose={() => setOffer(false)} />}
       {leaving && (
         <Confirm
           title={t.discard_title}

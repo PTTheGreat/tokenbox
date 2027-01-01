@@ -453,6 +453,24 @@ async function corners(b) {
     await p.close();
   });
 
+  await b.check("at the free limit the card keeps the key, and saves it once it's bought", async () => {
+    let plan = { plan: "free", limit: 3 };
+    await b.ctx.route(`${BASE}/api/plan`, (r) => r.fulfill({ json: plan }));
+    await page.goto("https://openrouter.ai/settings/keys");
+    await page.evaluate(() => (key[0] = key[0].replace("9f3a", "5f5f")));
+    await makeKey(page, "第四把");
+    const c = await card(page);
+    await c.getByText("免费版已经存满了").waitFor();
+    await c.getByRole("button", { name: "保存", exact: true }).click();
+    await c.getByText("免费版最多存 3 把").waitFor();
+    await b.shot(page, "65-card-full");
+    plan = { plan: "lifetime", limit: null };
+    await c.getByRole("button", { name: "我买好了" }).click();
+    await c.getByText("收好了").waitFor();
+    await gone(page);
+    await b.ctx.unroute(`${BASE}/api/plan`);
+  });
+
   await b.check("the page can't see into the card", async () => {
     await page.goto("https://openrouter.ai/settings/keys");
     await page.evaluate(() => (key[0] = key[0].replace("9f3a", "4f4f")));

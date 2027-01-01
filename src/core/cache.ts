@@ -3,7 +3,7 @@
  * It holds exactly what the server holds: ciphertext. Two adapters ship today,
  * IndexedDB for the web app and chrome.storage.local for the extension.
  */
-import type { Sealed, VaultInfo, WireRecord } from "../shared/protocol";
+import type { Plan, Sealed, VaultInfo, WireRecord } from "../shared/protocol";
 
 export interface CacheMeta {
   accountId: string;
@@ -17,6 +17,8 @@ export interface CacheMeta {
   session?: Sealed & { since: number };
   /** The account's other vaults, as the server last listed them. */
   vaults?: VaultInfo[];
+  /** What the account may hold, as the server last said. */
+  plan?: Plan;
 }
 
 export interface CachedRecord extends WireRecord {

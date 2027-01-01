@@ -6,7 +6,7 @@ import { Button, Dialog, PlatformLogo, TagPicker, knownTags, maskKey, useApp } f
 
 const LOOKS_SECRET = /KEY|TOKEN|SECRET|PASS|CREDENTIAL|AUTH/i;
 
-export function EnvImport({ lines, items, onClose, onSave }: { lines: Line[]; items: Item[]; onClose: () => void; onSave: (items: Item[]) => Promise<void> }) {
+export function EnvImport({ lines, items, room, onClose, onSave }: { lines: Line[]; items: Item[]; room: number; onClose: () => void; onSave: (items: Item[]) => Promise<void> }) {
   const { t } = useApp();
   const have = new Set(items.map((i) => i.secret));
   const rows = lines.map((l) => ({ ...l, provider: detectKey(l.value).providers[0] ?? providerFromEnvName(l.name) ?? "" }));
@@ -30,12 +30,13 @@ export function EnvImport({ lines, items, onClose, onSave }: { lines: Line[]; it
       </ul>
       <label className="f"><span>{t.what_for_many}</span><input value={title} placeholder={t.what_for_ph} onChange={(e) => setTitle(e.target.value)} /></label>
       <TagPicker value={tags} known={knownTags(items, t)} onChange={setTags} />
+      {n > room && <p className="hint warn">{t.up_too_many(room)}</p>}
       <footer>
         <Button onClick={onClose}>{t.cancel}</Button>
         <Button
           className="primary"
           busy={busy}
-          disabled={!n}
+          disabled={!n || n > room}
           onClick={() => {
             setBusy(true);
             void onSave(

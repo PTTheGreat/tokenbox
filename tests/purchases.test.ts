@@ -1,9 +1,14 @@
 /** Paying once on the iPhone: what the server believes, and what follows from it. */
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError, type Api } from "../src/core/api";
+import { MemoryCache } from "../src/core/cache";
+import { roomFor } from "../src/core/plan";
+import { Account } from "../src/core/session";
 import type { Plan } from "../src/shared/protocol";
-import { APPLE_ROOT, readSigned } from "../worker/apple";
+import { APPLE_ROOT, readSigned, signer } from "../worker/apple";
 import { shop, YEAR } from "./apple";
 import { call, configure, DAY, rows, signup, start } from "./server";
+import real from "./vectors/apple-chain.json";
 
 const ours = vi.hoisted(() => ({ root: "" }));
 // The server under test trusts our own App Store instead of Apple's. Everything else about the check is real.
@@ -149,6 +154,15 @@ describe("Apple's signature", () => {
     expect(await read(await apple.sign(good, { key: stranger.privateKey }))).toBe("bad-receipt");
   });
 
+  it("knows the certificates Apple really uses", async () => {
+    const at = new Date(real.at * 1000);
+    expect((await signer(real.x5c, at)).subject).toContain("Mac App Store and iTunes Store Receipt Signing");
+    await expect(signer(real.x5c, new Date("2040-01-01"))).rejects.toThrow("chain");
+    await expect(signer([real.x5c[1], real.x5c[1], real.x5c[2]], at)).rejects.toThrow("purpose");
+    // Ours, under Apple's root.
+    await expect(signer([...apple.chain.slice(0, 2).map((c) => Buffer.from(c.rawData).toString("base64")), real.x5c[2]], at)).rejects.toThrow("chain");
+  });
+
   it("covers every byte", async () => {
     const jws = await apple.sign(good);
     const [head, , signature] = jws.split(".");
@@ -168,5 +182,37 @@ describe("Apple's signature", () => {
     // Bought back then, handed in today.
     expect(await read(await old.sign({ ...good, signedDate: Date.now() - 2 * YEAR }), old.root)).toMatchObject(good);
     for (const signedDate of [undefined, "soon", null]) expect(await read(await apple.sign({ ...good, signedDate }))).toBe("bad-receipt");
+  });
+});
+
+describe("on the device", () => {
+  it("counts down only when the server says so, and remembers while offline", async () => {
+    const { accountId, token } = await signup();
+    let online = true;
+    const api = {
+      token,
+      call: async (method: string, path: string, body?: unknown) => {
+        if (!online) throw new TypeError("Failed to fetch");
+        const r = await call(method, path, body, token);
+        if (r.status !== 200) throw new ApiError(r.status, r.body.error!);
+        return r.body;
+      },
+    } as unknown as Api;
+    const cache = new MemoryCache();
+    await cache.writeMeta({ accountId, rpId: "localhost", keyWraps: {}, recoveryWrap: { iv: "", ct: "" }, seq: 7 });
+    const account = new Account(api, cache);
+
+    expect(roomFor(await account.knownPlan(), 500)).toBe(Infinity);
+    expect(roomFor(await account.plan(), 500)).toBe(Infinity);
+    configure({ SALE_STARTS: new Date(Date.now() - DAY).toISOString() });
+    expect(roomFor(await account.plan(), 18)).toBe(2);
+    online = false;
+    await expect(account.plan()).rejects.toThrow();
+    expect([18, 20, 25].map((n) => roomFor({ plan: "free", limit: 20 }, n))).toEqual([2, 0, 0]);
+    expect(await account.knownPlan()).toEqual({ plan: "free", limit: 20 });
+    online = true;
+    await claim(token, bought());
+    expect(roomFor(await account.plan(), 500)).toBe(Infinity);
+    expect(await cache.readMeta()).toMatchObject({ seq: 7, plan: LIFETIME });
   });
 });

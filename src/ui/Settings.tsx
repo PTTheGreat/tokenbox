@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { PasskeyInfo } from "../shared/protocol";
+import type { PasskeyInfo, Plan } from "../shared/protocol";
 import { readPaste, type Line } from "../core/capture";
 import { wipe } from "../core/encoding";
 import { openBackup } from "../core/session";
@@ -11,7 +11,7 @@ import type { Cards, Platform } from "./platform";
 
 type Ask = { kind: "remove"; pk: PasskeyInfo } | { kind: "recovery" } | { kind: "delete" } | { kind: "backup"; file: BackupFile };
 
-export function Settings({ vault, onGone, onEnv }: { vault: Vault; onGone: () => void; onEnv: (lines: Line[]) => void }) {
+export function Settings({ vault, plan, keys, onUpgrade, onGone, onEnv }: { vault: Vault; plan: Plan | null; keys: number; onUpgrade: () => void; onGone: () => void; onEnv: (lines: Line[]) => void }) {
   const { t, lang, setLang, platform, account, toast } = useApp();
   const [passkeys, setPasskeys] = useState<PasskeyInfo[] | null>(null);
   const [offline, setOffline] = useState(false);
@@ -105,6 +105,18 @@ export function Settings({ vault, onGone, onEnv }: { vault: Vault; onGone: () =>
           )}
         </div>
       </section>
+
+      {plan && (plan.plan === "lifetime" || plan.limit != null) && (
+        <section className="group">
+          <h2>{t.up_t}</h2>
+          <div className="card set">
+            <div className="set-row">
+              <div><b>{plan.limit == null ? t.up_have : t.up_used(keys, plan.limit)}</b>{plan.limit != null && <p>{t.up_what}</p>}</div>
+              {plan.limit != null && <Button className="small" onClick={onUpgrade}>{t.up_see}</Button>}
+            </div>
+          </div>
+        </section>
+      )}
 
       {platform.cards && <OnPages cards={platform.cards} />}
 
