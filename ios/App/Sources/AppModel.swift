@@ -82,9 +82,15 @@ final class AppModel {
         return true
     }
 
+    /// The limit counts only once the server has said what it is, this session, online.
+    private func room(for n: Int) -> Bool {
+        guard syncState == .synced || syncState == .syncing else { return true }
+        return plan.allows(items.count, adding: n)
+    }
+
     /// Before opening an empty editor: there's room for one more, or the paywall shows.
     func canAdd(_ n: Int = 1) -> Bool {
-        if plan.allows(items.count, adding: n) { return true }
+        if room(for: n) { return true }
         showPaywall = true
         return false
     }
@@ -105,7 +111,7 @@ final class AppModel {
         for e in Inbox.takeAll() {
             guard let p = Paste.read(e.text) else { continue }
             // Full: keep it waiting in the inbox until there's room.
-            guard plan.allows(items.count + waiting.count + (incoming == nil ? 0 : 1), adding: p.keys.count) else {
+            guard room(for: waiting.count + (incoming == nil ? 0 : 1) + p.keys.count) else {
                 try? Inbox.put(e.text)
                 showPaywall = true
                 continue
@@ -117,7 +123,7 @@ final class AppModel {
     /// Save several at once, such as the lines of a .env.
     func saveAll(_ keys: [Paste.Key], tags: [String]) async -> Bool {
         guard let vault else { return false }
-        if !plan.allows(items.count, adding: keys.count) {
+        if !room(for: keys.count) {
             showPaywall = true
             return false
         }
@@ -247,8 +253,14 @@ final class AppModel {
     /// once the server has it, so a lost reply is retried from Transaction.updates.
     private func deliver(_ result: VerificationResult<Transaction>) async throws {
         guard case .verified(let t) = result, t.productID == Store.productId else { throw Store.StoreError.unverified }
-        plan = try await account.submitApplePurchase(result.jwsRepresentation)
-        await t.finish()
+        do {
+            plan = try await account.submitApplePurchase(result.jwsRepresentation)
+            await t.finish()
+        } catch let e as ApiError where [400, 409, 410].contains(e.status) {
+            // The server has decided for good (bad receipt, another vault's, refunded): don't resend.
+            await t.finish()
+            throw e
+        }
     }
 
     private func startStore() {
@@ -445,7 +457,7 @@ final class AppModel {
 
     func save(_ item: Item) async -> Item? {
         guard let vault else { return nil }
-        if await vault.get(item.id) == nil, !plan.allows(items.count) {
+        if await vault.get(item.id) == nil, !room(for: 1) {
             showPaywall = true
             return nil
         }
@@ -564,6 +576,9 @@ final class AppModel {
             case "last-passkey": return "这是最后一个 passkey，不能移除。"
             case "too-many-passkeys": return "passkey 已经到上限了，先移除一个不用的。"
             case "vault-full": return "保险箱满了。"
+            case "purchase-elsewhere": return "这笔购买已经用在另一个保险箱上了。请打开那个保险箱；或者先删掉它，再在这里恢复购买。"
+            case "refunded": return "这笔购买已经退款，不能再用来解锁。"
+            case "bad-receipt": return "App Store 的购买凭证没通过核验。请稍后点「恢复购买」再试。"
             case "slow-down": return "操作太频繁，请稍等一会儿再试。"
             default: return "出错了（\(e.code)）。"
             }

@@ -298,7 +298,8 @@ public struct Account: Sendable {
     public func plan() async throws -> Plan {
         do {
             return try await api.call(.GET, "/plan")
-        } catch let e as ApiError where e.status == 404 && e.code != "unknown-vault" {
+        } catch let e as ApiError where e.status == 404 {
+            // A server from before plans.
             return .unlimited
         }
     }
