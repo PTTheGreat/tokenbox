@@ -118,7 +118,13 @@ final class PasskeyService: NSObject, PasskeyAuthenticator {
         case .canceled: return .cancelled
         case .matchedExcludedCredential: return .alreadyAdded
         case .notHandled, .notInteractive: return .unsupported
-        default: return .failed(e.localizedDescription)
+        case .failed:
+            // What iOS says when the app is not in the site's apple-app-site-association
+            // (or hasn't fetched it yet), so it may not use that site's passkeys.
+            let text = "\(e.localizedDescription) \((e as NSError).userInfo)"
+            if text.localizedCaseInsensitiveContains("associated") { return .failed("not-associated") }
+            return .failed("\(e.code.rawValue)")
+        default: return .failed("\(e.code.rawValue)")
         }
     }
 }

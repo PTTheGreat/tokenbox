@@ -356,6 +356,10 @@ final class AppModel {
         case PasskeyError.noPRF: return "这个 passkey 不支持用来加密。请用 iCloud 钥匙串或支持 PRF 的密码管理器。"
         case PasskeyError.alreadyAdded: return "这台设备上已经有这个保险箱的 passkey 了。"
         case PasskeyError.unsupported: return "这台设备现在不能使用 passkey。请确认已登录 iCloud 并打开了钥匙串。"
+        case PasskeyError.failed("busy"): return nil
+        case PasskeyError.failed("not-associated"):
+            return "这个 App 还没被 \(AppConfig.domain) 认可，所以用不了那里的 passkey。请删掉 App 重新安装，装好后等一分钟再试。"
+        case PasskeyError.failed(let why): return "没能用 passkey 完成这一步（\(why)）。请再试一次；还不行的话，可以先用恢复码打开。"
         case is OfflineError: return "连不上服务器。已保存的内容照样能看，联网后会自动同步。"
         case CoreError.badRecoveryCode: return "恢复码不对。请检查有没有漏掉或多出字符。"
         case is UnsyncedError: return "这台设备上还有另一个保险箱没同步的修改。"

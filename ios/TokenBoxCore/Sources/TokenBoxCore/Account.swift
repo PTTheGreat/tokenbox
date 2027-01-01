@@ -17,8 +17,19 @@ public struct PasskeyResult: Sendable {
     }
 }
 
-public enum PasskeyError: Error, Equatable, Sendable {
+public enum PasskeyError: Error, Equatable, Sendable, LocalizedError {
     case cancelled, noPRF, alreadyAdded, unsupported, failed(String)
+
+    /// Never shows a type name: the app words these itself, this is only the fallback.
+    public var errorDescription: String? {
+        switch self {
+        case .cancelled: "已取消"
+        case .noPRF: "passkey 不支持加密"
+        case .alreadyAdded: "passkey 已存在"
+        case .unsupported: "不能使用 passkey"
+        case .failed(let why): "passkey 出错（\(why)）"
+        }
+    }
 }
 
 public protocol PasskeyAuthenticator: Sendable {
