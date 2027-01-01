@@ -9,11 +9,25 @@ struct SettingsView: View {
     @State private var confirmNewCode = false
 
     var body: some View {
+        @Bindable var model = model
         NavigationStack {
             Form {
                 Section {
                     LabeledContent("同步") { SyncFooter().fixedSize() }
                     Button("立即同步") { Task { await model.syncNow() } }
+                }
+                if model.plan.offered {
+                    Section {
+                        if model.plan.isPaid {
+                            LabeledContent("终身版", value: "已解锁")
+                        } else {
+                            LabeledContent("免费版", value: model.plan.limit.map { "\(model.items.count) / \($0) 把" } ?? "")
+                            Button("解锁终身版") { model.showPaywall = true }
+                            Button("恢复购买") { Task { await model.restorePurchases() } }
+                        }
+                    } header: {
+                        Text("方案")
+                    }
                 }
                 Section {
                     ForEach(passkeys) { p in
@@ -79,6 +93,7 @@ struct SettingsView: View {
             .confirmationDialog("旧的恢复码会立即失效。", isPresented: $confirmNewCode, titleVisibility: .visible) {
                 Button("生成新的恢复码") { Task { await model.newRecoveryCode() } }
             }
+        .sheet(isPresented: $model.showPaywall) { PaywallView() }
         }
     }
 

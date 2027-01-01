@@ -1,4 +1,5 @@
 import Observation
+import StoreKit
 import SwiftUI
 import TokenBoxCore
 
@@ -38,6 +39,10 @@ final class AppModel {
     @ObservationIgnored let api = HTTPServerAPI(base: AppConfig.origin)
     @ObservationIgnored let cache: FileCache = (try? FileCache.standard()) ?? FileCache(url: FileManager.default.temporaryDirectory.appendingPathComponent("vault.json"))
     @ObservationIgnored let passkeys = PasskeyService()
+    let store = Store()
+    /// What the server says this vault may hold. No limit until the server sells plans.
+    private(set) var plan = Plan.unlimited
+    var showPaywall = false
     @ObservationIgnored let account: Account
     @ObservationIgnored private var vault: Vault?
     /// Only kept between a recovery-code sign-in and adding a passkey.
@@ -72,8 +77,16 @@ final class AppModel {
             message = "剪贴板里没有认出 key。"
             return false
         }
+        guard canAdd(p.keys.count) else { return false }
         queue(Incoming(keys: p.keys, text: text))
         return true
+    }
+
+    /// Before opening an empty editor: there's room for one more, or the paywall shows.
+    func canAdd(_ n: Int = 1) -> Bool {
+        if plan.allows(items.count, adding: n) { return true }
+        showPaywall = true
+        return false
     }
 
     private func queue(_ i: Incoming) {
@@ -90,13 +103,24 @@ final class AppModel {
     private func checkInbox() {
         guard phase == .unlocked else { return }
         for e in Inbox.takeAll() {
-            if let p = Paste.read(e.text) { queue(Incoming(keys: p.keys, text: e.text)) }
+            guard let p = Paste.read(e.text) else { continue }
+            // Full: keep it waiting in the inbox until there's room.
+            guard plan.allows(items.count + waiting.count + (incoming == nil ? 0 : 1), adding: p.keys.count) else {
+                try? Inbox.put(e.text)
+                showPaywall = true
+                continue
+            }
+            queue(Incoming(keys: p.keys, text: e.text))
         }
     }
 
     /// Save several at once, such as the lines of a .env.
     func saveAll(_ keys: [Paste.Key], tags: [String]) async -> Bool {
         guard let vault else { return false }
+        if !plan.allows(items.count, adding: keys.count) {
+            showPaywall = true
+            return false
+        }
         var ok = false
         await run {
             for k in keys {
@@ -121,6 +145,7 @@ final class AppModel {
         }
         #endif
         Inbox.prepare()
+        startStore()
         phase = await account.existingAccountId() == nil ? .welcome : .locked
         prepareUnlock()
     }
@@ -190,6 +215,44 @@ final class AppModel {
             message = "这个 passkey 已经从保险箱里移除，不能再用它打开。可以换一个 passkey，或者用恢复码。"
         case .unchanged: break
         }
+    }
+
+    // MARK: buying the lifetime unlock
+
+    func buyLifetime() async {
+        await run {
+            guard await self.api.hasToken() else { throw OfflineError() }
+            guard let result = try await self.store.buy() else { return }
+            try await self.deliver(result)
+            self.showPaywall = false
+            self.flash("已解锁终身版")
+        }
+    }
+
+    func restorePurchases() async {
+        await run {
+            guard await self.api.hasToken() else { throw OfflineError() }
+            let found = await self.store.restore()
+            if found.isEmpty {
+                self.message = "这个 Apple 账号还没有买过终身版。"
+                return
+            }
+            for r in found { try await self.deliver(r) }
+            self.showPaywall = false
+            self.flash("已恢复终身版")
+        }
+    }
+
+    /// Hand Apple's signed transaction to the server, which checks it with Apple. Finished only
+    /// once the server has it, so a lost reply is retried from Transaction.updates.
+    private func deliver(_ result: VerificationResult<Transaction>) async throws {
+        guard case .verified(let t) = result, t.productID == Store.productId else { throw Store.StoreError.unverified }
+        plan = try await account.submitApplePurchase(result.jwsRepresentation)
+        await t.finish()
+    }
+
+    private func startStore() {
+        store.listen { [weak self] r in try? await self?.deliver(r) }
     }
 
     // MARK: a sign-in challenge held ready
@@ -354,6 +417,7 @@ final class AppModel {
         if syncState != .synced { syncState = .syncing }
         do {
             try await syncOnce(api: api, cache: cache, vault: vault)
+            if let p = try? await account.plan() { plan = p }
             lastSynced = Date()
             syncState = .synced
         } catch is OfflineError {
@@ -381,6 +445,10 @@ final class AppModel {
 
     func save(_ item: Item) async -> Item? {
         guard let vault else { return nil }
+        if await vault.get(item.id) == nil, !plan.allows(items.count) {
+            showPaywall = true
+            return nil
+        }
         var saved: Item?
         await run { saved = try await vault.save(item) }
         return saved
@@ -477,6 +545,8 @@ final class AppModel {
     static func describe(_ error: Error) -> String? {
         switch error {
         case PasskeyError.cancelled: return nil
+        case Store.StoreError.pending: return "购买在等待确认（比如家长批准），确认后会自动解锁。"
+        case Store.StoreError.unavailable: return "现在连不上 App Store，请稍后再试。"
         case PasskeyError.noPRF: return "这个 passkey 不支持用来加密。请用 iCloud 钥匙串或支持 PRF 的密码管理器。"
         case PasskeyError.alreadyAdded: return "这台设备上已经有这个保险箱的 passkey 了。"
         case PasskeyError.unsupported: return "这台设备现在不能使用 passkey。请确认已登录 iCloud 并打开了钥匙串。"

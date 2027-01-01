@@ -293,6 +293,23 @@ public struct Account: Sendable {
         return r.passkeys
     }
 
+    // MARK: the plan (free up to a number of keys, or paid once)
+
+    public func plan() async throws -> Plan {
+        do {
+            return try await api.call(.GET, "/plan")
+        } catch let e as ApiError where e.status == 404 && e.code != "unknown-vault" {
+            return .unlimited
+        }
+    }
+
+    struct ApplePurchase: Encodable, Sendable { var signedTransaction: String }
+
+    /// A StoreKit 2 transaction (its JWS), for the server to check with Apple and unlock this account.
+    public func submitApplePurchase(_ jws: String) async throws -> Plan {
+        try await api.call(.POST, "/purchase/apple", ApplePurchase(signedTransaction: jws))
+    }
+
     // MARK: other vaults (docs/vaults.md). No screen uses these yet.
 
     public func listVaults() async throws -> [VaultInfo] {

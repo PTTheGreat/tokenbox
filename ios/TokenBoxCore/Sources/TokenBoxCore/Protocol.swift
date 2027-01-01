@@ -71,3 +71,19 @@ public struct VaultInfo: Codable, Sendable, Hashable, Identifiable {
 }
 
 public struct VaultList: Codable, Sendable { public var vaults: [VaultInfo] }
+
+/// GET /api/plan. While the server doesn't know it yet (404), there's no limit.
+public struct Plan: Codable, Sendable, Equatable {
+    /// "free" or "lifetime". "none" while the server has no plans at all.
+    public var plan: String
+    /// How many keys the free plan keeps. nil: no limit.
+    public var limit: Int?
+
+    public init(plan: String, limit: Int?) { self.plan = plan; self.limit = limit }
+    public static let unlimited = Plan(plan: "none", limit: nil)
+    public var isPaid: Bool { plan == "lifetime" }
+    /// The server sells plans: show them.
+    public var offered: Bool { plan != "none" }
+    /// Whether a vault with `count` keys may take `adding` more.
+    public func allows(_ count: Int, adding: Int = 1) -> Bool { isPaid || limit.map { count + adding <= $0 } ?? true }
+}

@@ -95,7 +95,7 @@ struct VaultView: View {
                         Text("还没有 key").font(.title3.weight(.semibold)).foregroundStyle(Color.ksInk)
                         Text("粘贴一个 API key，它会认出是哪家的。在网页或插件里存的，也会同步过来。")
                             .font(.subheadline).foregroundStyle(Color.ksInk2).multilineTextAlignment(.center)
-                        Button("收一把 key") { adding = true }.buttonStyle(PrimaryButtonStyle()).frame(maxWidth: 240)
+                        Button("收一把 key") { adding = model.canAdd() }.buttonStyle(PrimaryButtonStyle()).frame(maxWidth: 240)
                     }
                     .padding(32)
                 } else if shown.isEmpty {
@@ -123,7 +123,7 @@ struct VaultView: View {
                         if let s = strings.first { model.offer(s) }
                     }
                     .labelStyle(.iconOnly).buttonBorderShape(.circle).tint(.ksAccent)
-                    Button { adding = true } label: { Label("添加", systemImage: "plus") }
+                    Button { adding = model.canAdd() } label: { Label("添加", systemImage: "plus") }
                         .labelStyle(.titleAndIcon).buttonStyle(.bordered).tint(.ksInk)
                 }
             }
@@ -151,6 +151,7 @@ struct VaultView: View {
                 }
             }
             .sheet(isPresented: $showSettings) { SettingsView() }
+            .sheet(isPresented: $model.showPaywall) { PaywallView() }
             #if DEBUG
             .task {
                 try? await Task.sleep(for: .milliseconds(300))
