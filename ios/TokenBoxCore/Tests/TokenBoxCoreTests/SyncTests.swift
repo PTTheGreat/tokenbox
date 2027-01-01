@@ -213,12 +213,26 @@ func item(_ title: String, secret: String) -> Item {
         // Nothing on a new phone: the fast way has nothing to open.
         #expect(try await Account(api: server, cache: MemoryCache(), passkeys: pks, appName: "Test").unlockHere(challenge: nil) == nil)
 
+        // Sign-up left a session on the phone, sealed with the vault key: a touch opens signed in.
+        #expect(await phone.hasStoredSession())
+        let again = try #require(try await phone.unlockHere(challenge: nil))
+        #expect(again.signedIn)
+        #expect(await server.hasToken())
+        try await syncOnce(api: server, cache: phone.cache, vault: again.opened.vault)
+
+        // The server signed this phone out: the touch still opens the copy here, and the same
+        // touch signs in again when it came with a challenge.
+        await phone.dropSession()
+        #expect(await phone.hasStoredSession() == false)
+        #expect(try await phone.cache.readMeta()?.session == nil)
         let challenge = try await phone.loginChallenge()
         let here = try #require(try await phone.unlockHere(challenge: challenge))
+        #expect(here.signedIn == false)
         #expect(try await here.opened.vault.items().first?.secret == "s")
         #expect(await server.hasToken() == false)
-        try await phone.finishSignIn(here.pk)
+        try await phone.finishSignIn(here.pk, rawKey: here.opened.rawKey)
         #expect(await server.hasToken())
+        #expect(await phone.hasStoredSession())
         try await syncOnce(api: server, cache: phone.cache, vault: here.opened.vault)
     }
 

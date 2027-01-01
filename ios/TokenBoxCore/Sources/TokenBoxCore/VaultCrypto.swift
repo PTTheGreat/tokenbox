@@ -82,6 +82,18 @@ public enum VaultCrypto {
         try JSON.decode(T.self, from: try open(key, sealed, aad: aad))
     }
 
+    // MARK: the stored session
+
+    static func sessionAAD(_ accountId: String) -> String { "keysquirrel/v1/session/\(accountId)" }
+
+    public static func sealSession(_ token: String, rawKey: Data, accountId: String) throws -> Sealed {
+        try sealJSON(SymmetricKey(data: rawKey), token, aad: sessionAAD(accountId))
+    }
+
+    public static func openSession(_ sealed: Sealed, rawKey: Data, accountId: String) throws -> String {
+        try openJSON(SymmetricKey(data: rawKey), sealed, aad: sessionAAD(accountId), as: String.self)
+    }
+
     // MARK: wrapping the vault key
 
     public enum WrappedBy: String, Sendable { case passkey, recovery }

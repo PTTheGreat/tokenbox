@@ -10,10 +10,24 @@ public struct CacheMeta: Codable, Sendable, Equatable {
     public var recoveryWrap: Sealed
     /// Server change counter up to which this copy is complete.
     public var seq: Int
+    /// This phone's session with the server, sealed with the vault key, so it's worth nothing
+    /// while the vault is locked. Lets a touch open the vault without a trip to the server.
+    public var session: StoredSession?
 
-    public init(accountId: String, rpId: String, keyWraps: [String: Sealed], recoveryWrap: Sealed, seq: Int) {
-        self.accountId = accountId; self.rpId = rpId; self.keyWraps = keyWraps; self.recoveryWrap = recoveryWrap; self.seq = seq
+    public init(accountId: String, rpId: String, keyWraps: [String: Sealed], recoveryWrap: Sealed, seq: Int, session: StoredSession? = nil) {
+        self.accountId = accountId; self.rpId = rpId; self.keyWraps = keyWraps; self.recoveryWrap = recoveryWrap; self.seq = seq; self.session = session
     }
+}
+
+public struct StoredSession: Codable, Sendable, Equatable {
+    public var sealed: Sealed
+    /// When the server last checked a passkey or the recovery code, and when the vault was last opened (ms).
+    public var since: Double
+    public var used: Double
+
+    /// Same rule as sessionEnds in src/shared/protocol.ts: 30 days unused, 90 at most.
+    public var ends: Double { min(used + 30 * Self.day, since + 90 * Self.day) }
+    static let day: Double = 86_400_000
 }
 
 public struct CachedRecord: Codable, Sendable, Hashable {

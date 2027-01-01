@@ -105,20 +105,20 @@ final class AppModel {
     /// whose copy can't be opened locally waits on the server first.
     func unlock() async {
         await run {
-            let signedIn = await self.api.hasToken()
-            let challenge = signedIn ? nil : await self.takeChallenge()
+            let challenge = await self.account.hasStoredSession() ? nil : await self.takeChallenge()
             if let here = try await self.account.unlockHere(challenge: challenge) {
+                let rawKey = here.opened.rawKey
                 await self.enter(here.opened)
-                if challenge != nil { Task { await self.finishSignIn(here.pk) } }
+                if !here.signedIn, challenge != nil { Task { await self.finishSignIn(here.pk, rawKey: rawKey) } }
                 return
             }
             await self.enter(try await self.account.signIn())
         }
     }
 
-    private func finishSignIn(_ pk: PasskeyResult) async {
+    private func finishSignIn(_ pk: PasskeyResult, rawKey: Data) async {
         do {
-            try await account.finishSignIn(pk)
+            try await account.finishSignIn(pk, rawKey: rawKey)
             await syncNow()
         } catch let e as ApiError where e.code == "unknown-passkey" {
             message = Self.describe(e)
@@ -136,9 +136,11 @@ final class AppModel {
     /// Fetch a challenge while the lock screen is up, so the touch doesn't wait for the network.
     func prepareUnlock() {
         guard phase == .locked, fetchingChallenge == nil else { return }
-        if let c = challenge, Date().timeIntervalSince(c.at) < 180 { return }
+        if let c = challenge, Date().timeIntervalSince(c.at) < 300 { return }
         fetchingChallenge = Task { [weak self] in
             guard let self else { return nil }
+            // Still signed in on this phone: the touch needs no challenge.
+            if await self.account.hasStoredSession() { self.fetchingChallenge = nil; return nil }
             let value = try? await self.account.loginChallenge()
             if let value { self.challenge = (value, Date()) }
             self.fetchingChallenge = nil
@@ -148,7 +150,7 @@ final class AppModel {
 
     /// A fresh challenge, or nil (open locally, sign in later) if the network is slow.
     private func takeChallenge() async -> Data? {
-        if let c = challenge, Date().timeIntervalSince(c.at) < 240 {
+        if let c = challenge, Date().timeIntervalSince(c.at) < 480 {
             challenge = nil
             return c.value
         }
@@ -299,7 +301,7 @@ final class AppModel {
         } catch is OfflineError {
             syncState = .offline
         } catch let e as ApiError where e.status == 401 {
-            await api.setToken(nil)
+            await account.dropSession()
             syncState = .signedOut
         } catch {
             if await vault.locked { return }
