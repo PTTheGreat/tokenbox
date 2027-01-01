@@ -19,7 +19,7 @@ Everyone has one, and it's exactly what it was before: its id is the account id,
 
 So whatever opens the first vault, a passkey or the recovery code, opens the rest. Only the account's own devices can make a `keyWrap`, so a server can't slip in a vault whose key it knows.
 
-`tests/vectors/vaults.json` has examples for other apps to check against.
+`tests/vectors/vaults.json` has examples for other apps to check against. `from-swift-vaults.json` next to it was made by the iPhone app, and the tests here open it.
 
 ## The server
 

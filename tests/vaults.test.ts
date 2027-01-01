@@ -296,10 +296,26 @@ async function generate(): Promise<Vectors> {
   return { accountId, firstKey: toB64(firstKey), vault, records };
 }
 
-it("still opens the published test vectors", async () => {
-  if (process.env.GEN_VECTORS || !existsSync(FILE)) writeFileSync(FILE, JSON.stringify(await generate(), null, 2) + "\n");
-  const v = JSON.parse(readFileSync(FILE, "utf8")) as Vectors;
+async function opens(file: string) {
+  const v = JSON.parse(readFileSync(file, "utf8")) as Vectors;
   const key = await unwrapOtherKey(await importKey(fromB64(v.firstKey)), v.vault.keyWrap, v.accountId, v.vault.id, v.vault.epoch);
   expect(toB64(key)).toBe(v.vault.key);
   for (const r of v.records) expect(await openJson(await importKey(key.slice()), r, aad(v.vault, r))).toEqual(r.doc);
+  // And the way the app does it, from the encrypted copy.
+  const cache = new MemoryCache();
+  await cache.put(v.records.map(({ doc: _, ...r }) => ({ ...r, dirty: 0 })));
+  return Vault.open(cache, v.vault.id, key);
+}
+
+it("still opens the published test vectors", async () => {
+  if (process.env.GEN_VECTORS || !existsSync(FILE)) writeFileSync(FILE, JSON.stringify(await generate(), null, 2) + "\n");
+  const vault = await opens(FILE);
+  expect(vault.name).toBe("工作");
+  expect(vault.items().map((i) => i.secret)).toEqual(["example-secret"]);
+});
+
+it("opens a vault made by the iPhone app", async () => {
+  const vault = await opens("tests/vectors/from-swift-vaults.json");
+  expect(vault.name).toBe("从 iPhone 建的");
+  expect(vault.items()).toHaveLength(1);
 });
