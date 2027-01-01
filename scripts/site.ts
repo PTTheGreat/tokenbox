@@ -1,6 +1,6 @@
 /** What the website's build adds to the app itself: a landing page that shows before any script has run, and the extension to try out. */
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import react from "@vitejs/plugin-react";
@@ -83,7 +83,7 @@ export function landing(): Plugin {
       try {
         const { about, still } = (await server.ssrLoadModule("/src/web/still.tsx")) as typeof import("../src/web/still.tsx");
         for (const front of FRONTS) {
-          const text = front.langs.map(still).join("").replace(/\/(src\/ui\/logos\/[\w-]+\.svg)/g, (_all, from: string) => {
+          const text = front.langs.map(still).join("").replaceAll("{{site}}", site).replace(/\/(src\/ui\/logos\/[\w-]+\.svg)/g, (_all, from: string) => {
             const built = names.get(from);
             if (!built) throw new Error(`${from} isn't in this build`);
             return `/${built}`;
@@ -134,6 +134,32 @@ export function trial(mode: string): Plugin {
       await build({ root, configFile: join(root, "vite.extension.config.ts"), mode, logLevel: "warn", build: { outDir: join(dir, "KeySquirrel"), emptyOutDir: true } });
       execFileSync("zip", ["-qrX", "trial.zip", "KeySquirrel"], { cwd: dir });
       this.emitFile({ type: "asset", fileName: "download/keysquirrel-extension.zip", source: readFileSync(join(dir, "trial.zip")) });
+      rmSync(dir, { recursive: true });
+    },
+  };
+}
+
+/** The terminal tool, as a package npm installs straight from the site. It talks to the site it came from. */
+export function terminal(mode: string): Plugin {
+  return {
+    name: "keysquirrel-terminal",
+    apply: "build",
+    applyToEnvironment: client,
+    async generateBundle() {
+      const dir = mkdtempSync(join(tmpdir(), "keysquirrel-terminal-"));
+      await build({
+        root,
+        configFile: false,
+        publicDir: false,
+        logLevel: "warn",
+        define: { __SITE__: JSON.stringify(mode === "preview" ? "http://localhost:5173" : site), __VERSION__: JSON.stringify(version) },
+        ssr: { noExternal: true },
+        build: { ssr: "src/cli/main.ts", target: "node20", outDir: dir, minify: false, rollupOptions: { output: { entryFileNames: "keysquirrel.js", banner: "#!/usr/bin/env node", codeSplitting: false } } },
+      });
+      writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "keysquirrel", version, description: "Lets programs and agents in your terminal use the API keys you saved in KeySquirrel.", type: "module", bin: { keysquirrel: "keysquirrel.js" }, engines: { node: ">=20" }, homepage: site, repository: { type: "git", url: `git+${REPO}.git` }, license: "MIT" }, null, 2));
+      copyFileSync(join(root, "LICENSE"), join(dir, "LICENSE"));
+      execFileSync("npm", ["pack", "--silent", "--pack-destination", dir], { cwd: dir });
+      this.emitFile({ type: "asset", fileName: "download/keysquirrel.tgz", source: readFileSync(join(dir, `keysquirrel-${version}.tgz`)) });
       rmSync(dir, { recursive: true });
     },
   };

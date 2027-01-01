@@ -75,6 +75,29 @@ export interface NewVault {
   keyWrap: Sealed;
 }
 
+/** A computer whose programs may use some of the keys. What it's called and which keys those are is in the vault, see `Computer`. */
+export interface ComputerInfo {
+  id: string;
+  rev: number;
+  createdAt: number;
+  /** When it last fetched its keys, to the hour. null before the first time. */
+  lastUsedAt: number | null;
+}
+
+/** The keys a computer may use, encrypted under a key that only the vault and the computer have. */
+export interface ComputerKeys {
+  /** Starts at 1 and goes up with every change. Also authenticated inside the ciphertext. */
+  rev: number;
+  keys: Sealed;
+}
+
+export interface NewComputer extends ComputerKeys {
+  /** 16 random bytes, base64url. */
+  id: string;
+  /** SHA-256 of the token the computer will sign in with, base64url. The token itself never comes here from the vault. */
+  tokenHash: string;
+}
+
 export interface PullResponse {
   records: WireRecord[];
   /** Pass back as `since` next time. */
@@ -98,4 +121,7 @@ export const LIMITS = {
   passkeys: 10,
   /** Besides the first. */
   vaults: 5,
+  computers: 10,
+  /** Base64 characters for all the keys of one computer. */
+  computerKeys: 512 * 1024,
 } as const;

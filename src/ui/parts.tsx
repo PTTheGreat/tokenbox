@@ -98,11 +98,25 @@ export function explain(e: unknown, t: T): string {
       "slow-down": t.e_slow_down,
       "last-passkey": t.e_last_passkey,
       "too-many-passkeys": t.e_too_many_passkeys,
+      "too-many-computers": t.e_too_many_computers,
+      "unknown-computer": t.e_unknown_computer,
     };
     if (known[e.code]) return known[e.code];
   }
   console.error(e);
   return t.e_failed;
+}
+
+/** How to put the terminal tool on a computer. There is no address yet while the front page is built: scripts/site.ts fills it in. */
+export function Commands() {
+  const { t, platform, toast } = useApp();
+  const site = platform.base || (typeof location === "undefined" ? "{{site}}" : location.origin);
+  return [`npm install -g ${site}/download/keysquirrel.tgz`, "keysquirrel connect"].map((c) => (
+    <div className="command" key={c}>
+      <code>{c}</code>
+      <IconButton label={`${t.copy}: ${c}`} onClick={() => void navigator.clipboard.writeText(c).then(() => toast(t.copied))}><Icon.Copy /></IconButton>
+    </div>
+  ));
 }
 
 /** The website's own pages. They follow the language of the app you came from. */

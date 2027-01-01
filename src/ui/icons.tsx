@@ -42,5 +42,6 @@ export const Icon = {
   Offline: line("M4 4l16 16M7.7 8.3A5 5 0 0 0 7 18h9.5M10.5 6.4A5.2 5.2 0 0 1 17 11a3.6 3.6 0 0 1 3 5.5"),
   Alert: line("M12 8v5M12 16.2v.1", <circle cx="12" cy="12" r="8.8" />),
   More: line("M6 12h.01M12 12h.01M18 12h.01"),
+  Terminal: line("m5 7.5 4.5 4.5L5 16.5M12.5 17H19"),
   Expand: line("M14 4.5h5.5V10M10 19.5H4.5V14M19.5 4.5 13.5 10.5M4.5 19.5l6-6"),
 };

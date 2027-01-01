@@ -4,9 +4,10 @@
 
 - Who it's for: people who create API keys for AI models, scraping, cloud, developer tools and payments, for work or for themselves.
 - Forms: a website for computers and phones, and a Chrome extension (Chrome 130 or later). The extension isn't in the Chrome Web Store yet and is loaded by hand. An iPhone app is in testing and isn't in the App Store yet.
+- For coding agents: a terminal tool with an MCP server, for Claude Code, Codex, Cursor and any other agent that supports MCP. The agent sees which keys it may use, asks for one it doesn't have (the person allows it with a passkey), runs commands with a key in their environment, and fills in .env files. Needs Node.js 20 or later. Install: `npm install -g {{site}}/download/keysquirrel.tgz`, then `keysquirrel connect`.
 - Opening it: a passkey (fingerprint, face or device password), or a recovery code shown once. No email, no master password. If both are lost, nobody can open the vault, including us.
 - Encryption: AES-256-GCM on the device, with keys derived from the passkey (WebAuthn PRF) or the recovery code. Names, tags and notes are encrypted too.
-- What it can't protect from: malware on an unlocked device, a leaked recovery code, or a compromised website serving altered code. It hasn't had an independent security audit.
+- What it can't protect from: malware on an unlocked device, a leaked recovery code, a program you gave a key to, or a compromised website serving altered code. It hasn't had an independent security audit.
 - Languages: Chinese and English.
 
 ## Pages

@@ -66,7 +66,22 @@ export interface VaultName {
   name: string;
 }
 
-export type Doc = Item | Tombstone | Settings | VaultName;
+/** A computer whose programs may use some of the keys. The server knows its id and nothing else of this. */
+export interface Computer {
+  type: "computer";
+  id: string;
+  updatedAt: string;
+  name: string;
+  /** Ids of the items it may use. */
+  items: string[];
+  /** What its keys are encrypted under, base64. Only this record and the computer have it. */
+  key: string;
+  /** What it was last sent: the revision, and a SHA-256 of the contents, to tell when they're out of date. */
+  rev: number;
+  sent: string;
+}
+
+export type Doc = Item | Tombstone | Settings | VaultName | Computer;
 
 export const DEFAULT_SETTINGS: Settings = { type: "settings", id: "settings", updatedAt: "", autoLockMinutes: 10, clipboardSeconds: 30 };
 

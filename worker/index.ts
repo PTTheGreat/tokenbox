@@ -1,6 +1,7 @@
 import type { InferEnv, UnwrapConfig } from "cf/config";
 import type config from "../cloudflare.config";
 import * as auth from "./auth";
+import * as computers from "./computers";
 import { HttpError, assert, readJson } from "./http";
 import * as purchases from "./purchases";
 import * as sync from "./sync";
@@ -26,6 +27,10 @@ async function route(request: Request, env: Env, url: URL): Promise<object> {
     return open[key]();
   }
 
+  // A computer signs in with something of its own, which is good for nothing else.
+  if (key === "GET /computer") return computers.ownKeys(env, request);
+  if (key === "DELETE /computer") return computers.leave(env, request);
+
   const session = async (fresh = false) => {
     const s = await auth.requireSession(env, request, fresh);
     const { success } = await env.SYNC_LIMIT.limit({ key: s.accountId });
@@ -37,6 +42,9 @@ async function route(request: Request, env: Env, url: URL): Promise<object> {
 
   const vault = url.pathname.match(/^\/api\/vaults\/([\w-]{22})$/)?.[1];
   if (vault && request.method === "DELETE") return vaults.deleteVault(env, await session(true), vault);
+  const computer = url.pathname.match(/^\/api\/computers\/([\w-]{22})$/)?.[1];
+  if (computer && request.method === "PUT") return computers.replaceKeys(env, await session(), computer, await readJson(request));
+  if (computer && request.method === "DELETE") return computers.removeComputer(env, await session(), computer);
   const place = async () => vaults.place(env, await session(), url.searchParams.get("vault"));
 
   switch (key) {
@@ -48,6 +56,10 @@ async function route(request: Request, env: Env, url: URL): Promise<object> {
       return vaults.listVaults(env, await session());
     case "POST /vaults":
       return vaults.createVault(env, await session(), await readJson(request));
+    case "GET /computers":
+      return computers.listComputers(env, await session());
+    case "POST /computers":
+      return computers.addComputer(env, await session(), await readJson(request));
     case "GET /plan":
       return purchases.plan(env, await session());
     case "POST /purchase/apple":

@@ -41,6 +41,30 @@ passkey 会跟着 iCloud 钥匙串、Google 密码管理器或 1Password 走。�
 
 能。从 KeySquirrel 删除，只是不再保管它。要让它失效，请去平台的后台停用。
 
+### 怎么让 Claude Code、Codex 或 Cursor 用我的 key？
+
+需要一台装了 Node.js 20 或更新版本的电脑。打开终端，运行：
+
+```
+npm install -g https://{{host}}/download/keysquirrel.tgz
+keysquirrel connect
+```
+
+浏览器会打开，用 passkey 解锁，选好给这台电脑的 key。回到终端按一下回车，它就接到你装着的 agent 上了。之后新开一个对话，直接说“用我博客那把 key 跑一下”。
+
+- **缺 key 时**，agent 会自己来要。浏览器弹出来，写着谁要、要来做什么，你按一下指纹就给它。没有的话，可以当场存一把。
+- **项目要读 `.env`**，让 agent 填就行，也可以自己运行 `keysquirrel fill --use 博客`。它会确认这个文件不会进 Git。以后在 KeySquirrel 里换了 key，它会在你下次用 agent 或这个工具时跟着更新。
+- **MCP 的设置里要写 key**，把命令换成 `keysquirrel run --use 博客 -- 原来的命令`，就不用把 key 写在里面。
+- **别的 agent** 只要支持 MCP 都能用，运行 `keysquirrel agents` 会告诉你要加哪一段。
+
+网页版的 agent（例如浏览器里的 Claude Code）在云端运行，碰不到你的电脑，要用它自己的密钥设置。
+
+### agent 拿到 key 之后，能做什么？
+
+能做这把 key 允许的所有事，包括花钱。所以给它用的 key，最好在平台上设好额度和权限。它也读得到 key 本身。KeySquirrel 不会把 key 写进对话，也会遮住命令输出里的 key，但挡不住一个存心要泄露它的程序。
+
+想收回，打开设置里的“Agent 和终端”，点“改选”或“断开”。那台电脑下次联网使用时就会删掉。电脑丢了的话，还要去各个平台换掉这些 key。
+
 ### 怎么导出？
 
 设置里选“导出加密备份”，打开它需要恢复码。单独一把可以直接复制，也可以复制成环境变量。

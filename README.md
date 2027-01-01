@@ -12,6 +12,7 @@
 
 - **复制了就问你存不存。** 装上插件，看过它读什么并同意之后，在平台网页上复制新 key，卡片自己弹出来，平台和名字已经填好。同一份凭证的两半会放在一起，换掉的旧 key 留在记录里。
 - **要填的地方，点一下就填好。** 在 Vercel、GitHub 这类页面点到 key 的输入框，选一把，变量名和值一起填上。
+- **agent 自己来拿。** Claude Code、Codex、Cursor 缺 key 时会来要，按一下指纹就给它。也能替项目填好 `.env`，换了 key 自动更新。
 - **不只是大模型。** 认识 69 家平台，包括爬虫、云服务、开发工具和支付。没有的也能加，名字会从网页上认出来。
 - **找得到。** 按用途、平台、标签或 key 的后四位搜。当前网站的和最近用过的排在前面，按回车就复制。
 - **碰一下就进。** 用指纹、面容或设备密码打开。不用邮箱，也没有主密码。
@@ -28,6 +29,7 @@
 | --- | --- |
 | 网页，可以安装到桌面和手机主屏幕 | 可用 |
 | Chrome / Edge 插件，需要 130 或更新的版本 | 可用，还没有上架，[在首页下载试用版](https://keysquirrel.tokendance.life/#get) |
+| 命令行工具和 MCP，给 agent 用，需要 Node.js 20 或更新的版本 | 可用，`npm install -g https://keysquirrel.tokendance.life/download/keysquirrel.tgz`，见 [docs/agents.md](docs/agents.md) |
 | iOS 应用 | 内测中，见 [docs/ios.md](docs/ios.md)，现在可以把网页添加到主屏幕 |
 
 ## 安全
@@ -57,9 +59,11 @@ src/ui/         界面，网页和插件共用
 src/web/        网页入口和离线支持。`/` 是介绍页（`/zh`、`/en` 是固定语言的），`/app` 是保险箱
 scripts/        把介绍页写成静态网页，打包插件，生成图标和商店图片
 src/extension/  插件
+src/cli/        命令行工具和 MCP 服务
 worker/         服务端（Cloudflare Workers + D1）
 migrations/     数据库结构
 docs/site/      隐私政策、安全说明和帮助页的文字
+docs/agents.md  agent 和终端怎么用上 key
 docs/vaults.md  一个账号多个保险箱的数据格式和接口，为共享打底，界面还没有用到
 ```
 

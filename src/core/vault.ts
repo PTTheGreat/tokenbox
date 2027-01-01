@@ -1,7 +1,7 @@
 import { SESSION_LIFE, type Sealed, type VaultInfo, type WireRecord } from "../shared/protocol";
 import type { Cache, CachedRecord, CacheMeta, OtherMeta } from "./cache";
 import { importKey, openJson, sealJson, unwrapOtherKey, wrapOtherKey } from "./crypto";
-import { complete, DEFAULT_SETTINGS, merge, withHistory, type Doc, type Item, type Settings } from "./items";
+import { complete, DEFAULT_SETTINGS, merge, withHistory, type Computer, type Doc, type Item, type Settings } from "./items";
 
 export interface BackupFile {
   format: "keysquirrel-backup";
@@ -182,6 +182,15 @@ export class Vault<M extends OtherMeta = CacheMeta> {
 
   async rename(name: string) {
     await this.write([{ type: "vault", id: "vault", updatedAt: new Date().toISOString(), name }]);
+  }
+
+  computers(): Computer[] {
+    this.requireKey();
+    return [...this.docs.values()].filter((d) => d.type === "computer").sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
+  }
+
+  async saveComputer(computer: Computer) {
+    await this.write([{ ...computer, updatedAt: new Date().toISOString() }]);
   }
 
   // ---------- sync ----------

@@ -2,7 +2,7 @@
 
 Last updated: 1 January 2027
 
-KeySquirrel is run by {{operator}}. It consists of the website {{host}}, a browser extension and an iOS app, and this policy covers all three.
+KeySquirrel is run by {{operator}}. It consists of the website {{host}}, a browser extension, a terminal tool and an iOS app, and this policy covers all of them.
 
 ## In one line
 
@@ -17,6 +17,7 @@ What you save is encrypted on your device before it's uploaded. We can't see it 
 | Each passkey's public key, who provides it (such as "Apple Passwords"), when it was added and last used | Signing you in, and listing them in Settings |
 | A check value for your recovery code. It can't open the vault or reveal the code | Verifying the recovery code |
 | A check value for your session, which expires 30 days after your passkey was last checked | Keeping you signed in |
+| For each computer connected with the terminal tool: the keys you gave it, encrypted, a check value for its credential, and when it was connected and last used. We can't see what the computer is called or which keys it has | Letting agents and programs on that computer use the keys you chose |
 
 The secret your passkey produces and the recovery code itself are never sent to the server. That's why we can't decrypt your data, and can't reset it for you either.
 
@@ -42,6 +43,10 @@ You can turn this off in the extension's settings at any time, or take back its 
 
 KeySquirrel's use of this information complies with the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements: it's used only for the features above, not passed on, not used for advertising, and not read by people.
 
+## What the terminal tool reads
+
+Only its own file, the `.env` files that you or your agent ask it to fill in (and the `.gitignore` next to them), and the settings of the agents you add it to. What an agent says a key is for is shown in your browser and isn't sent to us. What an agent or program does with a key once it has it is up to its own policy.
+
 ## What the website and the iOS app read
 
 They read the clipboard only when you press Paste or paste something yourself. On iOS, a key you copy stays on this device (it isn't shared through Universal Clipboard) and is cleared after the time set in Settings. Face ID and Touch ID are checked by the system, and the app never receives them.
@@ -49,6 +54,8 @@ They read the clipboard only when you press Paste or paste something yourself. O
 ## What stays on your device
 
 An encrypted copy of the vault, so it opens offline; your language; and when each key was last used. That last one never leaves the device and only sorts the list.
+
+If you install the terminal tool on a computer and connect it, there's one more file there, with an encrypted copy of the keys you gave it and what opens them. Any program running as you on that computer can read it. When you let it fill in a `.env` file, the keys are in that file as plain text, as if you'd typed them. After you disconnect the computer, the tool deletes its file, and the keys it put in `.env` files, the next time it runs with a network.
 
 ## Who else handles the data
 

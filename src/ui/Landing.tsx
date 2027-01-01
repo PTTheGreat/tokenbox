@@ -5,7 +5,7 @@ import { KINDS, PROVIDERS } from "../core/providers";
 import { OPERATOR, OPERATOR_SITE } from "./brand";
 import { LangSwitch, PasskeyButton } from "./Gate";
 import { Icon } from "./icons";
-import { DocLink, ErrorNote, PlatformLogo, useApp } from "./parts";
+import { Commands, DocLink, ErrorNote, PlatformLogo, useApp } from "./parts";
 import { Squirrel, Wordmark } from "./Squirrel";
 
 const REPO = "https://github.com/PTTheGreat/tokenbox";
@@ -251,6 +251,17 @@ export function Landing({ has, onCreate, onOpen, onRecover }: { has: boolean; on
             <div>
               <b>{t.get_ext_state}</b>
               <ol>{t.get_ext_how.map((step) => <li key={step}>{step}</li>)}</ol>
+            </div>
+          </article>
+          <article className="l-term">
+            <div>
+              <h3>{t.get_term}</h3>
+              <p>{t.get_term_b}</p>
+              <small>{t.get_term_needs}</small>
+            </div>
+            <div>
+              <b>{t.ag_how}</b>
+              <Commands />
             </div>
           </article>
           <article>
