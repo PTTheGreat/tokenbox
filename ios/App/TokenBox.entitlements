@@ -7,5 +7,10 @@
 	<array>
 		<string>webcredentials:$(APP_DOMAIN)</string>
 	</array>
+	<!-- Where the share extension leaves keys (sealed to the app) until the vault opens. -->
+	<key>com.apple.security.application-groups</key>
+	<array>
+		<string>$(APP_GROUP)</string>
+	</array>
 </dict>
 </plist>

@@ -5,3 +5,4 @@ DerivedData/
 xcuserdata/
 Config.local.xcconfig
 App/Info.plist
+ShareExtension/Info.plist

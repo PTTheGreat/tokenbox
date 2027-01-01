@@ -11,9 +11,14 @@ struct ItemEditorView: View {
     @State private var hasExpiry: Bool
     @State private var showMore: Bool
 
-    init(original: Item?) {
+    init(original: Item?, prefill: Paste.Key? = nil) {
         self.original = original
-        let i = original ?? Item.blank()
+        var i = original ?? Item.blank()
+        if original == nil, let k = prefill {
+            i.secret = k.secret
+            i.provider = k.provider
+            i.env = k.env == Providers.get(k.provider)?.env ? "" : k.env
+        }
         _item = State(initialValue: i)
         _tagsText = State(initialValue: i.tags.joined(separator: ", "))
         _hasExpiry = State(initialValue: i.expiresAt != nil)
@@ -30,6 +35,7 @@ struct ItemEditorView: View {
                         .autocorrectionDisabled()
                         .lineLimit(1...4)
                         .onChange(of: item.secret) { _, s in detect(s) }
+                        .onAppear { if candidates.isEmpty, !item.secret.isEmpty { candidates = Providers.detect(item.secret).providers } }
                     if candidates.count > 1 {
                         Picker("可能是", selection: $item.provider) {
                             ForEach(candidates, id: \.self) { Text(Providers.get($0)?.name ?? $0).tag($0) }

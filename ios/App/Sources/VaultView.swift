@@ -40,6 +40,7 @@ struct VaultView: View {
     }
 
     var body: some View {
+        @Bindable var model = model
         NavigationStack(path: $path) {
             List {
                 if model.offerPasskeyHere {
@@ -117,6 +118,11 @@ struct VaultView: View {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { showSettings = true } label: { Image(systemName: "gearshape") }.accessibilityLabel("设置")
                     Button { model.lock() } label: { Image(systemName: "lock") }.accessibilityLabel("锁上")
+                    // Reads the clipboard only when tapped, with no prompt: copy a key anywhere, tap, done.
+                    PasteButton(payloadType: String.self) { strings in
+                        if let s = strings.first { model.offer(s) }
+                    }
+                    .labelStyle(.iconOnly).buttonBorderShape(.circle).tint(.ksAccent)
                     Button { adding = true } label: { Label("添加", systemImage: "plus") }
                         .labelStyle(.titleAndIcon).buttonStyle(.bordered).tint(.ksInk)
                 }
@@ -137,6 +143,13 @@ struct VaultView: View {
             }
             .animation(.snappy, value: model.toast)
             .sheet(isPresented: $adding) { ItemEditorView(original: nil) }
+            .sheet(item: $model.incoming, onDismiss: { model.nextIncoming() }) { inc in
+                if inc.keys.count == 1 {
+                    ItemEditorView(original: nil, prefill: inc.keys[0])
+                } else {
+                    ImportKeysView(keys: inc.keys)
+                }
+            }
             .sheet(isPresented: $showSettings) { SettingsView() }
             #if DEBUG
             .task {

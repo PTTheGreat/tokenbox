@@ -8,10 +8,12 @@ APP_BUNDLE_ID = dev.keysquirrel.app
 // The site the vault lives on. Passkeys belong to it, so it must be the final domain before launch.
 // It must serve /.well-known/apple-app-site-association listing $(DEVELOPMENT_TEAM).$(APP_BUNDLE_ID).
 APP_DOMAIN = keysquirrel.tokendance.life
+// Shared by the app and its share extension, for keys waiting to be saved. Derived from the bundle id.
+APP_GROUP = group.$(APP_BUNDLE_ID)
 // Apple Developer team id (10 characters), from developer.apple.com → Membership.
 DEVELOPMENT_TEAM = 4JJNG29W5T
 
 MARKETING_VERSION = 1.0.0
-CURRENT_PROJECT_VERSION = 5
+CURRENT_PROJECT_VERSION = 6
 
 #include? "Config.local.xcconfig"

@@ -52,6 +52,67 @@ final class AppModel {
         account = Account(api: api, cache: cache, passkeys: passkeys, appName: AppConfig.appName)
     }
 
+    // MARK: keys coming in (pasted, or shared from another app)
+
+    struct Incoming: Identifiable {
+        let id = UUID()
+        var keys: [Paste.Key]
+        /// As shared, to put back in the inbox if the vault locks before it's saved.
+        var text: String
+    }
+
+    /// Shown as the editor (one key) or a list to save (a .env). One at a time.
+    var incoming: Incoming?
+    @ObservationIgnored private var waiting: [Incoming] = []
+
+    /// Text from the paste button. False when it holds no key.
+    @discardableResult
+    func offer(_ text: String) -> Bool {
+        guard let p = Paste.read(text) else {
+            message = "剪贴板里没有认出 key。"
+            return false
+        }
+        queue(Incoming(keys: p.keys, text: text))
+        return true
+    }
+
+    private func queue(_ i: Incoming) {
+        if incoming == nil { incoming = i } else { waiting.append(i) }
+    }
+
+    /// After the sheet for one closes, the next.
+    func nextIncoming() {
+        guard incoming == nil, !waiting.isEmpty else { return }
+        incoming = waiting.removeFirst()
+    }
+
+    /// What the share extension left while the vault was locked.
+    private func checkInbox() {
+        guard phase == .unlocked else { return }
+        for e in Inbox.takeAll() {
+            if let p = Paste.read(e.text) { queue(Incoming(keys: p.keys, text: e.text)) }
+        }
+    }
+
+    /// Save several at once, such as the lines of a .env.
+    func saveAll(_ keys: [Paste.Key], tags: [String]) async -> Bool {
+        guard let vault else { return false }
+        var ok = false
+        await run {
+            for k in keys {
+                var i = Item.blank()
+                i.secret = k.secret
+                i.provider = k.provider
+                i.env = k.env == Providers.get(k.provider)?.env ? "" : k.env
+                if k.provider.isEmpty { i.title = k.env }
+                i.tags = tags
+                _ = try await vault.save(i)
+            }
+            ok = true
+        }
+        return ok
+    }
+
     func start() async {
         #if DEBUG
         if let demo = Demo.mode {
@@ -59,6 +120,7 @@ final class AppModel {
             return
         }
         #endif
+        Inbox.prepare()
         phase = await account.existingAccountId() == nil ? .welcome : .locked
         prepareUnlock()
     }
@@ -192,6 +254,7 @@ final class AppModel {
         vault = opened.vault
         phase = .unlocked
         await reload()
+        checkInbox()
         let changes = await opened.vault.changes()
         watch = Task { [weak self] in
             for await _ in changes {
@@ -229,6 +292,10 @@ final class AppModel {
         rawKey = nil
         items = []
         offerPasskeyHere = false
+        // Not saved yet: back into the inbox, sealed, for the next time it opens.
+        for i in [incoming].compactMap({ $0 }) + waiting { try? Inbox.put(i.text) }
+        incoming = nil
+        waiting = []
         syncState = .idle
     }
 
@@ -243,6 +310,7 @@ final class AppModel {
             if let at = backgroundedAt, phase == .unlocked, Date().timeIntervalSince(at) >= Double(settings.autoLockMinutes * 60) { lock() }
             backgroundedAt = nil
             if phase == .unlocked { Task { await syncNow() } }
+            checkInbox()
             prepareUnlock()
         default: break
         }
