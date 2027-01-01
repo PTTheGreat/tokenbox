@@ -297,6 +297,7 @@ export function Landing({ has, onCreate, onOpen, onRecover }: { has: boolean; on
           <DocLink to="privacy" />
           <DocLink to="security" />
           <DocLink to="support" />
+          <DocLink to="team" />
           <a href={REPO} target="_blank" rel="noreferrer">{t.source}</a>
           <a href={OPERATOR_SITE} target="_blank" rel="noreferrer">{t.made_by(OPERATOR)}</a>
         </nav>

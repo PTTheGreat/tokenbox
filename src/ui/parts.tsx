@@ -106,7 +106,7 @@ export function explain(e: unknown, t: T): string {
 }
 
 /** The website's own pages. They follow the language of the app you came from. */
-export function DocLink({ to, children }: { to: "privacy" | "security" | "support"; children?: ReactNode }) {
+export function DocLink({ to, children }: { to: "privacy" | "security" | "support" | "team"; children?: ReactNode }) {
   const { t, lang, platform } = useApp();
   return <a href={`${platform.base}/${to}?lang=${lang}`} target={platform.kind === "web" ? undefined : "_blank"} rel="noreferrer">{children ?? t[`doc_${to}`]}</a>;
 }

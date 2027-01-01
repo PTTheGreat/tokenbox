@@ -46,7 +46,7 @@ let env: Record<string, unknown>;
 beforeEach(() => {
   vi.useRealTimers();
   const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync("migrations/0001_init.sql", "utf8"));
+  for (const m of ["0001_init", "0002_waitlist"]) db.exec(readFileSync(`migrations/${m}.sql`, "utf8"));
   const limit = { limit: async () => ({ success: true }) };
   env = { DB: d1(db), AUTH_LIMIT: limit, SYNC_LIMIT: limit, RP_ID: RP, ORIGINS: `${ORIGIN},${EXTENSION}` };
 });
@@ -303,5 +303,19 @@ describe("sync", () => {
     expect((await call("DELETE", "/account", undefined, token)).status).toBe(200);
     expect((await login(pk)).status).toBe(404);
     expect((await call("GET", "/sync?since=0", undefined, token)).status).toBe(401);
+  });
+});
+
+describe("team waitlist", () => {
+  it("keeps one row per email and updates it when asked again", async () => {
+    expect((await call("POST", "/waitlist", { email: " Dev@Example.COM ", size: "6-20", today: "a shared doc", lang: "en" })).status).toBe(200);
+    expect((await call("POST", "/waitlist", { email: "dev@example.com", size: "21-100" })).status).toBe(200);
+    const rows = await (env.DB as ReturnType<typeof d1>).prepare("SELECT email, team_size, today, lang FROM waitlist").all();
+    expect(rows.results).toEqual([{ email: "dev@example.com", team_size: "21-100", today: "", lang: "zh" }]);
+  });
+
+  it("refuses a bad email or team size", async () => {
+    expect((await call("POST", "/waitlist", { email: "not-an-email", size: "2-5" })).status).toBe(400);
+    expect((await call("POST", "/waitlist", { email: "a@b.co", size: "lots" })).status).toBe(400);
   });
 });

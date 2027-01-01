@@ -3,6 +3,7 @@ import type config from "../cloudflare.config";
 import * as auth from "./auth";
 import { HttpError, assert, readJson } from "./http";
 import * as sync from "./sync";
+import * as waitlist from "./waitlist";
 
 export type Env = InferEnv<UnwrapConfig<typeof config>["worker"]>;
 
@@ -16,6 +17,7 @@ async function route(request: Request, env: Env, url: URL): Promise<object> {
     "POST /login/options": () => auth.loginOptions(env),
     "POST /login": async () => auth.login(env, await readJson(request)),
     "POST /recover": async () => auth.recover(env, await readJson(request)),
+    "POST /waitlist": async () => waitlist.join(env, await readJson(request)),
   };
   if (open[key]) {
     const { success } = await env.AUTH_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") ?? "local" });

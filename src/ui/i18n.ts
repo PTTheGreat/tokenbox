@@ -73,6 +73,7 @@ const zh = {
   doc_privacy: "隐私政策",
   doc_security: "安全说明",
   doc_support: "帮助",
+  doc_team: "团队版",
 
   // what the extension reads, before it reads anything
   intro_t: "复制了新 key，它会自己弹出来",
@@ -402,6 +403,7 @@ const en: T = {
   doc_privacy: "Privacy",
   doc_security: "Security",
   doc_support: "Help",
+  doc_team: "For teams",
 
   intro_t: "Copy a new key and it pops up",
   intro_b: (n) => `For that, it has to run on the sites of ${n} platforms. See what it reads there, then decide.`,

@@ -54,11 +54,15 @@ An encrypted copy of the vault, so it opens offline; your language; and when eac
 
 [Cloudflare](https://www.cloudflare.com/privacypolicy/) provides the servers and the database. It stores and transmits the above on our behalf, possibly outside your country. Nobody else receives it. If the law required us to hand over data, we could only hand over what's listed here, and the records would still be encrypted.
 
+## The team waitlist
+
+If you leave your email on the [team page](/team), we keep that email, the team size you picked, what you wrote about how you share keys (optional), your language and when you sent it. We use it only to write to you once, when the team plan opens. It isn't linked to any vault and isn't shared with anyone. We delete it once the team plan has opened and we've told you, or when you ask. You don't need to leave an email to use anything in KeySquirrel.
+
 ## Keeping and deleting
 
 Data is kept until you delete it. Choose "Delete vault" in Settings and it's removed from the server right away, and from Cloudflare's database backups within 30 days. Uninstalling the app or the extension alone doesn't delete what's on the server.
 
-You can also view, change and export everything in Settings at any time. We don't know which vault belongs to whom, so we can't look one up or delete one by name or email.
+You can also view, change and export everything in Settings at any time. We don't know which vault belongs to whom, so we can't look a vault up or delete one by name or email.
 
 ## Children
 

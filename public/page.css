@@ -49,3 +49,13 @@ footer { display: flex; flex-wrap: wrap; gap: 8px 26px; margin-top: 88px; paddin
 footer a { color: var(--ink-2); text-decoration: none; }
 footer a:hover, footer a[aria-current] { color: var(--ink); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+/* The team waitlist form on /team. */
+.waitlist { display: grid; gap: 16px; margin: 28px 0; padding: 22px 22px 18px; border-radius: 18px; background: var(--surface); box-shadow: 0 0 0 1px var(--line); }
+.waitlist label { display: grid; gap: 6px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.waitlist :is(input, select, textarea) { box-sizing: border-box; width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); font: inherit; font-size: 15px; }
+.waitlist textarea { resize: vertical; }
+.waitlist :is(input, select, textarea):focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.waitlist button { justify-self: start; margin: 0; padding: 10px 18px; background: var(--accent); color: var(--bg); font-weight: 600; font-size: 15px; }
+.waitlist button:hover { background: var(--accent); color: var(--bg); opacity: 0.9; }
+.waitlist button:disabled { opacity: 0.5; cursor: default; }
+.waitlist .status { min-height: 1.5em; margin: 0; font-size: 14px; color: var(--ink-2); }

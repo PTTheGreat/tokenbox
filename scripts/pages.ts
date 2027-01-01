@@ -15,6 +15,7 @@ const NAMES: Record<string, Record<Lang, string>> = {
   privacy: { zh: "隐私政策", en: "Privacy" },
   security: { zh: "安全说明", en: "Security" },
   support: { zh: "帮助", en: "Help" },
+  team: { zh: "团队版", en: "For teams" },
   "security-details": { zh: "安全说明，技术版", en: "Security in detail" },
 };
 /** What a search result shows under the name. */
@@ -22,6 +23,7 @@ const ABOUT: Record<string, Record<Lang, string>> = {
   privacy: { zh: "KeySquirrel 收集什么、不收集什么，数据存在哪里，怎么删除。", en: "What KeySquirrel collects and doesn't, where it's kept and how to delete it." },
   security: { zh: "用大白话说明 API key 是怎么加密保存的、我们知道什么、有什么防不住。", en: "How your API keys are encrypted, what we know, and what we can't protect you from, in plain words." },
   support: { zh: "换设备、恢复保险箱、插件没有弹出来怎么办，以及怎么联系我们。", en: "Changing devices, recovering a vault, what to do when the extension doesn't pop up, and how to reach us." },
+  team: { zh: "KeySquirrel 团队版：一起用的 API key 放进共享保险箱。留下邮箱，开放时通知你。", en: "KeySquirrel for teams: shared vaults for the API keys a team uses together. Leave your email to hear when it opens." },
   "security-details": { zh: "KeySquirrel 的加密算法、数据格式、威胁模型和测试。", en: "The algorithms, data format, threat model and tests behind KeySquirrel." },
 };
 export const PAGES = Object.keys(NAMES);
@@ -40,6 +42,20 @@ const FACTS: Record<string, Record<Lang, string>> = {
   },
 };
 
+/** The team page's sign-up form. public/team.js sends it; without JavaScript it explains itself. */
+function waitlist(lang: Lang): string {
+  const zh = lang === "zh";
+  const sizes = [["2-5", zh ? "2 到 5 人" : "2 to 5"], ["6-20", zh ? "6 到 20 人" : "6 to 20"], ["21-100", zh ? "21 到 100 人" : "21 to 100"], ["100+", zh ? "100 人以上" : "More than 100"]];
+  return `<form class="waitlist" data-lang="${lang}" novalidate>
+<label>${zh ? "工作邮箱" : "Work email"}<input name="email" type="email" autocomplete="email" maxlength="254" required /></label>
+<label>${zh ? "团队人数" : "Team size"}<select name="size" required>${sizes.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
+<label>${zh ? "你们现在怎么共享 API key？（可不填）" : "How does your team share API keys today? (optional)"}<textarea name="today" rows="3" maxlength="500"></textarea></label>
+<button type="submit">${zh ? "开放时通知我" : "Tell me when it opens"}</button>
+<p class="status" role="status" aria-live="polite"></p>
+<noscript><p>${zh ? "这个表单需要 JavaScript。也可以直接写信给我们，见页面底部的帮助。" : "This form needs JavaScript. You can also write to us; see Help at the bottom of the page."}</p></noscript>
+</form>`;
+}
+
 /** One key on its way from one device to another, as each of them sees it. */
 function journey(lang: Lang): string {
   const zh = lang === "zh";
@@ -53,7 +69,7 @@ ${device(zh ? "你的手机" : "Your phone")}
 }
 
 function article(page: string, lang: Lang): string {
-  const text = source(page, lang).replace(/\{\{(\w+)\}\}/g, (_, k: string) => (k === "journey" ? journey(lang) : FACTS[k][lang]));
+  const text = source(page, lang).replace(/\{\{(\w+)\}\}/g, (_, k: string) => (k === "journey" ? journey(lang) : k === "waitlist" ? waitlist(lang) : FACTS[k][lang]));
   const html = (marked.parse(text, { async: false }) as string).replaceAll("<table>", '<div class="wide"><table>').replaceAll("</table>", "</table></div>");
   return `<article lang="${LANGS[lang]}">${html}</article>`;
 }
@@ -70,7 +86,7 @@ const shell = (page: string, title: string, head: string, main: string) => `<!do
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
     ${head}
     <title>${title} | KeySquirrel</title>
-    <script src="/page.js"></script>
+    <script src="/page.js"></script>${page === "team" ? '\n    <script src="/team.js" defer></script>' : ""}
     <link rel="stylesheet" href="/page.css" />
   </head>
   <body>

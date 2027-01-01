@@ -8,8 +8,8 @@ describe("what has to be right before launch", () => {
     expect(EXTENSION_ID).toMatch(/^[a-p]{32}$/);
   });
 
-  it("has privacy, security and help pages in both languages, with every blank filled in", () => {
-    expect(PAGES).toEqual(["privacy", "security", "support", "security-details"]);
+  it("has privacy, security, help and team pages in both languages, with every blank filled in", () => {
+    expect(PAGES).toEqual(["privacy", "security", "support", "team", "security-details"]);
     for (const p of PAGES) {
       const page = html(p);
       expect(page).toContain('<article lang="zh-CN">');
