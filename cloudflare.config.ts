@@ -2,8 +2,10 @@ import { bindings, defineConfig } from "cf/config";
 import { EXTENSION_ID, PRODUCTION_HOST } from "./site.config.ts";
 import * as entrypoint from "./worker/index.ts" with { type: "cf-worker" };
 
-/** Placeholder, used by the local database. Replace it with the id from docs/launch.md, step 3. */
-const PRODUCTION_DATABASE_ID = "00000000-0000-4000-8000-000000000000";
+/** The database's id, from docs/launch.md step 3. An id isn't a secret: reading the data takes the owner's Cloudflare login. */
+const PRODUCTION_DATABASE_ID = "75453e07-3c3d-4861-8e6d-b8749fb45804";
+/** The database on this computer, the one `npm run db:local` sets up. Never the real one. */
+const LOCAL_DATABASE_ID = "00000000-0000-4000-8000-000000000000";
 
 export default defineConfig(({ mode }) => {
   const host = mode === "production" ? PRODUCTION_HOST : null;
@@ -20,7 +22,7 @@ export default defineConfig(({ mode }) => {
       // Error logs only. Invocation logs would record who synced when.
       observability: { enabled: true, redactQueryString: true, logs: { enabled: true, invocationLogs: false } },
       env: {
-        DB: bindings.d1({ id: PRODUCTION_DATABASE_ID, name: "keysquirrel" }),
+        DB: bindings.d1({ id: host ? PRODUCTION_DATABASE_ID : LOCAL_DATABASE_ID, name: "keysquirrel" }),
         AUTH_LIMIT: bindings.rateLimit({ namespace: "7101", simple: { limit: 30, period: 60 } }),
         SYNC_LIMIT: bindings.rateLimit({ namespace: "7102", simple: { limit: 240, period: 60 } }),
         RP_ID: bindings.text(host ?? "localhost"),

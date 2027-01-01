@@ -22,6 +22,9 @@ symlinkSync(join(here, "node_modules"), join(copy, "node_modules"));
 let config = readFileSync(join(copy, "site.config.ts"), "utf8");
 config = config.replace("OPERATOR: string | null = null", 'OPERATOR: string | null = "KeySquirrel"');
 writeFileSync(join(copy, "site.config.ts"), config);
+// The copy works with the database on this computer, not the real one.
+const cloudflare = readFileSync(join(copy, "cloudflare.config.ts"), "utf8");
+writeFileSync(join(copy, "cloudflare.config.ts"), cloudflare.replace("host ? PRODUCTION_DATABASE_ID : LOCAL_DATABASE_ID", "LOCAL_DATABASE_ID"));
 const host = config.match(/PRODUCTION_HOST: string \| null = "([^"]+)"/)[1];
 // Vite's preview turns away names it doesn't know.
 const vite = readFileSync(join(copy, "vite.config.ts"), "utf8");
