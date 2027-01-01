@@ -16,7 +16,8 @@ export default defineConfig(({ mode }) => {
       compatibilityDate: "2026-12-30",
       domains: host ? [host] : [],
       assets: {
-        notFoundHandling: "single-page-application" as const,
+        // While developing there are no built pages yet, and every address is the app.
+        notFoundHandling: mode === "development" ? ("single-page-application" as const) : ("404-page" as const),
         runWorkerFirst: ["/api/*"],
       },
       // Runs next to the database: a request crosses the ocean once, however many questions it asks there.

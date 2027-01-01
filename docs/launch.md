@@ -46,7 +46,8 @@ npx cf deploy
 
 域名的 DNS 和证书由 Cloudflare 自动配好，可能要等几分钟。之后检查：
 
-- 介绍页 `/`、保险箱 `/app`、`/privacy`、`/security`、`/security-details`、`/support` 都能打开。
+- `/robots.txt`、`/sitemap.xml`、`/llms.txt` 是真的文件，乱写的网址返回 404。
+- 介绍页 `/`（以及固定语言的 `/zh`、`/en`）、保险箱 `/app`、`/privacy`、`/security`、`/security-details`、`/support` 都能打开。
 - 介绍页上的插件能下载，版本和网站一致。它在部署时自动打包。插件上架以后，把 `src/ui/Landing.tsx` 里的下载按钮换成商店链接。
 - `/.well-known/apple-app-site-association` 返回 200 和 `application/json`，没有跳转。
 - 响应里有 `content-security-policy` 和 `strict-transport-security`。
@@ -97,9 +98,10 @@ passkey 跟着域名走，保险箱里的数据不跟着走。换的时候数据
 1. 买好新域名之后，才能把它写进那个文件。写一个还没买的域名，等于让买下它的人能用大家的 passkey。
 2. 服务器同时认两个域名的 passkey（`expectedRPID`），记下每个 passkey 属于哪个。
 3. 新网址的打开页多一行“以前在旧网址用过？”，打开之后请用户添加新的 passkey。
-4. 旧网址至少留一年，首页改成指向新网址。浏览器里只存在本机、还没同步的改动不会跟过去，所以旧网址要先同步完再跳转。
-5. 插件的 `host_permissions` 换成新网址。Chrome 会停用插件，直到用户同意新的权限。旧网址先留在里面，才能用旧 passkey 打开。
-6. iOS 的关联域名两个都写，发一个新版本。
+4. 换了域名要在 Google Search Console 重新验证。`public/google81c988e81ab3f651.html` 证明网站归所有者的 Google 账号管理，不要删。
+5. 旧网址至少留一年，首页改成指向新网址。浏览器里只存在本机、还没同步的改动不会跟过去，所以旧网址要先同步完再跳转。
+6. 插件的 `host_permissions` 换成新网址。Chrome 会停用插件，直到用户同意新的权限。旧网址先留在里面，才能用旧 passkey 打开。
+7. iOS 的关联域名两个都写，发一个新版本。
 
 人越少，换起来越省事，所以公开推广之前先换好。
 

@@ -17,6 +17,10 @@
 # Pages arrive exactly as built: without this, Cloudflare's bot protection adds a script of its own to them.
 /
   Cache-Control: public, max-age=0, must-revalidate, no-transform
+/zh
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
+/en
+  Cache-Control: public, max-age=0, must-revalidate, no-transform
 /app
   Cache-Control: public, max-age=0, must-revalidate, no-transform
 /privacy

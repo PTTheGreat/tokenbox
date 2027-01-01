@@ -28,7 +28,7 @@ export function App({ platform }: { platform: Platform }) {
 }
 
 function Main() {
-  const { t, platform, account, toast, vault: current } = useApp();
+  const { t, lang, platform, account, toast, vault: current } = useApp();
   const [stage, setStage] = useState<Stage>({ at: "loading" });
   const [, redraw] = useState(0);
 
@@ -39,14 +39,16 @@ function Main() {
   const waiting = useRef(false);
   waiting.current = stage.at === "locked" || stage.at === "welcome";
 
-  // The website introduces itself at "/", and the vault lives at "/app".
+  // The website introduces itself at "/", or at "/zh" and "/en" in that language. The vault lives at "/app".
   useLayoutEffect(() => {
     if (platform.kind !== "web" || stage.at === "loading") return;
     document.getElementById("still")?.remove();
     const front = stage.at === "home" || stage.at === "welcome";
-    if (front === (location.pathname === "/app")) history.replaceState(null, "", front ? "/" : "/app");
-    document.title = front ? `KeySquirrel | ${t.hero_1}${t.hero_2}` : "KeySquirrel";
-  }, [platform, stage.at, t]);
+    const path = location.pathname;
+    const right = !front ? "/app" : path === "/app" ? "/" : /^\/(zh|en)$/.test(path) ? `/${lang}` : path;
+    if (right !== path) history.replaceState(null, "", right);
+    document.title = front ? t.page_title : "KeySquirrel";
+  }, [platform, stage.at, t, lang]);
 
   /** The raw key is wiped here: from now on only a non-extractable copy exists. */
   const enter = useCallback(

@@ -1,4 +1,4 @@
-// Shows one of the two languages on the written pages, such as /privacy. Without it both are shown.
+// Chooses one of the two languages a page holds. Without it both are shown.
 (() => {
   const root = document.documentElement;
   const saved = () => {
@@ -8,7 +8,7 @@
       return null;
     }
   };
-  const asked = new URLSearchParams(location.search).get("lang");
+  const asked = location.pathname.match(/^\/(zh|en)$/)?.[1] ?? new URLSearchParams(location.search).get("lang");
   const show = (lang) => {
     root.dataset.lang = lang;
     root.lang = lang === "zh" ? "zh-CN" : "en";

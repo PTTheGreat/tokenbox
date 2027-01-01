@@ -438,6 +438,52 @@ try {
     }
   });
 
+  console.log("being found");
+  await check("each language has an address of its own, whatever the browser speaks", async () => {
+    for (const [path, locale, title] of [["/zh", "en-US", "我们打不开你的保险箱"], ["/en", "zh-CN", "We can't open your vault"]]) {
+      const d = await device(path, { locale });
+      await d.page.goto(BASE + path);
+      await d.page.locator("#still").waitFor({ state: "detached" });
+      await d.page.getByRole("heading", { name: title }).waitFor();
+      assert.equal(new URL(d.page.url()).pathname, path);
+      const found = await d.page.evaluate(() => ({
+        canonical: document.querySelector("link[rel=canonical]").href,
+        others: [...document.querySelectorAll("link[hreflang]")].map((l) => [l.hreflang, new URL(l.href).pathname]),
+        app: JSON.parse(document.querySelector('script[type="application/ld+json"]').textContent)["@type"],
+      }));
+      assert.equal(new URL(found.canonical).pathname, path);
+      assert.deepEqual(found.others, [["x-default", "/"], ["zh-CN", "/zh"], ["en", "/en"]]);
+      assert.equal(found.app, "SoftwareApplication");
+      // The language button goes to the other one's address.
+      await d.page.locator(".l-top").getByRole("button", { name: path === "/zh" ? "English" : "中文" }).click();
+      await d.page.waitForURL(BASE + (path === "/zh" ? "/en" : "/zh"));
+      assert.deepEqual(d.errors, []);
+      await d.ctx.close();
+    }
+  });
+
+  await check("search engines get real files, and a real 404", async () => {
+    const d = await device("robot", { serviceWorkers: "block" });
+    const get = async (path) => {
+      const r = await d.ctx.request.get(BASE + path);
+      return { status: r.status(), type: r.headers()["content-type"].split(";")[0], text: await r.text() };
+    };
+    const [robots, map, llms, app, gone] = await Promise.all(["/robots.txt", "/sitemap.xml", "/llms.txt", "/app", "/no-such-page"].map(get));
+    assert.deepEqual([robots.status, robots.type], [200, "text/plain"]);
+    assert.match(robots.text, /^Sitemap: https:\/\/\S+\/sitemap\.xml$/m);
+    assert.deepEqual([map.status, llms.status, llms.type], [200, 200, "text/plain"]);
+    const listed = [...map.text.matchAll(/<loc>([^<]+)</g)].map((m) => new URL(m[1]).pathname);
+    assert.deepEqual(listed, ["/", "/zh", "/en", "/privacy", "/security", "/support", "/security-details"]);
+    for (const page of await Promise.all(listed.map(get))) {
+      assert.equal(page.status, 200);
+      assert.match(page.text, /<meta name="description"[\s\S]*<link rel="canonical"/);
+      assert.doesNotMatch(page.text, /noindex/);
+    }
+    assert.match(app.text, /noindex/);
+    assert.equal(gone.status, 404);
+    await d.ctx.close();
+  });
+
   console.log("privacy");
   await check("nothing readable, and no PRF output, was ever sent or stored", async () => {
     const secrets = [...Object.values(KEYS), "客服机器人", "手机上改过的名字", "断网时存的", "开源", "anthropic", code, code.replaceAll("-", "")];

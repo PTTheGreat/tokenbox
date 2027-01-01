@@ -4,6 +4,8 @@ export type Lang = "zh" | "en";
 
 const zh = {
   // landing
+  page_title: "KeySquirrel：API key 管理，只显示一次的 key 替你收好",
+  page_about: "API key 的保险箱，用网页和 Chrome 插件保存 OpenAI、OpenRouter、GitHub 等平台的密钥。端到端加密，用 passkey 打开，多设备同步，我们也打不开。",
   hero_1: "只显示一次的 key，",
   hero_2: "替你收好。",
   hero_sub: "在平台上复制一把新 key，KeySquirrel 就会探出头来问你要不要存。写一句它用来做什么，以后几秒就能找到。",
@@ -330,6 +332,8 @@ const zh = {
 export type T = typeof zh;
 
 const en: T = {
+  page_title: "KeySquirrel: API key manager for keys you only see once",
+  page_about: "An encrypted vault for API keys from OpenAI, OpenRouter, GitHub and more. The Chrome extension offers to save each new key. End-to-end encrypted, synced, opened with a passkey, and closed even to us.",
   hero_1: "Keys that show once.",
   hero_2: "Safely stashed.",
   hero_sub: "Copy a new key on any platform and KeySquirrel pops up to keep it. Say what it's for in one line, and find it again in seconds.",

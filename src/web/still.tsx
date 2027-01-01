@@ -2,7 +2,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { Api } from "../core/api";
 import { MemoryCache } from "../core/cache";
-import type { Lang } from "../ui/i18n";
+import { dict, type Lang } from "../ui/i18n";
 import { Landing } from "../ui/Landing";
 import { Provide } from "../ui/parts";
 import type { Platform } from "../ui/platform";
@@ -30,9 +30,12 @@ const page = (lang: Lang) => (
   </div>
 );
 
+/** What a search result shows. */
+export const about = (lang: Lang) => ({ title: dict[lang].page_title, text: dict[lang].page_about });
+
 /** The page's security policy ignores styles written into the HTML, so sizes become class names. */
-export const still = () =>
-  renderToStaticMarkup(<>{page("zh")}{page("en")}</>)
+export const still = (lang: Lang) =>
+  renderToStaticMarkup(page(lang))
     .replace(/class="plogo" style="width:(\d+)px[^"]*"/g, 'class="plogo at-$1"')
     .replace(/ style="[^"]*"/g, "")
     // The wall of logos is far down, and the app fills it in. Everything else should arrive before it.

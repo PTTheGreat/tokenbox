@@ -54,7 +54,7 @@ npm run build:extension -- --mode preview  # 插件，输出到 dist-extension/
 ```
 src/core/       加密、同步、passkey、平台识别，和界面无关
 src/ui/         界面，网页和插件共用
-src/web/        网页入口和离线支持。`/` 是介绍页，`/app` 是保险箱
+src/web/        网页入口和离线支持。`/` 是介绍页（`/zh`、`/en` 是固定语言的），`/app` 是保险箱
 scripts/        把介绍页写成静态网页，打包插件，生成图标和商店图片
 src/extension/  插件
 worker/         服务端（Cloudflare Workers + D1）

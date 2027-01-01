@@ -43,8 +43,7 @@ self.addEventListener("fetch", (e) => {
       caches.match(e.request).then(async (hit) => {
         if (hit) return hit;
         const res = await fetch(e.request);
-        // A missing file comes back as the app's own page: don't keep that under the file's name.
-        if (url.pathname.startsWith("/assets/") && res.ok && !res.headers.get("content-type")?.startsWith("text/html")) e.waitUntil(save(e.request, res.clone()));
+        if (url.pathname.startsWith("/assets/") && res.ok) e.waitUntil(save(e.request, res.clone()));
         return res;
       }),
     );

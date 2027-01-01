@@ -17,6 +17,13 @@ const NAMES: Record<string, Record<Lang, string>> = {
   support: { zh: "帮助", en: "Help" },
   "security-details": { zh: "安全说明，技术版", en: "Security in detail" },
 };
+/** What a search result shows under the name. */
+const ABOUT: Record<string, Record<Lang, string>> = {
+  privacy: { zh: "KeySquirrel 收集什么、不收集什么，数据存在哪里，怎么删除。", en: "What KeySquirrel collects and doesn't, where it's kept and how to delete it." },
+  security: { zh: "用大白话说明 API key 是怎么加密保存的、我们知道什么、有什么防不住。", en: "How your API keys are encrypted, what we know, and what we can't protect you from, in plain words." },
+  support: { zh: "换设备、恢复保险箱、插件没有弹出来怎么办，以及怎么联系我们。", en: "Changing devices, recovering a vault, what to do when the extension doesn't pop up, and how to reach us." },
+  "security-details": { zh: "KeySquirrel 的加密算法、数据格式、威胁模型和测试。", en: "The algorithms, data format, threat model and tests behind KeySquirrel." },
+};
 export const PAGES = Object.keys(NAMES);
 /** Linked from every page. The detailed one is linked from /security. */
 const MAIN = PAGES.filter((p) => p !== "security-details");
@@ -53,7 +60,7 @@ function article(page: string, lang: Lang): string {
 
 const both = (page: string) => (Object.keys(LANGS) as Lang[]).map((l) => `<span lang="${LANGS[l]}">${NAMES[page][l]}</span>`).join(" ");
 
-export const html = (page: string) => `<!doctype html>
+const shell = (page: string, title: string, head: string, main: string) => `<!doctype html>
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
@@ -61,7 +68,8 @@ export const html = (page: string) => `<!doctype html>
     <meta name="theme-color" content="#f2f4f0" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#0a1310" media="(prefers-color-scheme: dark)" />
     <link rel="icon" href="/icons/icon.svg" type="image/svg+xml" />
-    <title>${NAMES[page].zh} · ${NAMES[page].en} | KeySquirrel</title>
+    ${head}
+    <title>${title} | KeySquirrel</title>
     <script src="/page.js"></script>
     <link rel="stylesheet" href="/page.css" />
   </head>
@@ -74,13 +82,37 @@ export const html = (page: string) => `<!doctype html>
       <button type="button" id="lang" hidden><span lang="zh-CN">English</span><span lang="en">中文</span></button>
     </header>
     <main>
-      ${article(page, "zh")}
-      ${article(page, "en")}
+      ${main}
     </main>
     <footer>${MAIN.map((p) => `<a href="/${p}"${p === page ? ' aria-current="page"' : ""}>${both(p)}</a>`).join("")}</footer>
   </body>
 </html>
 `;
+
+export function html(page: string): string {
+  const title = `${NAMES[page].zh} · ${NAMES[page].en}`;
+  const about = `${ABOUT[page].zh} ${ABOUT[page].en}`;
+  const url = `https://${PRODUCTION_HOST ?? "localhost"}`;
+  const head = [
+    `<meta name="description" content="${about}" />`,
+    `<link rel="canonical" href="${url}/${page}" />`,
+    `<meta property="og:title" content="${title} | KeySquirrel" />`,
+    `<meta property="og:description" content="${about}" />`,
+    `<meta property="og:url" content="${url}/${page}" />`,
+    `<meta property="og:image" content="${url}/og.png" />`,
+  ];
+  return shell(page, title, head.join("\n    "), `${article(page, "zh")}\n      ${article(page, "en")}`);
+}
+
+/** For an address that doesn't exist. */
+const missing = () =>
+  shell(
+    "404",
+    "没有这个页面 · Page not found",
+    '<meta name="robots" content="noindex" />',
+    `<article lang="zh-CN"><h1>没有这个页面</h1><p>网址可能写错了，或者页面已经搬走。<a href="/">去首页</a>，或者<a href="/app">打开你的保险箱</a>。</p></article>
+      <article lang="en"><h1>Page not found</h1><p>The address may be mistyped, or the page has moved. <a href="/">Go to the front page</a> or <a href="/app">open your vault</a>.</p></article>`,
+  );
 
 export function pages(): Plugin {
   return {
@@ -96,6 +128,7 @@ export function pages(): Plugin {
     },
     generateBundle() {
       for (const p of PAGES) this.emitFile({ type: "asset", fileName: `${p}.html`, source: html(p) });
+      this.emitFile({ type: "asset", fileName: "404.html", source: missing() });
     },
   };
 }

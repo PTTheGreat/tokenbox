@@ -20,7 +20,8 @@ const platform: Platform = {
   cache: new IndexedDbCache(),
   site: location.host,
   base: "",
-  lang: { initial: guessLang(localStorage.getItem(LANG_KEY)), save: (l) => localStorage.setItem(LANG_KEY, l) },
+  // public/page.js has already chosen: the address, then what was picked before, then the browser.
+  lang: { initial: guessLang(document.documentElement.dataset.lang), save: (l) => localStorage.setItem(LANG_KEY, l) },
   used: { load: async () => loadUsed(), mark: async (id) => localStorage.setItem(USED_KEY, JSON.stringify({ ...loadUsed(), [id]: Date.now() })) },
   tell: (n) => tabs.postMessage(n),
   listen(fn) {
