@@ -113,18 +113,20 @@ final class PasskeyService: NSObject, PasskeyAuthenticator {
 
     static func explain(_ error: Error) -> PasskeyError {
         if let e = error as? PasskeyError { return e }
-        guard let e = error as? ASAuthorizationError else { return .failed(error.localizedDescription) }
+        let ns = error as NSError
+        // The system's own words and codes, so a screenshot says what really went wrong.
+        let underlying = (ns.userInfo[NSUnderlyingErrorKey] as? NSError).map { " / \($0.domain) \($0.code)" } ?? ""
+        let detail = "\(ns.domain) \(ns.code)\(underlying)：\(ns.localizedDescription)"
+        guard let e = error as? ASAuthorizationError else { return .failed(detail) }
         switch e.code {
         case .canceled: return .cancelled
         case .matchedExcludedCredential: return .alreadyAdded
         case .notHandled, .notInteractive: return .unsupported
-        case .failed:
-            // What iOS says when the app is not in the site's apple-app-site-association
-            // (or hasn't fetched it yet), so it may not use that site's passkeys.
-            let text = "\(e.localizedDescription) \((e as NSError).userInfo)"
-            if text.localizedCaseInsensitiveContains("associated") { return .failed("not-associated") }
-            return .failed("\(e.code.rawValue)")
-        default: return .failed("\(e.code.rawValue)")
+        default:
+            // iOS says "not associated" when the app is not in the site's
+            // apple-app-site-association (or hasn't fetched it yet).
+            let said = "\(ns.localizedDescription) \(ns.userInfo)"
+            return .failed(said.localizedCaseInsensitiveContains("not associated") ? "not-associated \(detail)" : detail)
         }
     }
 }
