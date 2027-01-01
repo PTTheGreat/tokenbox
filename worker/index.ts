@@ -47,8 +47,6 @@ async function route(request: Request, env: Env, url: URL): Promise<object> {
       return auth.replaceRecovery(env, await session(true), await readJson(request));
     case "DELETE /account":
       return auth.deleteAccount(env, await session(true));
-    case "POST /session":
-      return auth.keepSession(env, await session(), await readJson(request));
     case "POST /logout":
       return auth.logout(env, await session());
   }

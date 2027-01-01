@@ -181,26 +181,28 @@ describe("signing in", () => {
     expect((await call("GET", "/sync?since=0", undefined, token)).status).toBe(401);
   });
 
-  it("keeps a device that is used signed in, but not for ever, and never another account's", async () => {
+  it("stays signed in for 30 days after a passkey was checked, and nothing else extends it", async () => {
     const start = Date.now();
     const { token, pk } = await signup();
-    const passkey = pk.id.toString("base64url");
+    const works = async (t: string) => (await call("GET", "/sync?since=0", undefined, t)).status === 200;
     const later = (days: number) => vi.useFakeTimers({ now: start + days * DAY, toFake: ["Date"] });
-    const used = async (t: string) => (await call<{ passkeys: { lastUsedAt: number }[] }>("GET", "/passkeys", undefined, t)).body.passkeys[0].lastUsedAt;
-    for (const day of [25, 50, 75]) {
-      later(day);
-      expect((await call("POST", "/session", { passkey }, token)).status).toBe(200);
-      expect(await used(token)).toBe(Date.now());
-    }
-    // It says nothing about having just been checked, so it can't change the ways in.
-    expect((await call("POST", "/passkeys/new", {}, token)).body.error).toBe("verify-again");
+    later(25);
+    expect(await works(token)).toBe(true);
+    const { body } = await call<{ challenge: string }>("POST", "/login/options");
+    const renewed = await call<SessionResponse>("POST", "/login", { response: pk.get(body.challenge), renew: true });
+    later(31);
+    expect(await works(token)).toBe(false);
+    expect(await works(renewed.body.token)).toBe(true);
+    later(56);
+    expect(await works(renewed.body.token)).toBe(false);
+  });
 
-    const stranger = await signup();
-    later(80);
-    expect((await call("POST", "/session", { passkey }, stranger.token)).status).toBe(200);
-    expect(await used(token)).toBe(start + 75 * DAY);
-    later(91);
-    expect((await call("GET", "/sync?since=0", undefined, token)).status).toBe(401);
+  it("can't change the ways in with a session that was only renewed", async () => {
+    const { pk } = await signup();
+    const { body } = await call<{ challenge: string }>("POST", "/login/options");
+    const { body: s } = await call<SessionResponse>("POST", "/login", { response: pk.get(body.challenge), renew: true });
+    expect((await call("GET", "/sync?since=0", undefined, s.token)).status).toBe(200);
+    for (const r of [await call("POST", "/passkeys/new", {}, s.token), await call("DELETE", "/account", undefined, s.token)]) expect(r.body.error).toBe("verify-again");
   });
 });
 

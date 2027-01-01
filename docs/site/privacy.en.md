@@ -16,7 +16,7 @@ What you save is encrypted on your device before it's uploaded. We can't see it 
 | A random account number and when it was created. We don't ask for an email, name or phone number | Telling vaults apart |
 | Each passkey's public key, who provides it (such as "Apple Passwords"), when it was added and last used | Signing you in, and listing them in Settings |
 | A check value for your recovery code. It can't open the vault or reveal the code | Verifying the recovery code |
-| A check value for your session, which expires after 30 days without use, and after 90 days at most | Keeping you signed in |
+| A check value for your session, which expires 30 days after your passkey was last checked | Keeping you signed in |
 
 The secret your passkey produces and the recovery code itself are never sent to the server. That's why we can't decrypt your data, and can't reset it for you either.
 

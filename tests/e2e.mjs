@@ -118,6 +118,16 @@ async function atOnce(page) {
   const wait = await page.evaluate(() => window.__wait);
   assert.ok(wait < 250, `the passkey prompt came ${Math.round(wait)} ms after the click`);
 }
+/** What the device keeps about its vault. `aged` makes its sign-in a day older first. */
+const meta = (page, aged) =>
+  page.evaluate(async (aged) => {
+    const ask = (r) => new Promise((ok) => (r.onsuccess = () => ok(r.result)));
+    const store = (await ask(indexedDB.open("keysquirrel"))).transaction("meta", "readwrite").objectStore("meta");
+    const m = await ask(store.get("vault"));
+    if (aged) m.session.since -= 86_400_000;
+    await ask(store.put(m, "vault"));
+    return m;
+  }, aged);
 const synced = (page) => page.locator(".sync-synced:visible").filter({ hasNotText: "待同步" }).first().waitFor();
 const row = (page, text) => page.locator(".rows li").filter({ hasText: text });
 /** Keep "switching back to the tab", which syncs straight away, until the other device's change shows up. */
@@ -280,6 +290,20 @@ try {
     await arrives(a.page, row(a.page, "网慢时到的"), "detached");
   });
 
+  await check("the same touch renews the sign-in, and the old one stops working", async () => {
+    const old = a.token;
+    await meta(a.page, "aged");
+    await a.page.reload();
+    await a.page.waitForResponse((r) => r.url().endsWith("/login/options"));
+    await a.page.getByRole("button", { name: "打开", exact: true }).click();
+    await row(a.page, "客服机器人").waitFor();
+    await a.page.waitForResponse((r) => r.url().endsWith("/logout"));
+    const status = (token) => a.page.evaluate((authorization) => fetch("/api/sync?since=0", { headers: { authorization } }).then((r) => r.status), token);
+    assert.equal(await status(old), 401);
+    await arrives(a.page, a.page.locator(".sync-synced:visible").first());
+    assert.ok((await meta(a.page)).session.since > Date.now() - 60_000);
+  });
+
   await check("works with no network at all: app, unlock and edits", async () => {
     await a.page.evaluate(() => navigator.serviceWorker.ready);
     await a.page.waitForTimeout(500);
@@ -365,6 +389,8 @@ try {
     await arrives(b.page, b.page.locator(".sync-signed-out:visible"));
     await b.page.locator(".sync-signed-out:visible").click();
     await b.page.getByText("对应的保险箱已经不在了").waitFor();
+    await b.page.getByRole("button", { name: "打开", exact: true }).waitFor();
+    assert.deepEqual((await meta(b.page)).keyWraps, {});
   });
 
   console.log("a passkey provider without PRF");

@@ -37,8 +37,8 @@ export interface SessionResponse {
 
 const DAY = 86_400_000;
 
-/** A device stays signed in for 30 days after it was last opened, and at most 90 after its passkey was last checked by the server. */
-export const sessionEnds = (verifiedAt: number, usedAt: number) => Math.min(usedAt + 30 * DAY, verifiedAt + 90 * DAY);
+/** A device stays signed in this long after the server last checked its passkey. Nothing but a passkey extends it. */
+export const SESSION_LIFE = 30 * DAY;
 
 /** How long a challenge can wait for its touch. */
 export const CHALLENGE_LIFE = 10 * 60_000;

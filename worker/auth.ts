@@ -1,6 +1,6 @@
 import { verifyAuthenticationResponse, verifyRegistrationResponse } from "@simplewebauthn/server";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON, WebAuthnCredential } from "@simplewebauthn/server";
-import { CHALLENGE_LIFE, LIMITS, sessionEnds, type PasskeyInfo, type SessionResponse, type SignupOptions, type SignupRequest } from "../src/shared/protocol";
+import { CHALLENGE_LIFE, LIMITS, SESSION_LIFE, type PasskeyInfo, type SessionResponse, type SignupOptions, type SignupRequest } from "../src/shared/protocol";
 import type { Env } from "./index";
 import { passkeyProvider } from "./providers";
 import { HttpError, assert, b64url, fromB64url, isB64Url, isSealed, randomToken, sha256 } from "./http";
@@ -92,14 +92,17 @@ function insertPasskey(env: Env, accountId: string, info: Awaited<ReturnType<typ
   );
 }
 
-/** Signs the account in, along with whatever else has to be written. One trip to the database, all or nothing. */
-async function startSession(env: Env, accountId: string, ...writes: D1PreparedStatement[]): Promise<string> {
+/**
+ * Signs the account in, along with whatever else has to be written. One trip to the database, all or nothing.
+ * `verifiedAt` is what changing the ways in goes by.
+ */
+async function startSession(env: Env, accountId: string, writes: D1PreparedStatement[] = [], verifiedAt = Date.now()): Promise<string> {
   const token = randomToken();
   const now = Date.now();
   await env.DB.batch([
     ...writes,
     env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(now),
-    env.DB.prepare("INSERT INTO sessions (token_hash, account_id, verified_at, expires_at) VALUES (?, ?, ?, ?)").bind(await sha256(token), accountId, now, sessionEnds(now, now)),
+    env.DB.prepare("INSERT INTO sessions (token_hash, account_id, verified_at, expires_at) VALUES (?, ?, ?, ?)").bind(await sha256(token), accountId, verifiedAt, now + SESSION_LIFE),
   ]);
   return token;
 }
@@ -127,9 +130,7 @@ export async function signup(env: Env, body: SignupRequest): Promise<SessionResp
   assert(isB64Url(body.accountId, 22) && isB64Url(body.recoveryAuth, 43) && isSealed(body.keyWrap) && isSealed(body.recoveryWrap));
   const response = body.response as RegistrationResponseJSON;
   const info = await verifyNewPasskey(env, response, "signup", body.accountId);
-  const token = await startSession(
-    env,
-    body.accountId,
+  const token = await startSession(env, body.accountId, [
     env.DB.prepare("INSERT INTO accounts (id, created_at, recovery_hash, recovery_wrap) VALUES (?, ?, ?, ?)").bind(
       body.accountId,
       Date.now(),
@@ -137,7 +138,7 @@ export async function signup(env: Env, body: SignupRequest): Promise<SessionResp
       JSON.stringify(body.recoveryWrap),
     ),
     insertPasskey(env, body.accountId, info, response.response?.transports, body.keyWrap),
-  );
+  ]);
   return { token, accountId: body.accountId, rpId: env.RP_ID, keyWrap: body.keyWrap, recoveryWrap: body.recoveryWrap };
 }
 
@@ -145,7 +146,8 @@ export async function loginOptions(env: Env) {
   return { challenge: await newChallenge(env, "login"), rpId: env.RP_ID };
 }
 
-export async function login(env: Env, body: { response: AuthenticationResponseJSON }): Promise<SessionResponse> {
+/** With `renew`, the touch opened the vault on a device that was signed in already, and nobody asked to change the ways in. So it can't. */
+export async function login(env: Env, body: { response: AuthenticationResponseJSON; renew?: boolean }): Promise<SessionResponse> {
   const id = body.response?.id;
   assert(isB64Url(id, 1400));
   const said = clientData(body.response);
@@ -177,7 +179,7 @@ export async function login(env: Env, body: { response: AuthenticationResponseJS
   }
   const used = env.DB.prepare("UPDATE passkeys SET counter = ?, synced = ?, last_used_at = ? WHERE id = ?").bind(counter, synced ? 1 : 0, Date.now(), id);
   return {
-    token: await startSession(env, row.account_id, used),
+    token: await startSession(env, row.account_id, [used], Date.now() - (body.renew ? FRESH : 0)),
     accountId: row.account_id,
     rpId: env.RP_ID,
     keyWrap: JSON.parse(row.key_wrap),
@@ -193,17 +195,6 @@ export async function recover(env: Env, body: { recoveryAuth: string }): Promise
     .first<{ id: string; recovery_wrap: string }>();
   assert(row, 404, "unknown-recovery-code");
   return { token: await startSession(env, row.id), accountId: row.id, rpId: env.RP_ID, recoveryWrap: JSON.parse(row.recovery_wrap) };
-}
-
-/** A device that is signed in opened its own copy of the vault, with this passkey: keep it signed in, and note the day. */
-export async function keepSession(env: Env, s: Session, body: { passkey: string }) {
-  assert(isB64Url(body.passkey, 1400));
-  const now = Date.now();
-  await env.DB.batch([
-    env.DB.prepare("UPDATE sessions SET expires_at = ? WHERE token_hash = ?").bind(sessionEnds(s.verifiedAt, now), s.tokenHash),
-    env.DB.prepare("UPDATE passkeys SET last_used_at = ? WHERE id = ? AND account_id = ?").bind(now, body.passkey, s.accountId),
-  ]);
-  return {};
 }
 
 export async function logout(env: Env, s: Session) {

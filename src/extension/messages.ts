@@ -17,6 +17,9 @@ export interface SessionEntry {
   minutes: number;
 }
 
+/** Handed from one window of the extension to the next, and only good for a few minutes. In the same place. */
+export const RELAY = "ks:relay:";
+
 /**
  * A question for the person, waiting on some page: save this key, or fill that field? Also in
  * chrome.storage.session, for ten minutes at most. Its id is what lets a card open it.

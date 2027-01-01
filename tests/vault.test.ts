@@ -161,19 +161,14 @@ describe("staying signed in", () => {
     expect(await vault.session()).toBeNull();
   });
 
-  it("lasts while it's used, and 90 days at most", async () => {
+  it("lasts 30 days from the last checked passkey", async () => {
     const { vault } = await open();
     const start = Date.now();
     await vault.keepSession("TOKEN");
     const on = (day: number) => vi.useFakeTimers({ now: start + day * 86_400_000, toFake: ["Date"] });
+    on(29);
+    expect(await vault.session()).toBe("TOKEN");
     on(31);
-    expect(await vault.session()).toBeNull();
-    for (const day of [25, 50, 75]) {
-      on(day);
-      expect(await vault.session()).toBe("TOKEN");
-      await vault.usedSession();
-    }
-    on(91);
     expect(await vault.session()).toBeNull();
   });
 
@@ -232,28 +227,60 @@ describe("opening with a touch", () => {
       },
     });
     const calls: string[] = [];
-    const api = {
-      token: null as string | null,
-      async call(_: string, path: string) {
+    const sent: { path: string; body?: unknown; token: string | null }[] = [];
+    const api: { token: string | null; removed: boolean; call(method: string, path: string, body?: unknown, keepalive?: boolean, token?: string | null): Promise<unknown> } = {
+      token: null,
+      removed: false,
+      async call(_: string, path: string, body?: unknown, _keepalive = false, token: string | null = api.token) {
         calls.push(path);
+        sent.push({ path, body, token });
+        if (path === "/login" && api.removed) throw new ApiError(404, "unknown-passkey");
         if (path === "/login/options") return { challenge: "AAAA", rpId: "localhost" };
         if (path === "/login") return { token: "NEW", accountId: ACCOUNT, rpId: "localhost", keyWrap: await wrap(browser.answer!), recoveryWrap: { iv: "", ct: "" } };
         return {};
       },
     };
-    return { cache, browser, asked, calls, api, account: new Account(api as unknown as Api, cache) };
+    return { cache, browser, asked, calls, sent, api, account: new Account(api as unknown as Api, cache) };
   }
 
   it("asks the server nothing first on a device that's signed in", async () => {
     const { account, asked, calls, api } = await signedInDevice();
     await account.prepare("open");
-    expect(calls).toEqual([]);
-    const { vault } = await account.signIn();
+    const { vault, proof } = await account.signIn();
+    expect(proof).toBeUndefined();
     expect(vault.items()).toEqual([]);
     expect(asked).toHaveLength(1);
     expect(asked[0].allowCredentials).toHaveLength(1);
     expect(api.token).toBe("KEPT");
-    expect(calls).toEqual(["/session"]);
+    expect(calls).toEqual([]);
+  });
+
+  it("shows the server the same touch when its number was ready, and ends the old session", async () => {
+    const { account, asked, calls, sent, api, cache } = await signedInDevice();
+    await cache.writeMeta({ ...cache.meta!, session: { ...cache.meta!.session!, since: Date.now() - 86_400_000 } });
+    await account.prepare("open");
+    const { vault, proof } = await account.signIn();
+    expect(asked).toHaveLength(1);
+    expect(asked[0].allowCredentials).toHaveLength(1);
+    expect(calls).toEqual(["/login/options"]);
+    await account.prove(vault, proof!);
+    expect(sent.slice(1)).toMatchObject([{ path: "/login", body: { renew: true }, token: "KEPT" }, { path: "/logout", token: "KEPT" }]);
+    expect(api.token).toBe("NEW");
+    expect(await vault.session()).toBe("NEW");
+    expect(cache.meta!.session!.since).toBeGreaterThan(Date.now() - 5_000);
+  });
+
+  it("won't open again on a device whose passkey was removed elsewhere", async () => {
+    const { account, api, cache } = await signedInDevice();
+    await cache.writeMeta({ ...cache.meta!, session: { ...cache.meta!.session!, since: Date.now() - 86_400_000 } });
+    await account.prepare("open");
+    const { vault, proof } = await account.signIn();
+    let told = 0;
+    account.removed.add(() => void told++);
+    api.removed = true;
+    await account.prove(vault, proof!);
+    expect(told).toBe(1);
+    expect(cache.meta).toMatchObject({ keyWraps: {}, session: undefined });
   });
 
   it("takes a passkey it hasn't seen after the one it knows was turned down", async () => {

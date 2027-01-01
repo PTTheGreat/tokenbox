@@ -39,17 +39,22 @@ function Main() {
 
   /** The raw key is wiped here: from now on only a non-extractable copy exists. */
   const enter = useCallback(
-    async ({ vault, rawKey }: Opened) => {
+    async ({ vault, rawKey, proof }: Opened) => {
       waiting.current = false;
       await platform.session?.save(rawKey, platform.api.token, vault.settings.autoLockMinutes);
       wipe(rawKey);
-      if (platform.onOpened) return platform.onOpened();
+      if (platform.onOpened) {
+        if (proof) await platform.relay?.put("proof", proof);
+        return platform.onOpened();
+      }
       vault.onWrite = (ids) => platform.tell({ type: "wrote", ids });
       const syncer = new Syncer(platform.api, platform.cache, vault, () => redraw((n) => n + 1));
       setStage({ at: "open", vault, syncer });
       void syncer.run();
+      const touch = proof ?? (await platform.relay?.take("proof"));
+      if (touch) await account.prove(vault, touch);
     },
-    [platform],
+    [account, platform],
   );
 
   const close = useCallback(
@@ -73,10 +78,22 @@ function Main() {
   );
   const lock = useCallback(() => void close("locked", true), [close]);
 
+  // Someone removed this device's passkey, or deleted the vault, from another device.
+  useEffect(() => {
+    const out = () => {
+      if (!openRef.current) return;
+      toast(t.e_unknown_passkey);
+      lock();
+    };
+    account.removed.add(out);
+    return () => void account.removed.delete(out);
+  }, [account, lock, toast, t]);
+
   /** Straight in if the extension still has the vault open. */
   const look = useCallback(async () => {
     const meta = await platform.cache.readMeta();
     if (platform.intent === "recover") return setStage({ at: "recover" });
+    if (platform.intent === "open") account.prepared = (await platform.relay?.take("number")) ?? null;
     const kept = platform.intent ? null : await platform.session?.load();
     if (meta && kept) return enter(await account.resume(kept.rawKey, kept.token));
     setStage({ at: meta ? "locked" : "welcome" });

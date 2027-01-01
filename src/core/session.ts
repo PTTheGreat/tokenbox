@@ -23,9 +23,20 @@ export interface Opened {
   rawKey: Bytes;
   /** Opened with a passkey that lives on another device, such as a phone that scanned a QR code. */
   elsewhere?: boolean;
+  /** Opened from this device's own copy, with a touch the server can check too. See `prove`. */
+  proof?: Proof;
 }
 
-interface LoginOptions {
+/** What the server needs to see that a passkey was touched just now. */
+export interface Proof {
+  id: string;
+  response: unknown;
+}
+
+/** How long a renewed session is left alone, so that opening the vault ten times a day doesn't renew it ten times. */
+const RENEW_AFTER = 12 * 60 * 60_000;
+
+export interface LoginOptions {
   challenge: string;
   rpId: string;
 }
@@ -69,6 +80,17 @@ class Ahead<T> {
     return asked;
   }
 
+  /** Fetched by another window of the extension. */
+  take(answer: T, at: number) {
+    this.asked = Promise.resolve(answer);
+    this.answer = answer;
+    this.at = at;
+  }
+
+  get since() {
+    return this.at;
+  }
+
   /** It works once. One whose prompt was cancelled is still good. */
   used() {
     this.asked = this.answer = null;
@@ -88,10 +110,14 @@ export class Account {
   private declined = false;
   /** Told when the person has done their part, and the rest is up to us. */
   touched = new Set<() => void>();
+  /** Told when the passkey that opens the vault on this device turns out to have been removed elsewhere. */
+  removed = new Set<() => void>();
 
   constructor(
     private api: Api,
     private cache: Cache,
+    /** Gives a renewed session to the extension's other windows. */
+    private share: (token: string) => Promise<void> = async () => {},
   ) {}
 
   private ask = async (...opts: Parameters<typeof usePasskey>) => this.after(await usePasskey(...opts));
@@ -105,7 +131,19 @@ export class Account {
   async prepare(need: Need): Promise<void> {
     if (need === "create") await this.signup.get();
     else if (need === "add") await this.adding.get();
-    else if (need === "confirm" || !canOpenHere(await this.cache.readMeta())) await this.login.get();
+    else if (need === "confirm") await this.login.get();
+    else {
+      const meta = await this.cache.readMeta();
+      if (!canOpenHere(meta) || Date.now() - meta.session!.since > RENEW_AFTER) await this.login.get();
+    }
+  }
+
+  /** The extension's popup prepares for the window that will ask for the passkey. */
+  get prepared(): { options: LoginOptions; at: number } | null {
+    return this.login.ready && { options: this.login.ready, at: this.login.since };
+  }
+  set prepared(p: { options: LoginOptions; at: number } | null) {
+    if (p) this.login.take(p.options, p.at);
   }
 
   /** Keep the local copy if it belongs to this account, otherwise start clean. */
@@ -175,10 +213,12 @@ export class Account {
   }
 
   private async unlockHere(meta: CacheMeta): Promise<Opened> {
+    // With a number from the server at hand, this touch will do for the server too. Without one, it isn't waited for.
+    const ready = this.login.ready;
     // Asking only for passkeys this device knows brings up the fingerprint prompt directly.
-    // After a "no" any passkey will do, once there's a number for the server to check it against.
-    const any = this.declined ? this.login.ready : null;
-    const pk = await this.ask(any ?? { rpId: meta.rpId, only: Object.keys(meta.keyWraps) }).catch((e: unknown) => {
+    // After a "no" any passkey will do, once the server can check it.
+    const any = this.declined && ready;
+    const pk = await this.ask({ rpId: meta.rpId, challenge: ready?.challenge, only: any ? undefined : Object.keys(meta.keyWraps) }).catch((e: unknown) => {
       if (e instanceof PasskeyError && e.code === "cancelled") {
         this.declined = true;
         void this.login.get().catch(() => {});
@@ -186,17 +226,48 @@ export class Account {
       throw e;
     });
     this.declined = false;
+    if (ready) this.login.used();
     // Offering to add a passkey here takes a sign-in of the last few minutes.
     if (any && (!meta.keyWraps[pk.id] || pk.elsewhere)) return this.signInWith(pk, meta.rpId);
     try {
       const opened = await this.unlockWith(pk.id, pk.prf);
       this.api.token = await opened.vault.session();
-      await opened.vault.usedSession();
-      if (this.api.token) void this.api.call("POST", "/session", { passkey: pk.id }, true).catch(() => {});
-      return opened;
+      return ready ? { ...opened, proof: { id: pk.id, response: pk.response } } : opened;
     } finally {
       wipe(pk.prf);
     }
+  }
+
+  /**
+   * Show the server the touch that just opened the vault. Only this renews the session: the old one ends, so a stolen
+   * copy of it is worth nothing from then on. The new one can sync, and can't change the ways in.
+   */
+  async prove(vault: Vault, { id, response }: Proof): Promise<void> {
+    try {
+      const s = await this.api.call<SessionResponse>("POST", "/login", { response, renew: true }, true);
+      if (!vault.locked && s.accountId === vault.accountId) await this.replaceSession(vault, s.token);
+    } catch (e) {
+      // Anything else leaves the session as it was. The next touch tries again.
+      if (e instanceof ApiError && e.code === "unknown-passkey") await this.forgetPasskey(id);
+    }
+  }
+
+  private async replaceSession(vault: Vault, token: string) {
+    const old = this.api.token;
+    await vault.keepSession(token);
+    await this.share(token);
+    this.api.token = token;
+    if (old && old !== token) void this.api.call("POST", "/logout", {}, true, old).catch(() => {});
+  }
+
+  /** The server doesn't know this passkey any more: it was removed, or the vault was deleted. It shouldn't open what's left here either. */
+  private async forgetPasskey(id: string) {
+    const meta = await this.cache.readMeta();
+    const { [id]: known, ...keyWraps } = meta?.keyWraps ?? {};
+    if (!meta || !known) return;
+    await PublicKeyCredential.signalUnknownCredential?.({ rpId: meta.rpId, credentialId: id }).catch(() => {});
+    await this.cache.writeMeta({ ...meta, keyWraps, session: undefined });
+    for (const fn of this.removed) fn();
   }
 
   private async signInWith(pk: Awaited<ReturnType<typeof usePasskey>>, rpId: string): Promise<Opened> {
@@ -208,6 +279,8 @@ export class Account {
     } catch (e) {
       if (e instanceof OfflineError) return await this.unlockWith(pk.id, pk.prf);
       if (e instanceof ApiError && e.code === "unknown-passkey") {
+        await this.forgetPasskey(pk.id);
+        // On a device that never opened it there is nothing to forget, but the passkey is just as useless.
         await PublicKeyCredential.signalUnknownCredential?.({ rpId, credentialId: pk.id }).catch(() => {});
       }
       throw e;
@@ -271,11 +344,12 @@ export class Account {
     const { accountId } = vault;
     const pk = await this.ask(await this.login.get());
     this.login.used();
-    const s = await this.api.call<SessionResponse>("POST", "/login", { response: pk.response });
+    const s = await this.api.call<SessionResponse>("POST", "/login", { response: pk.response }).catch(async (e: unknown) => {
+      if (e instanceof ApiError && e.code === "unknown-passkey") await this.forgetPasskey(pk.id);
+      throw e;
+    });
     if (s.accountId !== accountId) throw new WrongVaultError();
-    await vault.keepSession(s.token);
-    void this.signOut();
-    this.api.token = s.token;
+    await this.replaceSession(vault, s.token);
     const rawKey = await unwrapVaultKey(await passkeyWrappingKey(pk.prf, accountId), s.keyWrap!, accountId, "passkey");
     wipe(pk.prf);
     return rawKey;

@@ -32,7 +32,7 @@ export function Provide({ platform, children }: { platform: Platform; children: 
   const [lang, setLangState] = useState(platform.lang.initial);
   const [message, setMessage] = useState<{ text: string; n: number } | null>(null);
   const [used, setUsed] = useState<Used>({});
-  const account = useMemo(() => new Account(platform.api, platform.cache), [platform]);
+  const account = useMemo(() => new Account(platform.api, platform.cache, platform.session?.renew), [platform]);
   const vault = useRef<Vault | null>(null);
   const t = dict[lang];
 
@@ -114,20 +114,23 @@ export function DocLink({ to }: { to: "privacy" | "security" | "support" }) {
 /** Run one async action at a time and keep its error for display. */
 /**
  * While a passkey button is on screen, keep what its prompt needs at hand, so the prompt appears on the click itself.
- * False while that is still on its way.
+ * False while that is still on its way. The extension's popup does it for the window that will ask.
  */
 export function useReady(need: Need | null): boolean {
   const { platform, account } = useApp();
   const [ready, setReady] = useState(false);
   useEffect(() => {
-    // The extension's popup sends people to a window of its own for this.
-    if (!need || platform.authWindow) return;
+    if (!need || (platform.authWindow && need !== "open")) return;
     let last = -Infinity;
     const prepare = () => {
       if (document.visibilityState !== "visible" || performance.now() - last < 5_000) return;
       last = performance.now();
       account.prepare(need).then(
-        () => setReady(true),
+        () => {
+          setReady(true);
+          const number = platform.authWindow && account.prepared;
+          if (number) void platform.relay?.put("number", number);
+        },
         // The click asks again, and explains.
         () => {},
       );

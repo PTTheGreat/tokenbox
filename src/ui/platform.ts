@@ -1,6 +1,7 @@
 import type { Api } from "../core/api";
 import type { Cache } from "../core/cache";
 import type { Used } from "../core/find";
+import type { Account, Proof } from "../core/session";
 import type { Lang } from "./i18n";
 
 type Bytes = Uint8Array<ArrayBuffer>;
@@ -29,6 +30,13 @@ export interface Cards {
   added: string[];
 }
 
+export interface Relayed {
+  /** From the popup to the sign-in window: the number the passkey prompt needs. */
+  number: NonNullable<Account["prepared"]>;
+  /** From the sign-in window, which closes at once, to whoever opens the vault next. */
+  proof: Proof;
+}
+
 /** What differs between the website and the browser extension. */
 export interface Platform {
   kind: "web" | "extension";
@@ -52,7 +60,14 @@ export interface Platform {
   session?: {
     load(): Promise<{ rawKey: Bytes; token: string | null } | null>;
     save(rawKey: Bytes, token: string | null, minutes: number): Promise<void>;
+    /** The session was renewed while the vault is open. */
+    renew(token: string): Promise<void>;
     clear(): Promise<void>;
+  };
+  /** Extension: what one of its windows got ready for the next, in memory only. Each is taken once. */
+  relay?: {
+    put<K extends keyof Relayed>(what: K, value: Relayed[K]): Promise<void>;
+    take<K extends keyof Relayed>(what: K): Promise<Relayed[K] | null>;
   };
   /** Extension popup: it closes when the passkey prompt takes focus, so signing in gets its own window. */
   authWindow?: (intent: Intent) => void;
