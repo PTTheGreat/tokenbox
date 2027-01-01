@@ -6,7 +6,7 @@
 
 ![首页](docs/screenshots/landing.png)
 
-> 试用版：[keysquirrel.tokendance.life](https://keysquirrel.tokendance.life)。正式域名以后再换，在那之前请留一份加密备份。
+> 现在就能用：[keysquirrel.tokendance.life](https://keysquirrel.tokendance.life)
 
 ## 它怎么用
 
@@ -64,7 +64,7 @@ docs/site/      隐私政策、安全说明和帮助页的文字
 
 ## 上线
 
-试用版在 [keysquirrel.tokendance.life](https://keysquirrel.tokendance.life)，正式域名以后再换。部署步骤和换域名的办法在 [docs/launch.md](docs/launch.md)，Chrome 商店要填的内容在 [docs/store/listing.md](docs/store/listing.md)，商店版还没有提交。
+网站在 [keysquirrel.tokendance.life](https://keysquirrel.tokendance.life)，由 [TokenDance](https://tokendance.life) 运营。部署步骤在 [docs/launch.md](docs/launch.md)，Chrome 商店要填的内容在 [docs/store/listing.md](docs/store/listing.md)，商店版还没有提交。
 
 `npm run rehearse` 用正式的配置打包，在本机冒充那个域名，把上面的端到端测试跑一遍，不碰线上。同样的测试也能直接在线上跑，见 [tests/live.mjs](tests/live.mjs)，它会删掉自己建的保险箱。
 

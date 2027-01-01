@@ -19,9 +19,7 @@ const files = execFileSync("git", ["ls-files", "-co", "--exclude-standard"], { c
 for (const f of files) cpSync(join(here, f), join(copy, f), { recursive: true, force: true });
 symlinkSync(join(here, "node_modules"), join(copy, "node_modules"));
 
-let config = readFileSync(join(copy, "site.config.ts"), "utf8");
-config = config.replace("OPERATOR: string | null = null", 'OPERATOR: string | null = "KeySquirrel"');
-writeFileSync(join(copy, "site.config.ts"), config);
+const config = readFileSync(join(copy, "site.config.ts"), "utf8");
 // The copy works with the database on this computer, not the real one.
 const cloudflare = readFileSync(join(copy, "cloudflare.config.ts"), "utf8");
 writeFileSync(join(copy, "cloudflare.config.ts"), cloudflare.replace("host ? PRODUCTION_DATABASE_ID : LOCAL_DATABASE_ID", "LOCAL_DATABASE_ID"));

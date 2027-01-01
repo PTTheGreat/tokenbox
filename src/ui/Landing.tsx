@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { importKey, sealJson } from "../core/crypto";
 import { randomBytes } from "../core/encoding";
 import { KINDS, PROVIDERS } from "../core/providers";
+import { OPERATOR, OPERATOR_SITE } from "./brand";
 import { LangSwitch, PasskeyButton } from "./Gate";
 import { Icon } from "./icons";
 import { DocLink, ErrorNote, PlatformLogo, useApp } from "./parts";
@@ -297,6 +298,7 @@ export function Landing({ has, onCreate, onOpen, onRecover }: { has: boolean; on
           <DocLink to="security" />
           <DocLink to="support" />
           <a href={REPO} target="_blank" rel="noreferrer">{t.source}</a>
+          <a href={OPERATOR_SITE} target="_blank" rel="noreferrer">{t.made_by(OPERATOR)}</a>
         </nav>
       </footer>
     </div>

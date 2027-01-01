@@ -18,9 +18,9 @@ Your passkey travels with iCloud Keychain, Google Password Manager or 1Password.
 
 Use the recovery code you saved when you made the vault: open {{host}} and choose "Use a recovery code". Without the code and without a passkey nobody can open it, including us.
 
-### Will the address change?
+### How do I know it's the real KeySquirrel?
 
-{{host}} is the address for the trial. A permanent one will follow. Passkeys belong to an address, so after the move you may need your recovery code once to add a new passkey. Keep that code safe. Your saved keys aren't affected.
+There is one address: {{host}}. Your passkey works only there, so a fake site can't call it up. A recovery code has no such protection: only enter it at this address, in our extension or in our app.
 
 ### It says my passkey provider can't open a vault
 

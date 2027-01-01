@@ -464,10 +464,12 @@ try {
 
   await check("search engines get real files, and a real 404", async () => {
     const d = await device("robot", { serviceWorkers: "block" });
-    const get = async (path) => {
-      const r = await d.ctx.request.get(BASE + path);
-      return { status: r.status(), type: r.headers()["content-type"].split(";")[0], text: await r.text() };
-    };
+    await d.page.goto(BASE);
+    const get = (path) =>
+      d.page.evaluate(async (p) => {
+        const r = await fetch(p);
+        return { status: r.status, type: r.headers.get("content-type").split(";")[0], text: await r.text() };
+      }, path);
     const [robots, map, llms, app, gone] = await Promise.all(["/robots.txt", "/sitemap.xml", "/llms.txt", "/app", "/no-such-page"].map(get));
     assert.deepEqual([robots.status, robots.type], [200, "text/plain"]);
     assert.match(robots.text, /^Sitemap: https:\/\/\S+\/sitemap\.xml$/m);

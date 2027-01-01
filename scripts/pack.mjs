@@ -1,9 +1,9 @@
 /** Makes the zip that is uploaded to the Chrome Web Store: npm run pack. Uploading it is a separate, deliberate step. */
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, rmSync } from "node:fs";
-import { CONTACT, OPERATOR, PRODUCTION_HOST } from "../site.config.ts";
+import { CONTACT, PRODUCTION_HOST } from "../site.config.ts";
 
-if (!PRODUCTION_HOST || !OPERATOR) throw new Error("Set PRODUCTION_HOST and OPERATOR in site.config.ts first. See docs/launch.md.");
+if (!PRODUCTION_HOST) throw new Error("Set PRODUCTION_HOST in site.config.ts first. See docs/launch.md.");
 const run = (cmd, args, options = {}) => execFileSync(cmd, args, { stdio: "inherit", ...options });
 run("npx", ["vite", "build", "-c", "vite.extension.config.ts"], { env: { ...process.env, STORE: "1" } });
 const { version, key, host_permissions } = JSON.parse(readFileSync("dist-extension/manifest.json", "utf8"));

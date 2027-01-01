@@ -1,12 +1,7 @@
-/**
- * The domain KeySquirrel runs on. This one is for trying it out; a domain of its own comes later.
- *
- * Passkeys belong to a domain, so moving is not free: see "换域名" in docs/launch.md before changing it.
- */
+/** The domain KeySquirrel runs on. Passkeys belong to it, so it is meant to stay: see the end of docs/launch.md. */
 export const PRODUCTION_HOST: string | null = "keysquirrel.tokendance.life";
 
-/** Who runs the service, as the privacy policy names them. The same name as in the app stores. */
-export const OPERATOR: string | null = null;
+export { OPERATOR, OPERATOR_SITE } from "./src/ui/brand.ts";
 
 /** An address people can write to. Without one, the pages point to GitHub. Only name one that is really read, see docs/launch.md. */
 export const CONTACT: string | null = null;

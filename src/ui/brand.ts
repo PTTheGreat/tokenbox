@@ -76,3 +76,7 @@ export const ASLEEP = {
     { d: "M880 762C808 838 704 842 596 830C500 820 420 844 316 838", stroke: sun, width: 46 },
   ] as Shape[],
 };
+
+/** Who makes and runs KeySquirrel, as the pages and the privacy policy say. The same name as in the app stores. */
+export const OPERATOR = "TokenDance";
+export const OPERATOR_SITE = "https://tokendance.life";

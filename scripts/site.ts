@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import react from "@vitejs/plugin-react";
 import { build, createServer, type Plugin } from "vite";
-import { PRODUCTION_HOST } from "../site.config.ts";
+import { OPERATOR, OPERATOR_SITE, PRODUCTION_HOST } from "../site.config.ts";
 import { PAGES } from "./pages.ts";
 
 const root = join(import.meta.dirname, "..");
@@ -46,6 +46,7 @@ function head(front: (typeof FRONTS)[number], { title, text }: { title: string; 
     featureList: FEATURES[front.first],
     downloadUrl: `${site}/download/keysquirrel-extension.zip`,
     sameAs: REPO,
+    publisher: { "@type": "Organization", name: OPERATOR, url: OPERATOR_SITE },
   };
   return [
     `<meta name="description" content="${text}" />`,

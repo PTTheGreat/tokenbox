@@ -1,6 +1,6 @@
 # Chrome 应用商店：要填的内容
 
-网址按正式域名 `keysquirrel.dev` 写，用别的域名提交时要一起改。名称和摘要来自插件包（`vite.extension.config.ts` 的 `LOCALES`），不用在后台填。图片用 `npm run preview` 加 `node scripts/store.mjs` 重新生成。
+名称和摘要来自插件包（`vite.extension.config.ts` 的 `LOCALES`），不用在后台填。图片用 `npm run preview` 加 `node scripts/store.mjs` 重新生成。
 
 ## 商品详情
 
@@ -12,9 +12,9 @@
 | 截图 | `zh/1.png` 到 `5.png`，`en/1.png` 到 `5.png` |
 | 小宣传图 | `promo-440x280.png` |
 | 大宣传图 | `promo-1400x560.png` |
-| 首页网址 | https://keysquirrel.dev |
-| 支持网址 | https://keysquirrel.dev/support |
-| 隐私政策 | https://keysquirrel.dev/privacy |
+| 首页网址 | https://keysquirrel.tokendance.life |
+| 支持网址 | https://keysquirrel.tokendance.life/support |
+| 隐私政策 | https://keysquirrel.tokendance.life/privacy |
 
 ### 中文说明
 
@@ -83,7 +83,7 @@ KeySquirrel is an independent product and isn't affiliated with the platforms it
 | `clipboardWrite` | Copies a key when the user presses Copy, and clears it later. The extension never reads the clipboard. |
 | `scripting` | Runs the packaged page scripts on the sites the user has allowed, and on a single page when they use the right-click menu there. |
 | `activeTab` | Lets the right-click menu work on the current page, and lets the popup list the keys for the current site first. |
-| Host `https://keysquirrel.dev/*` | Our own site. The extension uses its passkeys and syncs encrypted records with it. |
+| Host `https://keysquirrel.tokendance.life/*` | Our own site. The extension uses its passkeys and syncs encrypted records with it. |
 | Optional hosts `https://*/*`, `http://*/*` | None is granted at install. The first screen explains what is read on web pages; if the user agrees, it requests the sites of the platforms it knows (listed there). Users can also add single sites, because keys are issued and entered on any number of consoles, including self-hosted ones. |
 
 **Remote code**: No, I am not using remote code. 所有代码都在包里。

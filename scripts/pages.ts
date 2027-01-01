@@ -6,7 +6,7 @@
 import { readFileSync } from "node:fs";
 import { marked } from "marked";
 import type { Plugin } from "vite";
-import { CONTACT, OPERATOR, PRODUCTION_HOST } from "../site.config.ts";
+import { CONTACT, OPERATOR, OPERATOR_SITE, PRODUCTION_HOST } from "../site.config.ts";
 import { GLYPH, GLYPH_BOX, WORDMARK } from "../src/ui/brand.ts";
 
 const LANGS = { zh: "zh-CN", en: "en" } as const;
@@ -33,7 +33,7 @@ const source = (page: string, lang: Lang) => readFileSync(new URL(page === "secu
 
 const FACTS: Record<string, Record<Lang, string>> = {
   host: { zh: PRODUCTION_HOST ?? "localhost:5173", en: PRODUCTION_HOST ?? "localhost:5173" },
-  operator: { zh: OPERATOR ? ` ${OPERATOR} ` : "它的开发者", en: OPERATOR ?? "its developer" },
+  operator: { zh: ` [${OPERATOR}](${OPERATOR_SITE}) `, en: `[${OPERATOR}](${OPERATOR_SITE})` },
   contact: {
     zh: CONTACT ? `写信到 [${CONTACT}](mailto:${CONTACT})。` : "在 [GitHub](https://github.com/PTTheGreat/tokenbox/issues) 上留言。",
     en: CONTACT ? `Write to [${CONTACT}](mailto:${CONTACT}).` : "Leave a message on [GitHub](https://github.com/PTTheGreat/tokenbox/issues).",

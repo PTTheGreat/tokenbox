@@ -49,6 +49,7 @@ No tool protects against everything. In these cases KeySquirrel can't help:
 
 ## Why believe any of this
 
+- **You know who is behind it.** KeySquirrel is made and run by {{operator}}.
 - **The code is public.** The website, the extension and the server are all on [GitHub](https://github.com/PTTheGreat/tokenbox) for anyone to check.
 - **Every release is checked first.** Automated tests save keys, sync, go offline and recover in real Chrome, then search everything that was sent or stored to confirm no readable key is in it.
 - **You can look for yourself.** Open the Network tab in your browser's developer tools and save a key. The key and its name go out as scrambled text.

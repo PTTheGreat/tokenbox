@@ -1,6 +1,6 @@
 {
   "name": "keysquirrel",
-  "version": "0.2.3",
+  "version": "0.2.4",
   "description": "A vault for API keys and tokens. Opens with a passkey, syncs end-to-end encrypted.",
   "directories": {
     "test": "tests"
