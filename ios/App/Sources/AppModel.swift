@@ -251,7 +251,7 @@ final class AppModel {
 
     /// Hand Apple's signed transaction to the server, which checks it with Apple. Finished only
     /// once the server has it, so a lost reply is retried from Transaction.updates.
-    private func deliver(_ result: VerificationResult<Transaction>) async throws {
+    private func deliver(_ result: VerificationResult<StoreKit.Transaction>) async throws {
         guard case .verified(let t) = result, t.productID == Store.productId else { throw Store.StoreError.unverified }
         do {
             plan = try await account.submitApplePurchase(result.jwsRepresentation)
