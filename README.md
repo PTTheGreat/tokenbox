@@ -61,11 +61,11 @@ migrations/     数据库结构
 docs/site/      隐私政策、安全说明和帮助页的文字
 ```
 
-## 上线（还没有执行过）
+## 上线
 
-步骤在 [docs/launch.md](docs/launch.md)，Chrome 商店要填的内容在 [docs/store/listing.md](docs/store/listing.md)。
+试用版在 [keysquirrel.tokendance.life](https://keysquirrel.tokendance.life)，正式域名以后再换。部署步骤和换域名的办法在 [docs/launch.md](docs/launch.md)，Chrome 商店要填的内容在 [docs/store/listing.md](docs/store/listing.md)，商店版还没有提交。
 
-`npm run rehearse` 用正式域名的配置打包，在本机冒充那个域名，把上面的端到端测试跑一遍，不碰线上。
+`npm run rehearse` 用正式的配置打包，在本机冒充那个域名，把上面的端到端测试跑一遍，不碰线上。同样的测试也能直接在线上跑，见 [tests/live.mjs](tests/live.mjs)，它会删掉自己建的保险箱。
 
 ## License
 

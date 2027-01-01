@@ -9,6 +9,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
+import { leaveNothing } from "./live.mjs";
 
 const BASE = process.env.BASE ?? "http://localhost:5173";
 /** Extra switches for Chrome, for tests/rehearse.mjs. */
@@ -25,6 +26,7 @@ const KEYS = {
   github: fake("ghp_", 36, "mW2s"),
 };
 
+const devices = [];
 const browser = await chromium.launch({ channel: "chrome", args: EXTRA });
 let step = "";
 const check = async (name, fn) => {
@@ -45,6 +47,7 @@ async function device(name, opts = {}) {
   page.on("request", (r) => {
     d.hosts.add(new URL(r.url()).host);
     if (r.postData()) d.wire.push(r.postData());
+    d.token = r.headers().authorization ?? d.token;
   });
   d.cdp = await ctx.newCDPSession(page);
   await d.cdp.send("WebAuthn.enable");
@@ -72,6 +75,7 @@ async function device(name, opts = {}) {
       };
     }
   });
+  devices.push(d);
   return d;
 }
 
@@ -376,6 +380,7 @@ try {
 } catch (e) {
   console.error(`\nFAILED: ${step}\n`, e);
   for (const [i, c] of browser.contexts().entries()) for (const p of c.pages()) await p.screenshot({ path: `/tmp/e2e-fail-${i}.png` }).catch(() => {});
+  for (const d of devices) await leaveNothing(d.page, d.token);
   process.exitCode = 1;
 } finally {
   await browser.close();

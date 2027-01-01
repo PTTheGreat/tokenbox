@@ -9,6 +9,7 @@ import { cpSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { chromium } from "playwright-core";
+import { leaveNothing } from "./live.mjs";
 import { SITE_MATCHES } from "../src/core/providers.ts";
 import { KEYS, servePages } from "./pages.mjs";
 
@@ -47,7 +48,7 @@ async function start(name) {
       `--force-device-scale-factor=${SHOTS ? 2 : 1}`,
       ...(process.env.DARK ? ["--force-dark-mode"] : []),
       // The sites are stand-ins, so nothing but the local server may be reached.
-      "--no-proxy-server",
+      ...(EXTRA.some((a) => a.includes("proxy")) ? [] : ["--no-proxy-server"]),
       ...(EXTRA.length ? EXTRA : ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"]),
     ],
   });
@@ -62,7 +63,11 @@ async function start(name) {
   };
   ctx.pages().forEach(watch);
   ctx.on("page", watch);
-  ctx.on("request", (r) => r.url().startsWith(BASE) && r.postData() && b.sent.push(r.postData()));
+  ctx.on("request", (r) => {
+    if (!r.url().startsWith(BASE)) return;
+    if (r.postData()) b.sent.push(r.postData());
+    b.token = r.headers().authorization ?? b.token;
+  });
   b.check = async (what, fn) => {
     b.step = what;
     await fn();
@@ -478,6 +483,7 @@ await Promise.all(
       for (const [i, p] of b.ctx.pages().entries()) await p.screenshot({ path: `/tmp/ext-fail-${name}-${i}.png` }).catch(() => {});
       process.exitCode = 1;
     } finally {
+      await leaveNothing(await b.popup(), b.token);
       await b.ctx.close();
     }
   }),

@@ -21,7 +21,8 @@ self.addEventListener("activate", (e) => {
 
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api")) return;
+  // /cdn-cgi/ is Cloudflare's own.
+  if (e.request.method !== "GET" || url.origin !== location.origin || /^\/(api|cdn-cgi)\//.test(url.pathname)) return;
   if (e.request.mode === "navigate") {
     // Newest version when online, the saved one when not.
     e.respondWith(fetch(e.request).catch(() => caches.match("/")));

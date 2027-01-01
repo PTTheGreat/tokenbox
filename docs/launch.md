@@ -1,6 +1,6 @@
 # 上线步骤
 
-先在试用网址 `keysquirrel.tokendance.life` 上线，把流程走通，以后换成正式域名。标了“要所有者同意”的几步会改动线上的东西，或者花钱，或者撤不回来。
+2027 年 1 月 1 日已经在试用网址 `keysquirrel.tokendance.life` 上线，做完了第 1 到 4 步，以后换成正式域名。标了“要所有者同意”的几步会改动线上的东西，或者花钱，或者撤不回来。
 
 部署前随时可以跑 `npm run rehearse`：它用 `site.config.ts` 里的域名打包，在本机冒充那个域名，把网页和插件的全部流程走一遍，不会碰到线上。
 
@@ -50,6 +50,8 @@ npx cf deploy
 - `/.well-known/apple-app-site-association` 返回 200 和 `application/json`，没有跳转。
 - 响应里有 `content-security-policy` 和 `strict-transport-security`。
 - 用真的指纹创建一个保险箱，存一把假的 key，再换一台设备打开。
+
+`tokendance.life` 开着 Bot Fight Mode，Cloudflare 会往网页里加一段自己的脚本。`public/_headers` 里的 `no-transform` 让它不加，新增页面时要一起写上。它也可能拦住 iOS 应用的请求，免费版不能单独放行一个子域名，真的拦到了，只能整个关掉，或者换到单独的域名。
 
 出问题时，在 Cloudflare 后台这个 Worker 的 Deployments 页回到上一个版本。数据库的改动不会跟着回退。
 
