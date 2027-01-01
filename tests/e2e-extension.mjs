@@ -34,7 +34,8 @@ const AUTHENTICATOR = { protocol: "ctap2", ctap2Version: "ctap2_1", transport: "
 /** One browser with the extension, a tab to browse in, and a passkey device that tab can use. */
 async function start(name) {
   const ctx = await chromium.launchPersistentContext(mkdtempSync(join(tmpdir(), "keysquirrel-ext-")), {
-    channel: "chrome",
+    // The Chrome people install no longer loads extensions from the command line. The one made for testing does.
+    channel: process.env.CHROME_CHANNEL ?? "chrome",
     headless: true,
     locale: "zh-CN",
     // A real window and scale: emulated ones don't reach frames that run in another process, like the card.

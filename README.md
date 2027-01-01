@@ -49,7 +49,7 @@ npm run build:extension -- --mode preview  # 插件，输出到 dist-extension/
 
 安装插件：打开 `chrome://extensions`，开启开发者模式，选“加载未打包的扩展程序”，选中 `dist-extension/`。本地版插件连接的是 `localhost:5173`，要先运行网页。
 
-端到端测试需要 Chrome：先 `npm run build:extension -- --mode preview`，在一个终端运行 `npm run preview`，再在另一个终端运行 `npm run test:e2e`。插件测试用的是仿照平台做的页面（`tests/pages.mjs`）和假 key，不会访问真的网站。
+端到端测试需要 Chrome：先 `npm run build:extension -- --mode preview`，在一个终端运行 `npm run preview`，再在另一个终端运行 `npm run test:e2e`。日常用的 Chrome 已经不能从命令行加载插件，所以先装测试专用的那一版：`npx playwright-core install chromium`，再加上环境变量 `CHROME_CHANNEL=chromium`。插件测试用的是仿照平台做的页面（`tests/pages.mjs`）和假 key，不会访问真的网站。
 
 ```
 src/core/       加密、同步、passkey、平台识别，和界面无关
