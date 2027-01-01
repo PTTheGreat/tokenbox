@@ -96,6 +96,11 @@ struct VaultView: View {
                         Text("粘贴一个 API key，它会认出是哪家的。在网页或插件里存的，也会同步过来。")
                             .font(.subheadline).foregroundStyle(Color.ksInk2).multilineTextAlignment(.center)
                         Button("收一把 key") { adding = model.canAdd() }.buttonStyle(PrimaryButtonStyle()).frame(maxWidth: 240)
+                        // The bottom bar only shows once there are keys; a first key is most often on the clipboard.
+                        PasteButton(payloadType: String.self) { strings in
+                            if let s = strings.first { model.offer(s) }
+                        }
+                        .labelStyle(.titleAndIcon).buttonBorderShape(.capsule).tint(.ksAccent)
                     }
                     .padding(32)
                 } else if shown.isEmpty {
