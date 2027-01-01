@@ -60,3 +60,14 @@ public enum Limits {
     public static let pullPage = 200
     public static let passkeys = 10
 }
+
+/// An extra vault, as GET /vaults lists it (docs/vaults.md). The first vault isn't listed.
+public struct VaultInfo: Codable, Sendable, Hashable, Identifiable {
+    public var id: String
+    public var role: String
+    public var epoch: Int
+    public var keyWrap: Sealed
+    public var createdAt: Double?
+}
+
+public struct VaultList: Codable, Sendable { public var vaults: [VaultInfo] }

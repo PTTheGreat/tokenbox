@@ -1,0 +1,65 @@
+{
+  "accountId": "Qm9iIHRoZSBTcXVpcnJlbA",
+  "firstKey": "//z59vPw7ern5OHe29jV0s/MycbDwL26t7SxrquopaI=",
+  "vault": {
+    "id": "VGVhbSBvZiBzcXVpcnJlbA",
+    "epoch": 1,
+    "key": "AgcMERYbICUqLzQ5PkNITVJXXGFma3B1en+EiY6TmJ0=",
+    "keyWrap": {
+      "iv": "t/j/uiKjukzS5h8D",
+      "ct": "aJtOavHQRavdqnc0UuOS0iU5UPjp6rwY5bTHeFXWcVYyUP8sBzrJ1MJrTvgFaThY"
+    }
+  },
+  "records": [
+    {
+      "id": "vault",
+      "rev": 2,
+      "iv": "qPMIFpvUHU+OhbKb",
+      "ct": "GrNwq7Kwttz6MfipjinVQ4GHvxMuqFFNhxyhKP3HHEDUxBxLGDM8pWrp5Y2P9O8qoPAJVJY5XIyiA6NiFPV4PbAZ+yIZuB4ylwWMGy9KBXobbuz3YboXUlg0DQUQw4x71rYxeWuFFKx0q5AHPDN5VrHk007bDIjeFwZKh54BpRWOaNLNn+L6utdmHC7QvQxNDkNO18ZBqejJfrVhAPaRCWhkKeSsuBa4dvtzz4Expidr4Ei7jc23QZl3qn8O70nhGz60J7/AkUlqoVc1LifPytM1fj2Dy3w3/Q421I57EP/UwY9VTAbfLHsDpsio1Hvw3VYDpCViI6M8F1rQal220/usx1Kq/c3l6Y/w8tPrPaKyv/qB5s8ARZjSa8WrZMBYyV0KKmhhbUPR1NqZyz12Dp9SkozW7rlbgFAeCCGDcqYD+fcYeGUjskbnqKxzMtR4H7IQ0v4dCxWt66gp8zL+2Ik0C552fs7tL9a5rK3r57PVOmp4V61QpLRQoE8VF6oGBvrSVGA16/yZC/Cw+c4DjC6KL3JccysU7+240hAcdhDB5c+m/9EH8Ca3NQ6nSSE3Wp7KRWrNOcPZqhg97Zt9Y84Ik/nU51WiwKDAjw+GOiMOxtaMQHIxwM4k5nANIdsGuuSLh14hzpjAHgSnCYXzhcjmGckwRk14D+f6NZxJf66qFrZZP6+jv2XShFCmT28t",
+      "doc": {
+        "type": "vault",
+        "id": "vault",
+        "updatedAt": "2027-01-01T08:00:00.000Z",
+        "name": "工作"
+      }
+    },
+    {
+      "id": "11111111-2222-4333-8444-555555555555",
+      "rev": 3,
+      "iv": "9qWZIOrSzRLuZtyq",
+      "ct": "nC0kox381IMfP3DNHlkRAckmIU/KruYTp8G28BIe1pQRCgtki8iRBVJ1GSyZTDbcgDgfUkNC1t+98R/DE6Tko14VcBbG3BGi7MmfZpkG7oAX0UVy5a28RWmkIBQNApnytYAQkRIFFhOzPAC7UNcZZrwxgaSTe1tnkerpCjtFF4n3gD3nJMwyZEPg6sRQQncT/p2RklDmtBKMs1oCUgImUrZ/vK3loGa8BDjOFsnEYTd/2ddu1mVfTcdumxr3QxhoXFewqb6imtaPN91MwGvjC4sPgOYTnr0cdXp4qpKqKFxrmBLzv5CJKSBTUs4dVbgfGuVx23wxZ7tm8o3kMX9U3cTa358TPkZ31GJblJ75+f2URqybzmbLRHNfzWUUWaLeR/xnP7eWz6+2jNrh2PT6xCNFJdOgl3lcx8iVMOzlsI4W/5TpmSHxT83QFeLY0DZY9CSEjE9XImqIbEXfwF9J/TdoKHhVnzk5kGoVmsX6pkIGRY0g7aWTImBcY6vkCOoijE8xdxy2Ybe8WbO9vzyeKMEwsYYvou93i1aBuIkrUaJEsvP42RewcyvH4v+dCtSma91D4IxnJ7HUTZ/e0TCQvvfJGLx2TdjzbTyYPTJOT1Ocyk3tXfLBUTzSnJI3j29wrxbCNI7DXfGPqVWY7cYDLa359vNQq1yz7aqpMEPe6SvVqSpHbJ0Fdo17XM4gFabP",
+      "doc": {
+        "type": "item",
+        "id": "11111111-2222-4333-8444-555555555555",
+        "provider": "",
+        "service": "",
+        "title": "部署机器人",
+        "secret": "example-secret",
+        "tags": [],
+        "env": "",
+        "url": "",
+        "account": "",
+        "baseUrl": "",
+        "notes": "",
+        "fields": [],
+        "favorite": false,
+        "archived": false,
+        "history": [],
+        "createdAt": "2027-01-01T08:00:00.000Z",
+        "updatedAt": "2027-01-01T08:00:00.000Z",
+        "issuedAt": "2027-01-01"
+      }
+    },
+    {
+      "id": "gone",
+      "rev": 1,
+      "iv": "FMtF+pxWJWim77qf",
+      "ct": "hxgfsbpYhTYhyFGDMOJs/HBpYIrFAen29DN8wp35mk4mgjRR6VY9qPEvbS0wux7K1c50Kot8iq4Xdy6ektoDGm0vBG8jm+HtttCFVQG9kF27+qa/QeVJlquqLQsJR2E9p8XJxAs9I8gbsjDyaW1tDukSvM7OaGJKuqN1KUZmjkPTcomWKBuXvihjQpTRuEPOixFFaCYRssiGxk4oZXYIFr4YhpJMoLkHqv9i4cLKpDXGVdldcqX3Nhh17f6kDt6go1Hc84ji0uMmGFIYJf5ks+iaWKO/PegCAM14J5pj0qP1q1jZ/XzAwE/e6agQ1H+8KmcO19Nr7jjKiefMu53zxfCYepOr6q0068QzLU7beZFxTaeKDSVizo2GOVtjmq/E/7FlZy2Q3QLzJY3EbCXRGwoeFoSQBpsozqBcGYq83Ph0TtlyCXfVtHAxaAKL2emWPotu7Azliqvo43lb5bt6BJ/k009vyYZKUv/8n3zmSJ8f/lla954rF3lZ2xpE1Hqt+POoCoRADxQBSJ0kcjkd7Ie36DuduzpT91P+Yam+k6KYdwUEEo9ZbarPvn4If/AnfbrLu30+c/82uUGuQlLubOw3W5wEkDS8ai2fAXSwWqaR8vb9KKjX9clIr2BQe1kpbZri7yW3K6HWTnUUqVxVtknIQQr2Ry1tfg4XUGzKiqQc4T78SkzhkL1qaFZ6qruj",
+      "doc": {
+        "type": "deleted",
+        "id": "gone",
+        "updatedAt": "2027-01-01T08:00:00.000Z"
+      }
+    }
+  ]
+}

@@ -131,6 +131,13 @@ public actor Vault {
 
     public func remove(_ id: String) async throws { try await write([Doc.tombstone(id: id)]) }
 
+    /// An extra vault's own name, kept in it as {"type": "vault", "id": "vault", "name"}.
+    public var name: String? { docs["vault"].flatMap { $0.kind == .vault ? $0.json["name"]?.string : nil } }
+
+    public func rename(_ name: String) async throws {
+        try await write([Doc(json: ["type": .string("vault"), "id": .string("vault"), "updatedAt": .string(ISODate.now()), "name": .string(name)])])
+    }
+
     public var settings: Settings { Settings(docs["settings"].flatMap { $0.kind == .settings ? $0 : nil }) }
 
     public func saveSettings(_ s: Settings) async throws {

@@ -98,6 +98,24 @@ public enum VaultCrypto {
 
     public enum WrappedBy: String, Sendable { case passkey, recovery }
 
+    // MARK: other vaults (docs/vaults.md)
+
+    /// An extra vault's key under the first vault's key. Whatever opens the first vault opens these.
+    static func otherVaultAAD(_ accountId: String, _ vaultId: String, _ epoch: Int) -> String {
+        "keysquirrel/v1/vault-key/\(accountId)/vault/\(vaultId)/\(epoch)"
+    }
+
+    public static func wrapOtherVaultKey(_ vaultKey: Data, firstKey: Data, accountId: String, vaultId: String, epoch: Int) throws -> Sealed {
+        try seal(SymmetricKey(data: firstKey), vaultKey, aad: otherVaultAAD(accountId, vaultId, epoch))
+    }
+
+    public static func unwrapOtherVaultKey(_ wrapped: Sealed, firstKey: Data, accountId: String, vaultId: String, epoch: Int) throws -> Data {
+        try open(SymmetricKey(data: firstKey), wrapped, aad: otherVaultAAD(accountId, vaultId, epoch))
+    }
+
+    /// 16 random bytes, base64url: 22 characters.
+    public static func newVaultId() -> String { Encoding.b64url(Encoding.random(16)) }
+
     static func wrapAAD(_ accountId: String, _ by: WrappedBy) -> String { "keysquirrel/v1/vault-key/\(accountId)/\(by.rawValue)" }
 
     public static func wrapVaultKey(_ kek: SymmetricKey, vaultKey: Data, accountId: String, by: WrappedBy) throws -> Sealed {

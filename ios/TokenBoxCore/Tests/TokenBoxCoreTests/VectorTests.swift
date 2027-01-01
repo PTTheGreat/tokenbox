@@ -141,6 +141,45 @@ import CryptoKit
 import Crypto
 #endif
 
+/// tests/vectors/vaults.json, copied here: an extra vault made by the TypeScript core.
+struct VaultVectors: Decodable {
+    struct V: Decodable { var id: String; var epoch: Int; var key: String; var keyWrap: Sealed }
+    var accountId: String
+    var firstKey: String
+    var vault: V
+    var records: [Vectors.Record]
+
+    static func load() throws -> VaultVectors {
+        let url = Bundle.module.url(forResource: "vaults", withExtension: "json", subdirectory: "Resources")!
+        return try JSONDecoder().decode(VaultVectors.self, from: Data(contentsOf: url))
+    }
+}
+
+@Suite struct OtherVaultTests {
+    let v = try! VaultVectors.load()
+
+    @Test func unwrapsTheWebVaultKeyAndRecords() async throws {
+        let first = try Encoding.fromB64(v.firstKey)
+        let key = try VaultCrypto.unwrapOtherVaultKey(v.vault.keyWrap, firstKey: first, accountId: v.accountId, vaultId: v.vault.id, epoch: v.vault.epoch)
+        #expect(Encoding.b64(key) == v.vault.key)
+        // Wrong epoch or vault: refused.
+        #expect(throws: CoreError.authenticationFailed) { try VaultCrypto.unwrapOtherVaultKey(v.vault.keyWrap, firstKey: first, accountId: v.accountId, vaultId: v.vault.id, epoch: 2) }
+        #expect(throws: CoreError.authenticationFailed) { try VaultCrypto.unwrapOtherVaultKey(v.vault.keyWrap, firstKey: first, accountId: v.accountId, vaultId: v.accountId, epoch: 1) }
+
+        let cache = MemoryCache()
+        let vault = try await Vault.open(cache: cache, accountId: v.vault.id, rawKey: key)
+        try await vault.applyRemote(v.records.map { WireRecord(id: $0.id, rev: $0.rev, iv: $0.iv, ct: $0.ct) })
+        #expect(await vault.name == "工作")
+        let items = try await vault.items()
+        for r in v.records where r.doc.kind == .item {
+            #expect(items.first { $0.id == r.id }?.doc == complete(r.doc))
+        }
+        for r in v.records where r.doc.kind == .deleted {
+            #expect(items.contains { $0.id == r.id } == false)
+        }
+    }
+}
+
 func SymmetricKeyFor(_ b64: String) -> SymmetricKey { SymmetricKey(data: try! Encoding.fromB64(b64)) }
 
 /// The other direction: records, wraps and recovery data made here, which tests/ios-vectors.test.ts
@@ -173,6 +212,34 @@ func SymmetricKeyFor(_ b64: String) -> SymmetricKey { SymmetricKey(data: try! En
         let e = JSONEncoder()
         e.outputFormatting = [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes]
         try e.encode(out).write(to: URL(fileURLWithPath: path))
+
+        // An extra vault made here, for tests/vaults.test.ts: from-swift-vaults.json next to it.
+        let vv = try VaultVectors.load()
+        let first = try Encoding.fromB64(vv.firstKey)
+        let vid = VaultCrypto.newVaultId()
+        let vkey = Encoding.random(32)
+        let k = SymmetricKey(data: vkey)
+        var it = Item.blank()
+        it.title = "团队的 CI"
+        it.provider = "github"
+        it.secret = "example-token-from-the-iphone"
+        let name: Doc = Doc(json: ["type": .string("vault"), "id": .string("vault"), "updatedAt": .string(ISODate.now()), "name": .string("从 iPhone 建的")])
+        let recs: [JSONValue] = try [(name, 1), (it.doc, 1)].map { doc, rev in
+            let id = doc.json["id"]!.string!
+            let sealed = try VaultCrypto.sealJSON(k, doc, aad: VaultCrypto.recordAAD(vid, id, rev))
+            return .object(["id": .string(id), "rev": .int(rev), "iv": .string(sealed.iv), "ct": .string(sealed.ct), "doc": .object(doc.json)])
+        }
+        let vaults: JSONObject = [
+            "accountId": .string(vv.accountId),
+            "firstKey": .string(vv.firstKey),
+            "vault": .object([
+                "id": .string(vid), "epoch": .int(1), "key": .string(Encoding.b64(vkey)),
+                "keyWrap": .object(try VaultCrypto.wrapOtherVaultKey(vkey, firstKey: first, accountId: vv.accountId, vaultId: vid, epoch: 1).json),
+            ]),
+            "records": .array(recs),
+        ]
+        let vpath = URL(fileURLWithPath: path).deletingLastPathComponent().appendingPathComponent("from-swift-vaults.json")
+        try e.encode(vaults).write(to: vpath)
     }
 }
 

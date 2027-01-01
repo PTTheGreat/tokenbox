@@ -14,7 +14,7 @@ public struct Doc: Sendable, Hashable, Codable {
         try c.encode(json)
     }
 
-    public enum Kind: String, Sendable { case item, deleted, settings }
+    public enum Kind: String, Sendable { case item, deleted, settings, vault }
 
     public var kind: Kind? { json["type"]?.string.flatMap(Kind.init(rawValue:)) }
     public var id: String { json["id"]?.string ?? "" }

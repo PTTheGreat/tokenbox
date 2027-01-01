@@ -293,6 +293,29 @@ public struct Account: Sendable {
         return r.passkeys
     }
 
+    // MARK: other vaults (docs/vaults.md). No screen uses these yet.
+
+    public func listVaults() async throws -> [VaultInfo] {
+        let r: VaultList = try await api.call(.GET, "/vaults")
+        return r.vaults
+    }
+
+    struct NewVaultBody: Encodable, Sendable { var id: String; var keyWrap: Sealed }
+
+    /// A new vault with a key of its own, wrapped under the first vault's key. Safe to retry.
+    public func createVault(accountId: String, firstKey: Data) async throws -> (info: VaultInfo, key: Data) {
+        let id = VaultCrypto.newVaultId()
+        let key = Encoding.random(32)
+        let wrap = try VaultCrypto.wrapOtherVaultKey(key, firstKey: firstKey, accountId: accountId, vaultId: id, epoch: 1)
+        let r: VaultList = try await api.call(.POST, "/vaults", NewVaultBody(id: id, keyWrap: wrap))
+        guard let info = r.vaults.first(where: { $0.id == id }) else { throw CoreError.authenticationFailed }
+        return (info, key)
+    }
+
+    public func openVaultKey(_ v: VaultInfo, accountId: String, firstKey: Data) throws -> Data {
+        try VaultCrypto.unwrapOtherVaultKey(v.keyWrap, firstKey: firstKey, accountId: accountId, vaultId: v.id, epoch: v.epoch)
+    }
+
     struct NewPasskeyOptions: Decodable, Sendable { var challenge: String; var rpId: String; var exclude: [String] }
     struct AddPasskeyBody: Encodable, Sendable { var response: JSONValue; var keyWrap: Sealed }
 
