@@ -1,5 +1,5 @@
 import { bindings, defineConfig } from "cf/config";
-import { EXTENSION_ID, PRODUCTION_HOST } from "./site.config.ts";
+import { EXTENSION_ID, FREE_KEYS, PRODUCTION_HOST, SALE_STARTS } from "./site.config.ts";
 import * as entrypoint from "./worker/index.ts" with { type: "cf-worker" };
 
 /** The database's id, from docs/launch.md step 3. An id isn't a secret: reading the data takes the owner's Cloudflare login. */
@@ -28,6 +28,8 @@ export default defineConfig(({ mode }) => {
         DB: bindings.d1({ id: host ? PRODUCTION_DATABASE_ID : LOCAL_DATABASE_ID, name: "keysquirrel" }),
         AUTH_LIMIT: bindings.rateLimit({ namespace: "7101", simple: { limit: 60, period: 60 } }),
         SYNC_LIMIT: bindings.rateLimit({ namespace: "7102", simple: { limit: 240, period: 60 } }),
+        SALE_STARTS: bindings.text(SALE_STARTS ?? ""),
+        FREE_KEYS: bindings.text(String(FREE_KEYS)),
         RP_ID: bindings.text(host ?? "localhost"),
         // The website, and the one extension that may sign in.
         ORIGINS: bindings.text([host ? `https://${host}` : "http://localhost:5173", `chrome-extension://${EXTENSION_ID}`].join(",")),

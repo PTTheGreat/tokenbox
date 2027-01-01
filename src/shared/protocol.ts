@@ -51,6 +51,13 @@ export interface PasskeyInfo {
   lastUsedAt: number;
 }
 
+/** What an account may hold. The apps keep to it: the server can't tell a key from any other record. */
+export interface Plan {
+  plan: "free" | "lifetime";
+  /** How many keys can be kept before no more can be added. null is no limit. */
+  limit: number | null;
+}
+
 /** A vault beyond the account's first. Its records sync like the first one's, with `vault=<id>` added to the address. */
 export interface VaultInfo {
   id: string;

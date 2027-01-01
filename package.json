@@ -45,9 +45,11 @@
   "dependencies": {
     "@fontsource-variable/geist": "^6.0.2",
     "@fontsource-variable/geist-mono": "^6.0.2",
+    "@peculiar/x509": "^2.2.0",
     "@simplewebauthn/server": "^14.2.1",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "reflect-metadata": "^0.2.2"
   },
   "private": true,
   "type": "module"

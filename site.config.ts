@@ -6,6 +6,15 @@ export { OPERATOR, OPERATOR_SITE } from "./src/ui/brand.ts";
 /** An address people can write to. Without one, the pages point to GitHub. Only name one that is really read, see docs/launch.md. */
 export const CONTACT: string | null = null;
 
+/** How many keys a vault holds for free, once the sale has started. */
+export const FREE_KEYS = 20;
+
+/**
+ * When the lifetime version goes on sale, such as "2027-02-01T00:00:00Z". Until then nobody is limited, and vaults from
+ * before then never are. null while there is no date. It takes effect with a deploy, and no app needs an update.
+ */
+export const SALE_STARTS: string | null = null;
+
 /**
  * The extension's public key, which decides its id. This one is for development. Once the store
  * listing exists, replace it with the key from the Chrome dashboard (Package, "View public key"):

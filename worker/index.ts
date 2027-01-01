@@ -2,6 +2,7 @@ import type { InferEnv, UnwrapConfig } from "cf/config";
 import type config from "../cloudflare.config";
 import * as auth from "./auth";
 import { HttpError, assert, readJson } from "./http";
+import * as purchases from "./purchases";
 import * as sync from "./sync";
 import * as vaults from "./vaults";
 
@@ -17,6 +18,7 @@ async function route(request: Request, env: Env, url: URL): Promise<object> {
     "POST /login/options": () => auth.loginOptions(env),
     "POST /login": async () => auth.login(env, await readJson(request)),
     "POST /recover": async () => auth.recover(env, await readJson(request)),
+    "POST /apple/notifications": async () => purchases.appleNotification(env, await readJson(request)),
   };
   if (open[key]) {
     const { success } = await env.AUTH_LIMIT.limit({ key: request.headers.get("cf-connecting-ip") ?? "local" });
@@ -46,6 +48,10 @@ async function route(request: Request, env: Env, url: URL): Promise<object> {
       return vaults.listVaults(env, await session());
     case "POST /vaults":
       return vaults.createVault(env, await session(), await readJson(request));
+    case "GET /plan":
+      return purchases.plan(env, await session());
+    case "POST /purchase/apple":
+      return purchases.claimApple(env, await session(), await readJson(request));
     case "GET /passkeys":
       return auth.listPasskeys(env, await session());
     case "POST /passkeys/new":

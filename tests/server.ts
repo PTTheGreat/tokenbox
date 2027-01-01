@@ -54,8 +54,10 @@ export function start(files = MIGRATIONS) {
   db = new DatabaseSync(":memory:");
   migrate(files);
   const limit = { limit: async () => ({ success: true }) };
-  env = { DB: d1(db), AUTH_LIMIT: limit, SYNC_LIMIT: limit, RP_ID: RP, ORIGINS: `${ORIGIN},${EXTENSION}` };
+  env = { DB: d1(db), AUTH_LIMIT: limit, SYNC_LIMIT: limit, RP_ID: RP, ORIGINS: `${ORIGIN},${EXTENSION}`, SALE_STARTS: "", FREE_KEYS: "20" };
 }
+
+export const configure = (change: Record<string, string>) => void Object.assign(env, change);
 
 /** What the database really holds. */
 export const rows = (table: string) => db.prepare(`SELECT * FROM ${table}`).all();
