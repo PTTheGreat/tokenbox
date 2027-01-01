@@ -144,6 +144,32 @@ public struct Account: Sendable {
         }
     }
 
+    /// A one-use sign-in challenge to hold ready on the lock screen, so a touch there can sign in
+    /// without waiting on the network first. Good for a few minutes (CHALLENGE_TTL on the server).
+    public func loginChallenge() async throws -> Data {
+        let o: Challenge = try await api.call(.POST, "/login/options")
+        return try Encoding.fromB64url(o.challenge)
+    }
+
+    /// The fast way in when this phone already holds the vault: one touch, the key is unwrapped
+    /// here and the vault opens at once. With a challenge from `loginChallenge`, the same touch is
+    /// also a sign-in: hand the result to `finishSignIn` in the background. Nil when there is
+    /// nothing on this phone to open.
+    public func unlockHere(challenge: Data?) async throws -> (opened: Opened, pk: PasskeyResult)? {
+        guard let meta = try await cache.readMeta(), !meta.keyWraps.isEmpty else { return nil }
+        let pk = try await passkeys.use(rpId: meta.rpId, challenge: challenge, allow: Array(meta.keyWraps.keys))
+        return (try await unlockWith(pk.id, pk.prf), pk)
+    }
+
+    /// Turn the touch from `unlockHere` into a session, without another touch.
+    public func finishSignIn(_ pk: PasskeyResult) async throws {
+        let meta = try await cache.readMeta()
+        let s: SessionResponse = try await api.call(.POST, "/login", LoginBody(response: pk.response))
+        guard s.accountId == meta?.accountId else { throw WrongVaultError() }
+        await api.setToken(s.token)
+        try await remember(s, keyWraps: [pk.id: s.keyWrap!])
+    }
+
     /// Unlock the copy on this phone without the server. Sync needs a full sign-in later.
     public func unlockOffline() async throws -> Opened {
         guard let meta = try await cache.readMeta() else { throw OfflineError() }

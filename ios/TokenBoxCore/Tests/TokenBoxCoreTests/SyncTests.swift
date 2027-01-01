@@ -200,6 +200,28 @@ func item(_ title: String, secret: String) -> Item {
         #expect(try await fresh.cache.readMeta()?.keyWraps.count == 1)
     }
 
+    @Test func lockScreenOpensLocallyAndSignsInBehind() async throws {
+        let server = FakeServer()
+        let pks = FakePasskeys()
+        let phone = Account(api: server, cache: MemoryCache(), passkeys: pks, appName: "Test")
+        let (opened, _) = try await phone.create()
+        try await opened.vault.save(item("x", secret: "s"))
+        try await syncOnce(api: server, cache: phone.cache, vault: opened.vault)
+        await opened.vault.lock()
+        await server.setToken(nil)
+
+        // Nothing on a new phone: the fast way has nothing to open.
+        #expect(try await Account(api: server, cache: MemoryCache(), passkeys: pks, appName: "Test").unlockHere(challenge: nil) == nil)
+
+        let challenge = try await phone.loginChallenge()
+        let here = try #require(try await phone.unlockHere(challenge: challenge))
+        #expect(try await here.opened.vault.items().first?.secret == "s")
+        #expect(await server.hasToken() == false)
+        try await phone.finishSignIn(here.pk)
+        #expect(await server.hasToken())
+        try await syncOnce(api: server, cache: phone.cache, vault: here.opened.vault)
+    }
+
     @Test func refusesToDropUnsyncedEditsOfAnotherVault() async throws {
         let server = FakeServer()
         let cache = MemoryCache()
