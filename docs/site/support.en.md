@@ -41,6 +41,22 @@ Open it and choose Edit. You can change the platform, purpose and tags without t
 
 Yes. Deleting it from KeySquirrel only means it's no longer kept here. To stop it working, revoke it with the platform.
 
+### How do the free and lifetime versions differ?
+
+The free version holds up to 20 keys and has every feature. The lifetime version has no limit, is paid for once, and unlocks the website, the extension and the iPhone app together. When the free version is full, you can still see, copy and edit what you have. You just can't add more, and deleting one you don't need makes room.
+
+### How do I buy the lifetime version?
+
+Open KeySquirrel on your iPhone and go to Settings, Lifetime. You can't pay on the website or in the extension for now.
+
+### I've bought it, but the website or extension still says free
+
+Check that the same vault is open on your iPhone, then press "I've bought it" again. If you changed phones or reinstalled the app, choose "Restore purchase" under Lifetime on your iPhone. One purchase works with one vault.
+
+### How do I get a refund?
+
+Apple handles it at [reportaproblem.apple.com](https://reportaproblem.apple.com). You go back to the free version, and every key you saved is still there.
+
 ### How do I export?
 
 Choose "Export encrypted backup" in Settings. Opening it takes your recovery code. You can also copy a single key, or copy it as an environment variable.

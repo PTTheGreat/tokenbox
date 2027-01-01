@@ -7,6 +7,7 @@
 - Opening it: a passkey (fingerprint, face or device password), or a recovery code shown once. No email, no master password. If both are lost, nobody can open the vault, including us.
 - Encryption: AES-256-GCM on the device, with keys derived from the passkey (WebAuthn PRF) or the recovery code. Names, tags and notes are encrypted too.
 - What it can't protect from: malware on an unlocked device, a leaked recovery code, or a compromised website serving altered code. It hasn't had an independent security audit.
+- Price: free for up to 20 keys. The lifetime version has no limit, costs US$9.99 once, is sold in the iPhone app and unlocks every form.
 - Languages: Chinese and English.
 
 ## Pages
