@@ -1,13 +1,11 @@
 import { verifyAuthenticationResponse, verifyRegistrationResponse } from "@simplewebauthn/server";
 import type { AuthenticationResponseJSON, RegistrationResponseJSON, WebAuthnCredential } from "@simplewebauthn/server";
-import { LIMITS, type PasskeyInfo, type SessionResponse, type SignupOptions, type SignupRequest } from "../src/shared/protocol";
+import { CHALLENGE_LIFE, LIMITS, sessionEnds, type PasskeyInfo, type SessionResponse, type SignupOptions, type SignupRequest } from "../src/shared/protocol";
 import type { Env } from "./index";
 import { passkeyProvider } from "./providers";
 import { HttpError, assert, b64url, fromB64url, isB64Url, isSealed, randomToken, sha256 } from "./http";
 
 const MINUTE = 60_000;
-const CHALLENGE_TTL = 5 * MINUTE;
-const SESSION_TTL = 12 * 60 * MINUTE;
 /** Changing how the vault can be opened needs a passkey check this recent. */
 const FRESH = 5 * MINUTE;
 
@@ -24,36 +22,46 @@ async function newChallenge(env: Env, purpose: Purpose, accountId = ""): Promise
   const now = Date.now();
   await env.DB.batch([
     env.DB.prepare("DELETE FROM challenges WHERE expires_at < ?").bind(now),
-    env.DB.prepare("INSERT INTO challenges (challenge, purpose, account_id, expires_at) VALUES (?, ?, ?, ?)").bind(challenge, purpose, accountId, now + CHALLENGE_TTL),
+    env.DB.prepare("INSERT INTO challenges (challenge, purpose, account_id, expires_at) VALUES (?, ?, ?, ?)").bind(challenge, purpose, accountId, now + CHALLENGE_LIFE),
   ]);
   return challenge;
 }
 
-/** Each challenge works once, for the purpose and account it was made for. */
-const spend = (env: Env, purpose: Purpose, accountId = "") => async (challenge: string) => {
-  const row = await env.DB.prepare("DELETE FROM challenges WHERE challenge = ? AND purpose = ? AND account_id = ? AND expires_at > ? RETURNING challenge")
-    .bind(challenge, purpose, accountId, Date.now())
-    .first();
-  return row !== null;
-};
+/** Each challenge works once, for the purpose and account it was made for. Gives it back if it was good. */
+const spend = (env: Env, challenge: string, purpose: Purpose, accountId = "") =>
+  env.DB.prepare("DELETE FROM challenges WHERE challenge = ? AND purpose = ? AND account_id = ? AND expires_at > ? RETURNING challenge").bind(challenge, purpose, accountId, Date.now());
 
 const origins = (env: Env) => env.ORIGINS.split(",");
+
+interface ClientData {
+  challenge: string;
+  origin?: string;
+  topOrigin?: string;
+}
+
+/** What the browser says it signed. The signature over it is checked afterwards, by the library. */
+function clientData(response: AuthenticationResponseJSON): ClientData {
+  try {
+    const c = JSON.parse(new TextDecoder().decode(fromB64url(response.response.clientDataJSON))) as ClientData;
+    if (typeof c.challenge === "string") return c;
+  } catch {
+    /* malformed: fall through */
+  }
+  throw new HttpError(401, "passkey-rejected");
+}
 
 /**
  * The extension's save card sits inside other sites' pages, and the browser reports whose page it was.
  * Any page will do there, because `origin` still has to be the extension itself, whose code asks for
  * the passkey. The website never runs inside another page, so there a frame is refused.
  */
-function pageAroundCard(response: AuthenticationResponseJSON): string | undefined {
-  const c = JSON.parse(new TextDecoder().decode(fromB64url(response.response.clientDataJSON))) as { origin?: string; topOrigin?: string };
-  return c.origin?.startsWith("chrome-extension://") ? c.topOrigin : undefined;
-}
+const pageAroundCard = (c: ClientData) => (c.origin?.startsWith("chrome-extension://") ? c.topOrigin : undefined);
 
 async function verifyNewPasskey(env: Env, response: RegistrationResponseJSON, purpose: Purpose, accountId: string) {
   try {
     const v = await verifyRegistrationResponse({
       response,
-      expectedChallenge: spend(env, purpose, accountId),
+      expectedChallenge: async (c) => (await spend(env, c, purpose, accountId).first()) !== null,
       expectedOrigin: origins(env),
       expectedRPID: env.RP_ID,
       requireUserVerification: true,
@@ -84,12 +92,14 @@ function insertPasskey(env: Env, accountId: string, info: Awaited<ReturnType<typ
   );
 }
 
-async function startSession(env: Env, accountId: string): Promise<string> {
+/** Signs the account in, along with whatever else has to be written. One trip to the database, all or nothing. */
+async function startSession(env: Env, accountId: string, ...writes: D1PreparedStatement[]): Promise<string> {
   const token = randomToken();
   const now = Date.now();
   await env.DB.batch([
+    ...writes,
     env.DB.prepare("DELETE FROM sessions WHERE expires_at < ?").bind(now),
-    env.DB.prepare("INSERT INTO sessions (token_hash, account_id, verified_at, expires_at) VALUES (?, ?, ?, ?)").bind(await sha256(token), accountId, now, now + SESSION_TTL),
+    env.DB.prepare("INSERT INTO sessions (token_hash, account_id, verified_at, expires_at) VALUES (?, ?, ?, ?)").bind(await sha256(token), accountId, now, sessionEnds(now, now)),
   ]);
   return token;
 }
@@ -117,7 +127,9 @@ export async function signup(env: Env, body: SignupRequest): Promise<SessionResp
   assert(isB64Url(body.accountId, 22) && isB64Url(body.recoveryAuth, 43) && isSealed(body.keyWrap) && isSealed(body.recoveryWrap));
   const response = body.response as RegistrationResponseJSON;
   const info = await verifyNewPasskey(env, response, "signup", body.accountId);
-  await env.DB.batch([
+  const token = await startSession(
+    env,
+    body.accountId,
     env.DB.prepare("INSERT INTO accounts (id, created_at, recovery_hash, recovery_wrap) VALUES (?, ?, ?, ?)").bind(
       body.accountId,
       Date.now(),
@@ -125,8 +137,8 @@ export async function signup(env: Env, body: SignupRequest): Promise<SessionResp
       JSON.stringify(body.recoveryWrap),
     ),
     insertPasskey(env, body.accountId, info, response.response?.transports, body.keyWrap),
-  ]);
-  return { token: await startSession(env, body.accountId), accountId: body.accountId, rpId: env.RP_ID, keyWrap: body.keyWrap, recoveryWrap: body.recoveryWrap };
+  );
+  return { token, accountId: body.accountId, rpId: env.RP_ID, keyWrap: body.keyWrap, recoveryWrap: body.recoveryWrap };
 }
 
 export async function loginOptions(env: Env) {
@@ -136,20 +148,23 @@ export async function loginOptions(env: Env) {
 export async function login(env: Env, body: { response: AuthenticationResponseJSON }): Promise<SessionResponse> {
   const id = body.response?.id;
   assert(isB64Url(id, 1400));
-  const row = await env.DB.prepare(
-    "SELECT p.account_id, p.public_key, p.counter, p.transports, p.key_wrap, a.recovery_wrap FROM passkeys p JOIN accounts a ON a.id = p.account_id WHERE p.id = ?",
-  )
-    .bind(id)
-    .first<{ account_id: string; public_key: string; counter: number; transports: string; key_wrap: string; recovery_wrap: string }>();
+  const said = clientData(body.response);
+  const [found, spent] = await env.DB.batch([
+    env.DB.prepare(
+      "SELECT p.account_id, p.public_key, p.counter, p.transports, p.key_wrap, a.recovery_wrap FROM passkeys p JOIN accounts a ON a.id = p.account_id WHERE p.id = ?",
+    ).bind(id),
+    spend(env, said.challenge, "login"),
+  ]);
+  const row = found.results[0] as { account_id: string; public_key: string; counter: number; transports: string; key_wrap: string; recovery_wrap: string } | undefined;
   assert(row, 404, "unknown-passkey");
   let counter: number;
   let synced: boolean;
   try {
     const v = await verifyAuthenticationResponse({
       response: body.response,
-      expectedChallenge: spend(env, "login"),
+      expectedChallenge: (c) => c === said.challenge && spent.results.length === 1,
       expectedOrigin: origins(env),
-      expectedTopOrigin: pageAroundCard(body.response),
+      expectedTopOrigin: pageAroundCard(said),
       expectedRPID: env.RP_ID,
       credential: { id, publicKey: fromB64url(row.public_key), counter: row.counter, transports: JSON.parse(row.transports) as WebAuthnCredential["transports"] },
       requireUserVerification: true,
@@ -160,9 +175,9 @@ export async function login(env: Env, body: { response: AuthenticationResponseJS
   } catch {
     throw new HttpError(401, "passkey-rejected");
   }
-  await env.DB.prepare("UPDATE passkeys SET counter = ?, synced = ?, last_used_at = ? WHERE id = ?").bind(counter, synced ? 1 : 0, Date.now(), id).run();
+  const used = env.DB.prepare("UPDATE passkeys SET counter = ?, synced = ?, last_used_at = ? WHERE id = ?").bind(counter, synced ? 1 : 0, Date.now(), id);
   return {
-    token: await startSession(env, row.account_id),
+    token: await startSession(env, row.account_id, used),
     accountId: row.account_id,
     rpId: env.RP_ID,
     keyWrap: JSON.parse(row.key_wrap),
@@ -178,6 +193,17 @@ export async function recover(env: Env, body: { recoveryAuth: string }): Promise
     .first<{ id: string; recovery_wrap: string }>();
   assert(row, 404, "unknown-recovery-code");
   return { token: await startSession(env, row.id), accountId: row.id, rpId: env.RP_ID, recoveryWrap: JSON.parse(row.recovery_wrap) };
+}
+
+/** A device that is signed in opened its own copy of the vault, with this passkey: keep it signed in, and note the day. */
+export async function keepSession(env: Env, s: Session, body: { passkey: string }) {
+  assert(isB64Url(body.passkey, 1400));
+  const now = Date.now();
+  await env.DB.batch([
+    env.DB.prepare("UPDATE sessions SET expires_at = ? WHERE token_hash = ?").bind(sessionEnds(s.verifiedAt, now), s.tokenHash),
+    env.DB.prepare("UPDATE passkeys SET last_used_at = ? WHERE id = ? AND account_id = ?").bind(now, body.passkey, s.accountId),
+  ]);
+  return {};
 }
 
 export async function logout(env: Env, s: Session) {

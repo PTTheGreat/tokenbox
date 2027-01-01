@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import type { Need } from "../core/session";
 import { Icon } from "./icons";
-import { Button, Confirm, Dialog, ErrorNote, download, fmtDate, useAction, useApp } from "./parts";
+import { Button, Confirm, Dialog, ErrorNote, download, fmtDate, useAction, useApp, useReady } from "./parts";
 import type { Intent } from "./platform";
 import { Squirrel } from "./Squirrel";
 
@@ -16,9 +17,20 @@ export function LangSwitch() {
 }
 
 /** The one button that matters. In the extension's popup it opens a window for the passkey prompt. */
-export function PasskeyButton({ label, onGo, intent, className = "primary big", onError, icon = true }: { label: string; onGo: Go; intent?: Intent; className?: string; onError?: (e: string) => void; icon?: boolean }) {
-  const { t, platform } = useApp();
+export function PasskeyButton({ label, onGo, intent, needs = intent === "recover" ? undefined : intent, className = "primary big", onError, icon = true }: { label: string; onGo: Go; intent?: Intent; needs?: Need; className?: string; onError?: (e: string) => void; icon?: boolean }) {
+  const { t, platform, account } = useApp();
   const a = useAction();
+  const ready = useReady(needs ?? null);
+  const [touched, setTouched] = useState(false);
+  useEffect(() => {
+    if (!a.busy) return;
+    const done = () => setTouched(true);
+    account.touched.add(done);
+    return () => {
+      account.touched.delete(done);
+      setTouched(false);
+    };
+  }, [a.busy, account]);
   // The sign-in window was opened by pressing this very button in the popup, so carry straight on.
   const started = useRef(false);
   useEffect(() => {
@@ -31,7 +43,7 @@ export function PasskeyButton({ label, onGo, intent, className = "primary big", 
     <>
       <Button className={className} busy={a.busy} onClick={() => (intent && platform.authWindow ? platform.authWindow(intent) : void a.run(onGo))}>
         {icon && <Icon.Passkey width={20} height={20} />}
-        {a.busy ? t.waiting : label}
+        {a.busy ? (touched ? t.opening : ready ? t.waiting : t.connecting) : label}
       </Button>
       {!onError && <ErrorNote>{a.error}</ErrorNote>}
     </>
@@ -180,7 +192,7 @@ export function AddHere({ why, onAdd, onSkip }: { why: "scanned" | "recovered"; 
         <span className="badge-ok"><Icon.Passkey width={28} height={28} /></span>
         <h1>{t.add_here_title}</h1>
         <p className="muted">{why === "scanned" ? t.add_here_scanned : t.add_here_recovered}</p>
-        <PasskeyButton label={t.add_here_go} onGo={onAdd} />
+        <PasskeyButton label={t.add_here_go} needs="add" onGo={onAdd} />
         <button type="button" className="quiet" onClick={onSkip}>{t.add_here_skip}</button>
       </div>
     </main>

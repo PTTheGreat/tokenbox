@@ -1,13 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { PullResponse, PushResponse, WireRecord } from "../src/shared/protocol";
-import type { Api } from "../src/core/api";
+import { ApiError, type Api } from "../src/core/api";
 import { MemoryCache } from "../src/core/cache";
 import { newRecoveryCode, passkeyWrappingKey, recoveryAuth, recoveryWrappingKey, unwrapVaultKey, wrapVaultKey } from "../src/core/crypto";
 import { randomBytes } from "../src/core/encoding";
 import { analyze } from "../src/core/health";
 import { blankItem, complete, isUnnamed, merge, platformName, toDotenv, variables, type Doc, type Item } from "../src/core/items";
 import { Account, UnsyncedError, openBackup } from "../src/core/session";
-import { syncOnce } from "../src/core/sync";
+import { Syncer, syncOnce } from "../src/core/sync";
 import { Vault } from "../src/core/vault";
 
 const ACCOUNT = "acct";
@@ -137,6 +137,145 @@ describe("switching vaults on one device", () => {
     await mine.sync();
     expect((await account.recover(code)).vault.accountId).toBe("other");
     expect(mine.cache.map.size).toBe(0);
+  });
+});
+
+describe("staying signed in", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+  const open = async () => {
+    const key = randomBytes(32);
+    return { ...(await device(new FakeServer(), key)), key };
+  };
+
+  it("keeps the session on the device, readable only with the vault open", async () => {
+    const { vault, cache, key } = await open();
+    await vault.keepSession("TOKEN");
+    expect(JSON.stringify(cache.meta)).not.toContain("TOKEN");
+    expect(await vault.session()).toBe("TOKEN");
+    expect(await (await Vault.open(cache, ACCOUNT, key)).session()).toBe("TOKEN");
+    expect(await (await Vault.open(cache, ACCOUNT, randomBytes(32))).session()).toBeNull();
+    vault.lock();
+    expect(await vault.session()).toBeNull();
+  });
+
+  it("lasts while it's used, and 90 days at most", async () => {
+    const { vault } = await open();
+    const start = Date.now();
+    await vault.keepSession("TOKEN");
+    const on = (day: number) => vi.useFakeTimers({ now: start + day * 86_400_000, toFake: ["Date"] });
+    on(31);
+    expect(await vault.session()).toBeNull();
+    for (const day of [25, 50, 75]) {
+      on(day);
+      expect(await vault.session()).toBe("TOKEN");
+      await vault.usedSession();
+    }
+    on(91);
+    expect(await vault.session()).toBeNull();
+  });
+
+  it("takes over a newer session from another window, and forgets one that was ended", async () => {
+    vi.stubGlobal("window", new EventTarget());
+    vi.stubGlobal("document", new EventTarget());
+    vi.stubGlobal("navigator", { onLine: true });
+    const { vault, cache } = await open();
+    const good = new Set(["SECOND"]);
+    const api = {
+      token: "FIRST" as string | null,
+      async call() {
+        if (!good.has(this.token!)) throw new ApiError(401, "signed-out");
+        return { records: [], seq: 0, more: false };
+      },
+    };
+    const syncer = new Syncer(api as unknown as Api, cache, vault, () => {});
+    await vault.keepSession("SECOND");
+    await syncer.run();
+    await vi.waitFor(() => expect(syncer.state).toBe("synced"));
+    expect(api.token).toBe("SECOND");
+
+    good.clear();
+    await syncer.run();
+    expect(syncer.state).toBe("signed-out");
+    expect(cache.meta!.session).toBeUndefined();
+    syncer.stop();
+  });
+});
+
+describe("opening with a touch", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** A browser whose passkeys answer with a fixed PRF output each, and a server that knows them all. */
+  async function signedInDevice() {
+    const { cache, vault } = await device(new FakeServer(), randomBytes(32));
+    const rawKey = randomBytes(32);
+    const passkeys = new Map([["aaaa", randomBytes(32)], ["bbbb", randomBytes(32)]]);
+    const wrap = async (id: string) => wrapVaultKey(await passkeyWrappingKey(passkeys.get(id)!.slice(), ACCOUNT), rawKey, ACCOUNT, "passkey");
+    vault.lock();
+    await cache.writeMeta({ ...cache.meta!, keyWraps: { aaaa: await wrap("aaaa") } });
+    await (await Vault.open(cache, ACCOUNT, rawKey)).keepSession("KEPT");
+
+    const asked: PublicKeyCredentialRequestOptions[] = [];
+    const browser = { answer: "aaaa" as string | null };
+    vi.stubGlobal("window", { PublicKeyCredential: {} });
+    vi.stubGlobal("PublicKeyCredential", {});
+    vi.stubGlobal("navigator", {
+      credentials: {
+        async get({ publicKey }: { publicKey: PublicKeyCredentialRequestOptions }) {
+          asked.push(publicKey);
+          if (!browser.answer) throw new DOMException("no", "NotAllowedError");
+          const first = passkeys.get(browser.answer)!.slice().buffer;
+          return { id: browser.answer, rawId: new ArrayBuffer(3), type: "public-key", authenticatorAttachment: "platform", response: {}, getClientExtensionResults: () => ({ prf: { results: { first } } }) };
+        },
+      },
+    });
+    const calls: string[] = [];
+    const api = {
+      token: null as string | null,
+      async call(_: string, path: string) {
+        calls.push(path);
+        if (path === "/login/options") return { challenge: "AAAA", rpId: "localhost" };
+        if (path === "/login") return { token: "NEW", accountId: ACCOUNT, rpId: "localhost", keyWrap: await wrap(browser.answer!), recoveryWrap: { iv: "", ct: "" } };
+        return {};
+      },
+    };
+    return { cache, browser, asked, calls, api, account: new Account(api as unknown as Api, cache) };
+  }
+
+  it("asks the server nothing first on a device that's signed in", async () => {
+    const { account, asked, calls, api } = await signedInDevice();
+    await account.prepare("open");
+    expect(calls).toEqual([]);
+    const { vault } = await account.signIn();
+    expect(vault.items()).toEqual([]);
+    expect(asked).toHaveLength(1);
+    expect(asked[0].allowCredentials).toHaveLength(1);
+    expect(api.token).toBe("KEPT");
+    expect(calls).toEqual(["/session"]);
+  });
+
+  it("takes a passkey it hasn't seen after the one it knows was turned down", async () => {
+    const { account, asked, calls, browser, api, cache } = await signedInDevice();
+    browser.answer = null;
+    await expect(account.signIn()).rejects.toThrow("cancelled");
+    await tick();
+    browser.answer = "bbbb";
+    await account.signIn();
+    expect(asked[1].allowCredentials).toBeUndefined();
+    expect(calls).toEqual(["/login/options", "/login"]);
+    expect(api.token).toBe("NEW");
+    expect(Object.keys(cache.meta!.keyWraps)).toEqual(["aaaa", "bbbb"]);
+  });
+
+  it("signs in with the server after the recovery code, when no passkey has opened it here yet", async () => {
+    const { account, calls, cache } = await signedInDevice();
+    await cache.writeMeta({ ...cache.meta!, keyWraps: {} });
+    await account.prepare("open");
+    expect(calls).toEqual(["/login/options"]);
+    await account.signIn();
+    expect(calls).toEqual(["/login/options", "/login"]);
   });
 });
 

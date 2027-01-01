@@ -65,9 +65,11 @@ async function device(name, opts = {}) {
   // Runs before app code: remember every PRF output so we can prove none was ever sent.
   await page.addInitScript(() => {
     window.__prf = [];
+    addEventListener("click", () => (window.__clicked = performance.now()), true);
     for (const m of ["create", "get"]) {
       const real = navigator.credentials[m].bind(navigator.credentials);
       navigator.credentials[m] = async (o) => {
+        window.__wait = performance.now() - window.__clicked;
         const c = await real(o);
         const r = c?.getClientExtensionResults?.().prf?.results?.first;
         if (r) window.__prf.push(btoa(String.fromCharCode(...new Uint8Array(r))));
@@ -101,6 +103,21 @@ async function addKey(page, key, { title, tags = [] }) {
   await page.getByRole("button", { name: "保存", exact: true }).click();
   await page.locator(".detail .d-head").waitFor();
 }
+/** Every answer from the server takes three seconds, as it can on a bad day. */
+async function slowly(d, fn) {
+  const api = "**/api/**";
+  await d.ctx.route(api, async (r) => {
+    await new Promise((ok) => setTimeout(ok, 3000));
+    await r.continue().catch(() => {});
+  });
+  await fn();
+  await d.ctx.unrouteAll({ behavior: "wait" });
+}
+/** The browser was asked for the passkey on the click itself, without waiting for the server. */
+async function atOnce(page) {
+  const wait = await page.evaluate(() => window.__wait);
+  assert.ok(wait < 250, `the passkey prompt came ${Math.round(wait)} ms after the click`);
+}
 const synced = (page) => page.locator(".sync-synced:visible").filter({ hasNotText: "待同步" }).first().waitFor();
 const row = (page, text) => page.locator(".rows li").filter({ hasText: text });
 /** Keep "switching back to the tab", which syncs straight away, until the other device's change shows up. */
@@ -126,8 +143,11 @@ try {
     await a.page.getByRole("button", { name: "服务器看到的" }).click();
     await a.page.waitForTimeout(700);
     await a.shot("02-landing-server");
-    await a.page.getByRole("button", { name: "用 passkey 创建保险箱" }).click();
-    code = await a.page.getByTestId("recovery-code").getAttribute("aria-label");
+    await slowly(a, async () => {
+      await a.page.getByRole("button", { name: "用 passkey 创建保险箱" }).click();
+      code = await a.page.getByTestId("recovery-code").getAttribute("aria-label");
+      await atOnce(a.page);
+    });
     assert.match(code, /^([A-Z2-7]{4}-){7}[A-Z2-7]{4}$/);
     const enter = a.page.getByRole("button", { name: "进入保险箱" });
     assert.equal(await enter.isDisabled(), true);
@@ -241,6 +261,25 @@ try {
     await row(a.page, "客服机器人").waitFor();
   });
 
+  await check("on a slow network it opens at once, and syncs after", async () => {
+    await addKey(b.page, fake("gsk_", 52, "slo1"), { title: "网慢时到的" });
+    await b.page.getByRole("button", { name: "返回" }).click();
+    await synced(b.page);
+    await a.page.reload();
+    await slowly(a, async () => {
+      await a.page.getByRole("button", { name: "打开", exact: true }).click();
+      await row(a.page, "客服机器人").waitFor({ timeout: 1500 });
+      await atOnce(a.page);
+      await row(a.page, "网慢时到的").waitFor();
+      await synced(a.page);
+    });
+    await row(b.page, "网慢时到的").locator(".row-main").click();
+    await b.page.locator(".d-bar").getByRole("button", { name: "删除" }).click();
+    await b.page.locator("dialog").getByRole("button", { name: "删除", exact: true }).click();
+    await synced(b.page);
+    await arrives(a.page, row(a.page, "网慢时到的"), "detached");
+  });
+
   await check("works with no network at all: app, unlock and edits", async () => {
     await a.page.evaluate(() => navigator.serviceWorker.ready);
     await a.page.waitForTimeout(500);
@@ -250,8 +289,6 @@ try {
     await row(a.page, "客服机器人").waitFor();
     await addKey(a.page, fake("gsk_", 52, "off1"), { title: "断网时存的" });
     await a.ctx.setOffline(false);
-    // Unlocking offline can't sign in, so syncing takes one more touch.
-    await a.page.locator(".sync-signed-out:visible").click();
     await synced(a.page);
     await arrives(b.page, row(b.page, "断网时存的"));
   });
@@ -354,7 +391,7 @@ try {
       const all = (s) => new Promise((r) => (db.transaction(s).objectStore(s).getAll().onsuccess = (e) => r(e.target.result)));
       return JSON.stringify([await all("meta"), await all("records"), { ...localStorage }]);
     });
-    for (const s of [...secrets, ...prf]) assert.ok(!local.includes(s), `on disk: ${s.slice(0, 12)}…`);
+    for (const s of [...secrets, ...prf, a.token.slice("Bearer ".length)]) assert.ok(!local.includes(s), `on disk: ${s.slice(0, 12)}…`);
 
     const files = [];
     const walk = (dir) => readdirSync(dir).forEach((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : files.push(join(dir, f))));

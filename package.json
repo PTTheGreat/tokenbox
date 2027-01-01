@@ -10,7 +10,7 @@
     "build": "npm run typecheck && vite build",
     "build:extension": "vite build -c vite.extension.config.ts",
     "pack": "node scripts/pack.mjs",
-    "preview": "npm run db:local && vite build --mode local && vite preview --mode local",
+    "preview": "npm run db:local && vite build --mode preview && vite preview --mode preview",
     "db:local": "cf d1 migrations apply 00000000-0000-4000-8000-000000000000 --local",
     "typecheck": "tsc -p . && tsc -p worker",
     "test": "vitest run",

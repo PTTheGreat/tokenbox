@@ -82,7 +82,8 @@ export class Syncer {
   };
 
   private async go() {
-    if (!this.api.token) {
+    const token = (this.api.token ??= await this.vault.session());
+    if (!token) {
       // Unlocked without a network: once it's back, syncing needs one more touch.
       this.set(navigator.onLine ? "signed-out" : "offline");
       return;
@@ -96,7 +97,11 @@ export class Syncer {
       if (this.vault.locked) return;
       if (e instanceof OfflineError) this.set("offline");
       else if (e instanceof ApiError && e.status === 401) {
-        this.api.token = null;
+        // Another window may have signed in again, which ends the session they shared.
+        const kept = await this.vault.session();
+        this.api.token = kept === token ? null : kept;
+        if (this.api.token) return void (this.again = true);
+        await this.vault.keepSession(null);
         this.set("signed-out");
       } else {
         console.error(e);

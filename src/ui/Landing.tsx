@@ -168,7 +168,7 @@ export function Landing({ onCreate, onOpen, onRecover }: { onCreate: () => Promi
         <Wordmark />
         <nav>
           <LangSwitch />
-          <PasskeyButton label={t.open_mine} onGo={onOpen} className="" onError={setError} icon={false} />
+          <PasskeyButton label={t.open_mine} intent="open" onGo={onOpen} className="" onError={setError} icon={false} />
         </nav>
       </header>
 
@@ -177,7 +177,7 @@ export function Landing({ onCreate, onOpen, onRecover }: { onCreate: () => Promi
           <div className="l-copy">
             <h1><span>{t.hero_1}</span><span>{t.hero_2}</span></h1>
             <p>{t.hero_sub}</p>
-            <PasskeyButton label={t.create} onGo={onCreate} onError={setError} />
+            <PasskeyButton label={t.create} intent="create" onGo={onCreate} onError={setError} />
             <div className="l-small"><span>{t.no_account}</span><button type="button" className="quiet" onClick={onRecover}>{t.have_code}</button></div>
             <ErrorNote>{error}</ErrorNote>
           </div>

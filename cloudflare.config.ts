@@ -19,11 +19,13 @@ export default defineConfig(({ mode }) => {
         notFoundHandling: "single-page-application" as const,
         runWorkerFirst: ["/api/*"],
       },
+      // Runs next to the database: a request crosses the ocean once, however many questions it asks there.
+      placement: { region: "aws:ap-northeast-1" },
       // Error logs only. Invocation logs would record who synced when.
       observability: { enabled: true, redactQueryString: true, logs: { enabled: true, invocationLogs: false } },
       env: {
         DB: bindings.d1({ id: host ? PRODUCTION_DATABASE_ID : LOCAL_DATABASE_ID, name: "keysquirrel" }),
-        AUTH_LIMIT: bindings.rateLimit({ namespace: "7101", simple: { limit: 30, period: 60 } }),
+        AUTH_LIMIT: bindings.rateLimit({ namespace: "7101", simple: { limit: 60, period: 60 } }),
         SYNC_LIMIT: bindings.rateLimit({ namespace: "7102", simple: { limit: 240, period: 60 } }),
         RP_ID: bindings.text(host ?? "localhost"),
         // The website, and the one extension that may sign in.

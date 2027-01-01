@@ -44,12 +44,12 @@ key 在你的设备上加密后才上传，服务器只有密文。能解开它�
 npm install
 npm run dev              # http://localhost:5173，网页、服务端和本地数据库一起启动
 npm test                 # 单元测试和服务端测试
-npm run build:extension -- --mode local  # 插件，输出到 dist-extension/
+npm run build:extension -- --mode preview  # 插件，输出到 dist-extension/
 ```
 
 安装插件：打开 `chrome://extensions`，开启开发者模式，选“加载已解压的扩展程序”，选中 `dist-extension/`。本地版插件连接的是 `localhost:5173`，要先运行网页。
 
-端到端测试需要 Chrome：先 `npm run build:extension -- --mode local`，在一个终端运行 `npm run preview`，再在另一个终端运行 `npm run test:e2e`。插件测试用的是仿照平台做的页面（`tests/pages.mjs`）和假 key，不会访问真的网站。
+端到端测试需要 Chrome：先 `npm run build:extension -- --mode preview`，在一个终端运行 `npm run preview`，再在另一个终端运行 `npm run test:e2e`。插件测试用的是仿照平台做的页面（`tests/pages.mjs`）和假 key，不会访问真的网站。
 
 ```
 src/core/       加密、同步、passkey、平台识别，和界面无关

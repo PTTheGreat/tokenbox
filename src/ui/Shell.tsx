@@ -12,7 +12,7 @@ import { Editor } from "./Editor";
 import { EnvImport } from "./EnvImport";
 import { Health } from "./Health";
 import { Icon } from "./icons";
-import { Button, Confirm, IconButton, PlatformLogo, explain, lastFour, useApp } from "./parts";
+import { Button, Confirm, IconButton, PlatformLogo, explain, lastFour, useApp, useReady } from "./parts";
 import { Settings } from "./Settings";
 import { Squirrel, Wordmark } from "./Squirrel";
 
@@ -26,11 +26,12 @@ function SyncBadge({ vault, syncer, compact }: { vault: Vault; syncer: Syncer; c
   const s = syncer.state;
   const label = s === "synced" && vault.pending ? t.s_pending(vault.pending) : t[`s_${s}`];
   const icon = s === "offline" ? <Icon.Offline /> : s === "error" || s === "signed-out" ? <Icon.Alert /> : s === "syncing" ? <Icon.Sync className="spin" /> : <Icon.Check />;
+  useReady(s === "signed-out" ? "confirm" : null);
   const again = async () => {
     if (s !== "signed-out") return syncer.run();
     if (platform.authWindow) return platform.authWindow("open");
     try {
-      const rawKey = await account.confirm(vault.accountId);
+      const rawKey = await account.confirm(vault);
       await platform.session?.save(rawKey, platform.api.token, vault.settings.autoLockMinutes);
       wipe(rawKey);
       await syncer.run();

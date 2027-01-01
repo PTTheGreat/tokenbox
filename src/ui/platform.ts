@@ -60,6 +60,8 @@ export interface Platform {
   intent?: Intent;
   /** Extension sign-in window: the vault is open, so the window has done its job. */
   onOpened?: () => void;
+  /** Website: the vault was just locked, and a newer version of the app is waiting. */
+  onLocked?: () => void;
   /** The extension clears the clipboard after `seconds`. A web page isn't allowed to once it loses focus. */
   copy(text: string, seconds: number): Promise<void>;
   clearsClipboard?: boolean;

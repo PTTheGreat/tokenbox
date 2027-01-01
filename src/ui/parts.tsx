@@ -4,7 +4,7 @@ import type { Used } from "../core/find";
 import type { Item } from "../core/items";
 import { PasskeyError } from "../core/passkey";
 import { detectKey, getProvider } from "../core/providers";
-import { Account, BadRecoveryCodeError, UnsyncedError, WrongVaultError } from "../core/session";
+import { Account, BadRecoveryCodeError, UnsyncedError, WrongVaultError, type Need } from "../core/session";
 import type { Vault } from "../core/vault";
 import { dict, type Lang, type T } from "./i18n";
 import { Icon } from "./icons";
@@ -112,6 +112,39 @@ export function DocLink({ to }: { to: "privacy" | "security" | "support" }) {
 }
 
 /** Run one async action at a time and keep its error for display. */
+/**
+ * While a passkey button is on screen, keep what its prompt needs at hand, so the prompt appears on the click itself.
+ * False while that is still on its way.
+ */
+export function useReady(need: Need | null): boolean {
+  const { platform, account } = useApp();
+  const [ready, setReady] = useState(false);
+  useEffect(() => {
+    // The extension's popup sends people to a window of its own for this.
+    if (!need || platform.authWindow) return;
+    let last = -Infinity;
+    const prepare = () => {
+      if (document.visibilityState !== "visible" || performance.now() - last < 5_000) return;
+      last = performance.now();
+      account.prepare(need).then(
+        () => setReady(true),
+        // The click asks again, and explains.
+        () => {},
+      );
+    };
+    prepare();
+    // What was fetched goes stale on a page left open. Signs of someone coming back bring a new one.
+    const signs = ["pointermove", "pointerdown", "keydown", "focus"] as const;
+    for (const s of signs) window.addEventListener(s, prepare, { passive: true });
+    document.addEventListener("visibilitychange", prepare);
+    return () => {
+      for (const s of signs) window.removeEventListener(s, prepare);
+      document.removeEventListener("visibilitychange", prepare);
+    };
+  }, [need, platform, account]);
+  return ready;
+}
+
 export function useAction() {
   const { t } = useApp();
   const [busy, setBusy] = useState(false);

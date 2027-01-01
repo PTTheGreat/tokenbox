@@ -70,10 +70,10 @@ function extensionFiles(site: string): Plugin {
 }
 
 // Chrome and Edge (Manifest V3). Load dist-extension/ as an unpacked extension.
-// `--mode local` makes one for the site on this computer, whatever the production domain is.
+// `--mode preview` makes one for the site on this computer, whatever the production domain is.
 export default defineConfig(({ mode }) => {
   /** The one site the extension talks to and uses passkeys for. */
-  const site = PRODUCTION_HOST && mode !== "local" ? `https://${PRODUCTION_HOST}` : "http://localhost:5173";
+  const site = PRODUCTION_HOST && mode !== "preview" ? `https://${PRODUCTION_HOST}` : "http://localhost:5173";
   return {
     root: here("src/extension"),
     base: "./",

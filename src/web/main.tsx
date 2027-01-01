@@ -40,6 +40,9 @@ if ("serviceWorker" in navigator && import.meta.env.PROD) {
     "keysquirrel-sw",
     { createScriptURL: () => "/sw.js" },
   );
+  // A newer version arrived while this one was open. Locking is the moment nobody is in the middle of something.
+  const before = navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange", () => (platform.onLocked = before ? () => location.reload() : undefined));
   navigator.serviceWorker.register(policy?.createScriptURL("") ?? "/sw.js").catch(console.error);
 }
 

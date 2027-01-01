@@ -13,6 +13,8 @@ export interface CacheMeta {
   recoveryWrap: Sealed;
   /** Server change counter up to which this copy is complete. */
   seq: number;
+  /** This device's sign-in, encrypted under the vault key. `since` is when the server last checked a passkey, `used` when it last opened the vault. */
+  session?: Sealed & { since: number; used: number };
 }
 
 export interface CachedRecord extends WireRecord {

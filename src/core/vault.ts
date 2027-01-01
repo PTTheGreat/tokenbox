@@ -1,5 +1,5 @@
-import type { Sealed, WireRecord } from "../shared/protocol";
-import type { Cache, CachedRecord } from "./cache";
+import { sessionEnds, type Sealed, type WireRecord } from "../shared/protocol";
+import type { Cache, CachedRecord, CacheMeta } from "./cache";
 import { importKey, openJson, sealJson } from "./crypto";
 import { complete, DEFAULT_SETTINGS, merge, withHistory, type Doc, type Item, type Settings } from "./items";
 
@@ -13,6 +13,10 @@ export interface BackupFile {
 }
 
 const aad = (accountId: string, id: string, rev: number) => `keysquirrel/v1/record/${accountId}/${id}/${rev}`;
+const sessionAad = (accountId: string) => `keysquirrel/v1/session/${accountId}`;
+
+/** Whether this device is still signed in, as far as it knows. Reading the sign-in itself takes the vault key. */
+export const signedIn = (meta: CacheMeta | null): meta is CacheMeta & { session: object } => !!meta?.session && Date.now() < sessionEnds(meta.session.since, meta.session.used);
 
 /**
  * An open vault: the vault key as a non-extractable CryptoKey, and the decrypted records.
@@ -216,6 +220,29 @@ export class Vault {
       }
       if (out.length) await this.store(out, docs);
     });
+  }
+
+  // ---------- staying signed in ----------
+
+  /** This device's session with the server. It rests encrypted, so it's worth nothing while the vault is locked. */
+  async session(): Promise<string | null> {
+    const meta = await this.cache.readMeta();
+    if (!signedIn(meta) || !this.key) return null;
+    return openJson<string>(this.key, meta.session, sessionAad(this.accountId)).catch(() => null);
+  }
+
+  /** The vault was opened with a touch, which counts as using the session. */
+  async usedSession() {
+    const meta = await this.cache.readMeta();
+    if (meta?.session) await this.cache.writeMeta({ ...meta, session: { ...meta.session, used: Date.now() } });
+  }
+
+  /** Called right after a passkey or the recovery code was checked by the server, or with null once it says we're signed out. */
+  async keepSession(token: string | null) {
+    const now = Date.now();
+    const session = token ? { ...(await sealJson(this.requireKey(), token, sessionAad(this.accountId))), since: now, used: now } : undefined;
+    const meta = await this.cache.readMeta();
+    if (meta) await this.cache.writeMeta({ ...meta, session });
   }
 
   // ---------- backup ----------

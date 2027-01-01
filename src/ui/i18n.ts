@@ -60,6 +60,7 @@ const zh = {
   // getting in
   unlock: "打开",
   waiting: "等你确认…",
+  connecting: "正在连接…",
   opening: "正在打开…",
   use_code: "改用恢复码",
   other_vault: "打开另一个保险箱",
@@ -357,6 +358,7 @@ const en: T = {
 
   unlock: "Open",
   waiting: "Waiting for you…",
+  connecting: "Connecting…",
   opening: "Opening…",
   use_code: "Use recovery code",
   other_vault: "Open a different vault",

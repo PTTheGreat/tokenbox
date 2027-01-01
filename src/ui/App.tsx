@@ -64,7 +64,10 @@ function Main() {
         platform.tell({ type: next === "locked" ? "locked" : "gone" });
         await platform.session?.clear();
       }
-      await account.signOut();
+      // A locked vault stays signed in: its session rests encrypted, and the next touch opens both.
+      if (next === "locked") platform.api.token = null;
+      else await account.signOut();
+      if (cur) platform.onLocked?.();
     },
     [account, platform],
   );

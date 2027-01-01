@@ -99,6 +99,7 @@ class Passkey {
   }
 }
 
+const DAY = 86_400_000;
 const sealed = (n = 1) => ({ iv: "AAAAAAAAAAAAAAAA", ct: Buffer.alloc(24, n).toString("base64") });
 const rec = (id: string, rev: number, n = rev) => ({ id, rev, ...sealed(n) });
 const auth43 = () => randomBytes(32).toString("base64url");
@@ -133,7 +134,7 @@ describe("signing in", () => {
     expect((await call("POST", "/login", { response: pk.get(other.challenge) })).status).toBe(401);
     expect((await call("POST", "/login", { response: pk.get(auth43()) })).status).toBe(401);
     const { body: old } = await call<{ challenge: string }>("POST", "/login/options");
-    vi.useFakeTimers({ now: Date.now() + 6 * 60_000, toFake: ["Date"] });
+    vi.useFakeTimers({ now: Date.now() + 11 * 60_000, toFake: ["Date"] });
     expect((await call("POST", "/login", { response: pk.get(old.challenge) })).status).toBe(401);
   });
 
@@ -176,7 +177,29 @@ describe("signing in", () => {
     expect((await call("GET", "/sync?since=0")).status).toBe(401);
     expect((await call("GET", "/sync?since=0", undefined, auth43())).status).toBe(401);
     expect((await call("GET", "/sync?since=0", undefined, token)).status).toBe(200);
-    vi.useFakeTimers({ now: Date.now() + 13 * 3600_000, toFake: ["Date"] });
+    vi.useFakeTimers({ now: Date.now() + 31 * DAY, toFake: ["Date"] });
+    expect((await call("GET", "/sync?since=0", undefined, token)).status).toBe(401);
+  });
+
+  it("keeps a device that is used signed in, but not for ever, and never another account's", async () => {
+    const start = Date.now();
+    const { token, pk } = await signup();
+    const passkey = pk.id.toString("base64url");
+    const later = (days: number) => vi.useFakeTimers({ now: start + days * DAY, toFake: ["Date"] });
+    const used = async (t: string) => (await call<{ passkeys: { lastUsedAt: number }[] }>("GET", "/passkeys", undefined, t)).body.passkeys[0].lastUsedAt;
+    for (const day of [25, 50, 75]) {
+      later(day);
+      expect((await call("POST", "/session", { passkey }, token)).status).toBe(200);
+      expect(await used(token)).toBe(Date.now());
+    }
+    // It says nothing about having just been checked, so it can't change the ways in.
+    expect((await call("POST", "/passkeys/new", {}, token)).body.error).toBe("verify-again");
+
+    const stranger = await signup();
+    later(80);
+    expect((await call("POST", "/session", { passkey }, stranger.token)).status).toBe(200);
+    expect(await used(token)).toBe(start + 75 * DAY);
+    later(91);
     expect((await call("GET", "/sync?since=0", undefined, token)).status).toBe(401);
   });
 });
