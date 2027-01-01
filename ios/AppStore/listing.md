@@ -61,8 +61,8 @@ apikey,token,密钥,秘钥,开发者,passkey,openai,claude,deepseek,github,aws,�
 
 ## English
 
-**Subtitle**
-A vault for API keys, opened by passkey
+**Subtitle** (30 characters at most)
+A passkey vault for API keys
 
 **Promotional text**
 The key you only see once, kept for good. Paste it and KeySquirrel knows whose it is; note what it's for, and open it on the web, in your browser and on your phone.
