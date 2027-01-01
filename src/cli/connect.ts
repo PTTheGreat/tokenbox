@@ -59,9 +59,11 @@ export async function connect(want?: Want): Promise<Waiting> {
     const before = read(SITE);
     const kept: Kept = { site: SITE, id, token, key, checkedAt: 0, files: before?.files };
     write(kept);
-    await refresh(kept, 20 * SECOND);
+    const fetched = await refresh(kept, 20 * SECOND);
     // The same computer connected again: what it had before is of no more use.
     if (before && before.id !== id) await call({ method: "DELETE", url: `${SITE}/api/computer`, token: before.token, timeout: 10 * SECOND }).catch(() => {});
+    // The browser got through and this didn't, most likely for want of a proxy. Not the same as having no keys.
+    if (!fetched) throw new Stop(t.offline_first);
     return unseal(kept);
   })();
   answered.catch(() => {});

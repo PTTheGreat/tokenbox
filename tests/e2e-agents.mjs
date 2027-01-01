@@ -32,6 +32,9 @@ const PROGRAM = join(home, "bin", "keysquirrel");
 const ENV = { ...process.env, HOME: home, PATH: `${bin}:${join(home, "bin")}:${process.env.PATH}`, LANG: "zh_CN.UTF-8", LC_ALL: "", XDG_STATE_HOME: "", CODEX_HOME: "", KEYSQUIRREL_NO_BROWSER: "1", ANTHROPIC_API_KEY: "", OPENAI_API_KEY: "", GITHUB_TOKEN: "" };
 const FILE = process.platform === "darwin" ? join(home, "Library/Application Support/KeySquirrel/computer.json") : join(home, ".local/state/keysquirrel/computer.json");
 
+/** The browser gets through and the terminal doesn't, as when only one of them knows the proxy. */
+const OFFLINE = { NODE_OPTIONS: `--import "data:text/javascript,globalThis.fetch=()=>Promise.reject(new Error())"`, HTTPS_PROXY: "", https_proxy: "" };
+
 const ks = (args, env = {}) =>
   new Promise((ok) => execFile(PROGRAM, args, { env: { ...ENV, ...env }, timeout: 40_000 }, (e, out, err) => ok({ code: e ? e.code : 0, out, err })));
 const good = async (args, env) => {
@@ -93,8 +96,8 @@ const open = async () => {
 
 const started = [];
 /** Starts the tool, and gives the address it would open and a promise of how it ends. */
-async function connect() {
-  const child = spawn(PROGRAM, ["connect"], { env: ENV, stdio: ["ignore", "pipe", "pipe"] });
+async function connect(env = {}) {
+  const child = spawn(PROGRAM, ["connect"], { env: { ...ENV, ...env }, stdio: ["ignore", "pipe", "pipe"] });
   started.push(child);
   let out = "";
   let err = "";
@@ -108,6 +111,8 @@ async function connect() {
     });
     setTimeout(() => fail(new Error(`no address: ${out} ${err}`)), 10_000).unref();
   });
+  // A tool built for the real site would take the browser there, and leave a test vault behind.
+  assert.ok(url.startsWith(`${BASE}/`), `the tool belongs to ${new URL(url).origin}, not ${BASE}`);
   return { url, end, child };
 }
 
@@ -238,7 +243,7 @@ try {
 
   await check("without a network it uses what it has", async () => {
     later();
-    const r = await ks(["run", ...print("OPENAI_API_KEY")], { NODE_OPTIONS: `--import "data:text/javascript,globalThis.fetch=()=>Promise.reject(new Error())"`, HTTPS_PROXY: "", https_proxy: "" });
+    const r = await ks(["run", ...print("OPENAI_API_KEY")], OFFLINE);
     assert.deepEqual(JSON.parse(r.out), [KEYS.blog]);
   });
 
@@ -315,6 +320,27 @@ try {
     await nav("设置");
     await page.getByText("在终端里运行这两行").waitFor();
     assert.equal(await page.locator(".set-row.sub").filter({ hasText: "把 key" }).count(), 0);
+    await synced();
+  });
+
+  await check("connected, but the terminal can't get through: it says so, and has the keys once it can", async () => {
+    const { url, end } = await connect(OFFLINE);
+    await page.goto("about:blank");
+    await page.goto(url);
+    await open();
+    await dialog.locator(".picks li").filter({ hasText: "客服机器人" }).click();
+    await button("连接，给它 1 把").click();
+    await page.getByText("可以关掉这个页面").waitFor({ timeout: 20_000 });
+    const r = await end;
+    assert.equal(r.code, 1);
+    assert.match(r.err, /这个终端连不上 KeySquirrel，还没取到 key/);
+    assert.ok(!r.out.includes("把 key"), r.out);
+    assert.match(await good(["list"]), /客服机器人/);
+    await good(["disconnect"]);
+    await page.goto(`${BASE}/app`);
+    await open();
+    await nav("设置");
+    await page.getByText("在终端里运行这两行").waitFor();
     await synced();
   });
 
