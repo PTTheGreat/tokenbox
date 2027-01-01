@@ -503,10 +503,14 @@ final class AppModel {
 
     var accountId: String? { vault?.accountId }
 
+    /// For Settings. Nothing to show (and nothing to complain about) when signed out or offline,
+    /// or in the demo, which has no server.
     func listPasskeys() async -> [PasskeyInfo] {
-        var out: [PasskeyInfo] = []
-        await run(quiet: true) { out = try await self.account.listPasskeys() }
-        return out
+        #if DEBUG
+        if Demo.mode != nil { return [] }
+        #endif
+        guard await api.hasToken() else { return [] }
+        return (try? await account.listPasskeys()) ?? []
     }
 
     /// Anything that changes how the vault opens asks for a fresh touch first.
