@@ -13,7 +13,7 @@ APP_GROUP = group.$(APP_BUNDLE_ID)
 // Apple Developer team id (10 characters), from developer.apple.com → Membership.
 DEVELOPMENT_TEAM = 4JJNG29W5T
 
-MARKETING_VERSION = 1.0.0
-CURRENT_PROJECT_VERSION = 7
+MARKETING_VERSION = 1.1.0
+CURRENT_PROJECT_VERSION = 8
 
 #include? "Config.local.xcconfig"
