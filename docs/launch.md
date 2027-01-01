@@ -57,7 +57,7 @@ npx cf deploy
 
 `tokendance.life` 开着 Bot Fight Mode，Cloudflare 会往网页里加一段自己的脚本。`public/_headers` 里的 `no-transform` 让它不加，新增页面时要一起写上。它也可能拦住 iOS 应用的请求，免费版不能单独放行一个子域名，真的拦到了，只能整个关掉，或者换到单独的域名。
 
-出问题时，在 Cloudflare 后台这个 Worker 的 Deployments 页回到上一个版本。数据库的改动不会跟着回退。
+出问题时，在 Cloudflare 后台这个 Worker 的 Deployments 页回到上一个版本。数据库的改动不会跟着回退，所以改表只加不改，让上一个版本在新表上也能照常运行。
 
 ## 5. 联系邮箱（要所有者同意）
 
@@ -103,4 +103,4 @@ npx cf deploy
 
 - 加新平台：只改 `src/core/providers.ts`。新网址不在已同意的范围里，设置里会出现一行，让用户自己打开。Chrome 不会因此停用插件。
 - 插件要读更多内容：先改 `src/ui/Intro.tsx` 的说明和隐私政策，并且让用户重新同意一次。
-- 数据库改表：在 `migrations/` 里加新文件，先运行第 3 步的 `migrations apply`，再部署。
+- 数据库改表：在 `migrations/` 里加新文件，先用 `npx cf d1 time-travel get-bookmark <id>` 记下还原点，再运行第 3 步的 `migrations apply`，最后部署。真要还原时用 `npx cf d1 time-travel restore <id> --bookmark <还原点>`，但是还原点之后用户存的内容会一起丢掉，所以先考虑只退回 Worker 的版本。

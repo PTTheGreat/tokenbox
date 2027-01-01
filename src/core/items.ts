@@ -58,7 +58,15 @@ export interface Settings {
   clipboardSeconds: number;
 }
 
-export type Doc = Item | Tombstone | Settings;
+/** What a vault beyond the first is called. It's a record in that vault, so the server never sees it. */
+export interface VaultName {
+  type: "vault";
+  id: "vault";
+  updatedAt: string;
+  name: string;
+}
+
+export type Doc = Item | Tombstone | Settings | VaultName;
 
 export const DEFAULT_SETTINGS: Settings = { type: "settings", id: "settings", updatedAt: "", autoLockMinutes: 10, clipboardSeconds: 30 };
 

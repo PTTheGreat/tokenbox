@@ -151,7 +151,9 @@ export class Account {
     const old = await this.cache.readMeta();
     const same = old?.accountId === s.accountId;
     if (old && !same) {
-      if ((await this.cache.records()).some((r) => r.dirty)) throw new UnsyncedError();
+      for (const copy of [this.cache, ...(old.vaults ?? []).map((v) => this.cache.other(v.id))]) {
+        if ((await copy.records()).some((r) => r.dirty)) throw new UnsyncedError();
+      }
       await this.cache.clear();
     }
     await this.cache.writeMeta({
@@ -160,6 +162,7 @@ export class Account {
       recoveryWrap: s.recoveryWrap,
       keyWraps: { ...(same ? old.keyWraps : {}), ...keyWraps },
       seq: same ? old.seq : 0,
+      vaults: same ? old.vaults : undefined,
     });
   }
 

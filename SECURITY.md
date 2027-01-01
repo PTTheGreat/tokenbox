@@ -84,6 +84,7 @@ The passkey has to support PRF. As of late 2026 that means iCloud Keychain (iOS 
 - `tests/capture.test.ts`: what counts as a key and which fields want one, including ordinary text that must be left alone.
 - `tests/vault.test.ts`: encryption, tampering, merging, lost replies, rollback.
 - `tests/server.test.ts`: replayed and foreign challenges, wrong origins, other accounts, stale sessions, last-passkey rules.
+- `tests/vaults.test.ts`: several vaults in one account, the groundwork for sharing. No screen uses it yet. The format is in [docs/vaults.md](docs/vaults.md).
 - `tests/e2e.mjs` and `tests/e2e-extension.mjs`: two devices, and the extension on stand-ins for real platform pages, in real Chrome. Then a search of everything sent and stored for readable text.
 
 It hasn't had an independent security audit.

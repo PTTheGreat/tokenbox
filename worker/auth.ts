@@ -244,9 +244,14 @@ export async function replaceRecovery(env: Env, s: Session, body: { recoveryAuth
 
 export async function deleteAccount(env: Env, s: Session) {
   await env.DB.batch(
-    ["DELETE FROM records WHERE account_id = ?", "DELETE FROM passkeys WHERE account_id = ?", "DELETE FROM sessions WHERE account_id = ?", "DELETE FROM accounts WHERE id = ?"].map((q) =>
-      env.DB.prepare(q).bind(s.accountId),
-    ),
+    [
+      // Everything in them goes too.
+      "DELETE FROM vaults WHERE id IN (SELECT vault_id FROM members WHERE account_id = ? AND role = 'owner')",
+      "DELETE FROM records WHERE account_id = ?",
+      "DELETE FROM passkeys WHERE account_id = ?",
+      "DELETE FROM sessions WHERE account_id = ?",
+      "DELETE FROM accounts WHERE id = ?",
+    ].map((q) => env.DB.prepare(q).bind(s.accountId)),
   );
   return {};
 }

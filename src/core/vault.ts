@@ -1,6 +1,6 @@
-import { SESSION_LIFE, type Sealed, type WireRecord } from "../shared/protocol";
-import type { Cache, CachedRecord, CacheMeta } from "./cache";
-import { importKey, openJson, sealJson } from "./crypto";
+import { SESSION_LIFE, type Sealed, type VaultInfo, type WireRecord } from "../shared/protocol";
+import type { Cache, CachedRecord, CacheMeta, OtherMeta } from "./cache";
+import { importKey, openJson, sealJson, unwrapOtherKey, wrapOtherKey } from "./crypto";
 import { complete, DEFAULT_SETTINGS, merge, withHistory, type Doc, type Item, type Settings } from "./items";
 
 export interface BackupFile {
@@ -22,7 +22,7 @@ export const signedIn = (meta: CacheMeta | null): meta is CacheMeta & { session:
  * An open vault: the vault key as a non-extractable CryptoKey, and the decrypted records.
  * Every write is encrypted, saved on the device and marked for sync before it returns.
  */
-export class Vault {
+export class Vault<M extends OtherMeta = CacheMeta> {
   private docs = new Map<string, Doc>();
   /** id → the revision we hold, whether the server has it yet, and its nonce, which no two encryptions share. */
   private revs = new Map<string, { rev: number; dirty: boolean; iv: string }>();
@@ -34,13 +34,14 @@ export class Vault {
   onWrite?: (ids: string[]) => void;
 
   private constructor(
-    private cache: Cache,
+    private cache: Cache<M>,
+    /** The vault's id, which for the first vault is the account's. */
     readonly accountId: string,
     private key: CryptoKey | null,
   ) {}
 
-  static async open(cache: Cache, accountId: string, rawKey: Uint8Array<ArrayBuffer>): Promise<Vault> {
-    const v = new Vault(cache, accountId, await importKey(rawKey));
+  static async open<M extends OtherMeta>(cache: Cache<M>, accountId: string, rawKey: Uint8Array<ArrayBuffer>): Promise<Vault<M>> {
+    const v = new Vault<M>(cache, accountId, await importKey(rawKey));
     for (const r of await cache.records()) {
       const doc = await v.decrypt(r);
       if (!doc) continue;
@@ -173,6 +174,16 @@ export class Vault {
     await this.write([{ ...this.settings, ...patch, updatedAt: new Date().toISOString() }]);
   }
 
+  /** Only vaults beyond the first have one. */
+  get name(): string {
+    const d = this.docs.get("vault");
+    return d?.type === "vault" ? d.name : "";
+  }
+
+  async rename(name: string) {
+    await this.write([{ type: "vault", id: "vault", updatedAt: new Date().toISOString(), name }]);
+  }
+
   // ---------- sync ----------
 
   get pending(): number {
@@ -225,23 +236,33 @@ export class Vault {
   // ---------- staying signed in ----------
 
   /** This device's session with the server. It rests encrypted, so it's worth nothing while the vault is locked. */
-  async session(): Promise<string | null> {
+  async session(this: Vault): Promise<string | null> {
     const meta = await this.cache.readMeta();
     if (!signedIn(meta) || !this.key) return null;
     return openJson<string>(this.key, meta.session, sessionAad(this.accountId)).catch(() => null);
   }
 
   /** Called right after a passkey or the recovery code was checked by the server, or with null once it says we're signed out. */
-  async keepSession(token: string | null) {
+  async keepSession(this: Vault, token: string | null) {
     const session = token ? { ...(await sealJson(this.requireKey(), token, sessionAad(this.accountId))), since: Date.now() } : undefined;
     const meta = await this.cache.readMeta();
     if (meta) await this.cache.writeMeta({ ...meta, session });
   }
 
+  // ---------- the account's other vaults ----------
+
+  wrapKey(this: Vault, vaultId: string, epoch: number, rawKey: Uint8Array<ArrayBuffer>): Promise<Sealed> {
+    return wrapOtherKey(this.requireKey(), rawKey, this.accountId, vaultId, epoch);
+  }
+
+  unwrapKey(this: Vault, { id, epoch, keyWrap }: VaultInfo): Promise<Uint8Array<ArrayBuffer>> {
+    return unwrapOtherKey(this.requireKey(), keyWrap, this.accountId, id, epoch);
+  }
+
   // ---------- backup ----------
 
   /** The vault as stored. Useless without the recovery code. */
-  async backup(): Promise<BackupFile> {
+  async backup(this: Vault): Promise<BackupFile> {
     const meta = await this.cache.readMeta();
     return {
       format: "keysquirrel-backup",

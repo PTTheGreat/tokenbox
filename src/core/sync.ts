@@ -1,24 +1,24 @@
 import { LIMITS, type PullResponse, type PushResponse } from "../shared/protocol";
 import { ApiError, OfflineError, type Api } from "./api";
-import type { Cache } from "./cache";
+import type { Cache, OtherMeta } from "./cache";
 import type { Vault } from "./vault";
 
 export type SyncState = "idle" | "syncing" | "synced" | "offline" | "signed-out" | "error";
 
-/** Send what changed here, fetch what changed elsewhere, merge, repeat until both sides agree. */
-export async function syncOnce(api: Api, cache: Cache, vault: Vault): Promise<void> {
+/** `other` names a vault beyond the first. Send what changed here, fetch what changed elsewhere, merge, repeat until both sides agree. */
+export async function syncOnce<M extends OtherMeta>(api: Api, cache: Cache<M>, vault: Vault<M>, other?: string): Promise<void> {
   for (let round = 0; round < 5; round++) {
     const outbox = await vault.outbox();
     for (let i = 0; i < outbox.length; i += LIMITS.pushBatch) {
       const batch = outbox.slice(i, i + LIMITS.pushBatch);
-      const { accepted, conflicts } = await api.call<PushResponse>("POST", "/sync", { records: batch.map(({ id, rev, iv, ct }) => ({ id, rev, iv, ct })) });
+      const { accepted, conflicts } = await api.call<PushResponse>("POST", other ? `/sync?vault=${other}` : "/sync", { records: batch.map(({ id, rev, iv, ct }) => ({ id, rev, iv, ct })) });
       await vault.markSynced(batch.filter((r) => accepted.includes(r.id)));
       await vault.applyRemote(conflicts);
     }
     for (let more = true; more; ) {
       const meta = await cache.readMeta();
       if (!meta) return;
-      const page = await api.call<PullResponse>("GET", `/sync?since=${meta.seq}`);
+      const page = await api.call<PullResponse>("GET", `/sync?since=${meta.seq}${other ? `&vault=${other}` : ""}`);
       await vault.applyRemote(page.records);
       // Re-read: other code may have written meta while the request was out.
       const now = await cache.readMeta();

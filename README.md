@@ -60,6 +60,7 @@ src/extension/  插件
 worker/         服务端（Cloudflare Workers + D1）
 migrations/     数据库结构
 docs/site/      隐私政策、安全说明和帮助页的文字
+docs/vaults.md  一个账号多个保险箱的数据格式和接口，为共享打底，界面还没有用到
 ```
 
 ## 上线

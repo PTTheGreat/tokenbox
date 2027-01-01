@@ -3,6 +3,7 @@ import type config from "../cloudflare.config";
 import * as auth from "./auth";
 import { HttpError, assert, readJson } from "./http";
 import * as sync from "./sync";
+import * as vaults from "./vaults";
 
 export type Env = InferEnv<UnwrapConfig<typeof config>["worker"]>;
 
@@ -32,11 +33,19 @@ async function route(request: Request, env: Env, url: URL): Promise<object> {
   const passkey = url.pathname.match(/^\/api\/passkeys\/([\w-]{1,1400})$/)?.[1];
   if (passkey && request.method === "DELETE") return auth.removePasskey(env, await session(true), passkey);
 
+  const vault = url.pathname.match(/^\/api\/vaults\/([\w-]{22})$/)?.[1];
+  if (vault && request.method === "DELETE") return vaults.deleteVault(env, await session(true), vault);
+  const place = async () => vaults.place(env, await session(), url.searchParams.get("vault"));
+
   switch (key) {
     case "GET /sync":
-      return sync.pull(env, await session(), Number(url.searchParams.get("since") ?? 0));
+      return sync.pull(env, await place(), Number(url.searchParams.get("since") ?? 0));
     case "POST /sync":
-      return sync.push(env, await session(), await readJson(request));
+      return sync.push(env, await place(), await readJson(request));
+    case "GET /vaults":
+      return vaults.listVaults(env, await session());
+    case "POST /vaults":
+      return vaults.createVault(env, await session(), await readJson(request));
     case "GET /passkeys":
       return auth.listPasskeys(env, await session());
     case "POST /passkeys/new":
