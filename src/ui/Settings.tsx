@@ -4,6 +4,7 @@ import { readPaste, type Line } from "../core/capture";
 import { wipe } from "../core/encoding";
 import { openBackup } from "../core/session";
 import type { BackupFile, Vault } from "../core/vault";
+import { Agents } from "./Agents";
 import { RecoveryCodeDialog } from "./Gate";
 import { Icon } from "./icons";
 import { Button, Confirm, Dialog, DocLink, ErrorNote, IconButton, Switch, download, fmtDay, useAction, useApp, useReady } from "./parts";
@@ -119,6 +120,8 @@ export function Settings({ vault, plan, keys, onUpgrade, onGone, onEnv }: { vaul
       )}
 
       {platform.cards && <OnPages cards={platform.cards} />}
+
+      <Agents vault={vault} />
 
       <section className="group">
         <h2>{t.protect}</h2>

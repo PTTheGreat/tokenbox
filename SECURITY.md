@@ -65,13 +65,24 @@ Neither script can use the network, and neither has the vault. What they find go
 
 The extension clears the clipboard after 30 seconds by default. The website can't: browsers don't let a page touch the clipboard once you've switched away from it.
 
+### Keys for agents and the terminal
+
+- **Connecting.** `keysquirrel connect` makes a key pair for one use, waits on a random port of `127.0.0.1`, and opens the website with the public key after the `#`, which isn't sent to the server. Once you've unlocked with your passkey and chosen keys, the page encrypts them under a new random key, uploads that, and sends the key and a credential straight back to the tool on the same computer, encrypted to its public key. A link from someone else gains them nothing: the answer only goes to your own computer, and only the program that started it can open it.
+- **On the server** there's only ciphertext and the credential's SHA-256. The credential fetches that one bundle and can't reach the vault. Id and revision are authenticated, so the server can't forge a bundle, swap two, or go back to an older one.
+- **On the computer** there's one file, readable by your account only, with the ciphertext and what opens it. So any program running as you can read it, which is what you agree to. The encryption only keeps keys out of a search through the disk.
+- **When an agent asks for a key**, the page shows its name and what it says the key is for. Both are its own words, for you to judge. Each time takes your passkey.
+- **Kept out of the conversation where possible.** None of the three MCP tools returns a key's value. `run` puts keys into the environment of that one command, and hides them when its output goes to another program. That helps against accidents, not against a program that means to leak one.
+- **A `.env` file has them in plain text**, because that's what programs that read one need. The tool first makes sure Git ignores the file, doesn't touch one that Git already tracks, and doesn't overwrite a value it didn't write. It updates the file when a key is replaced, and clears it when the computer is disconnected.
+
+[docs/agents.md](docs/agents.md) has the whole story.
+
 ## What it doesn't protect against
 
 - **Malware on an unlocked device**, or another browser extension allowed to read the page you're on. Besides what's on screen, it could take the session. That can't decrypt anything, but until you next renew it, or for 30 days at most, it could overwrite the encrypted records on the server with garbage. An encrypted backup protects against that.
-- **The page a key comes from or goes to.** A platform sees the key it made, and a site you fill a key into has it from then on.
-- **A server that turns malicious.** It can't read what it stores, but it delivers the web app, and could deliver a version that leaks keys after you unlock. This is true of every web-based vault. The extension's code is fixed when it's installed, so it's less exposed.
+- **The page a key comes from or goes to.** A platform sees the key it made, and a site you fill a key into has it from then on. An agent or program you give a key to can do everything the key allows.
+- **A server that turns malicious.** It can't read what it stores, but it delivers the web app, and could deliver a version that leaks keys after you unlock. This is true of every web-based vault. The code of the extension and the terminal tool is fixed when it's installed, so they're less exposed.
 - **Withheld changes.** A server could refuse to pass on edits, or show a brand-new device an old copy. It can't forge or alter one.
-- **A lost, unlocked device.** Removing its passkey stops it signing in and ends its session, and when it next tries to sign in, it deletes its wrapped key and can't open the copy it has, online or offline. Until then, someone who can use that passkey on that device could still open that copy, and the vault key stays the same. If you lose a device, replace the keys that matter with their providers.
+- **A lost, unlocked device.** Disconnect it in Settings if it was connected for agents. Removing its passkey stops it signing in and ends its session, and when it next tries to sign in, it deletes its wrapped key and can't open the copy it has, online or offline. Until then, someone who can use that passkey on that device could still open that copy, and the vault key stays the same. If you lose a device, replace the keys that matter with their providers.
 - **Losing every passkey and the recovery code.** Nobody can open the vault then, including us.
 - **Someone else holding your recovery code.** It opens everything.
 
@@ -86,6 +97,7 @@ The passkey has to support PRF. As of late 2026 that means iCloud Keychain (iOS 
 - `tests/server.test.ts`: replayed and foreign challenges, wrong origins, other accounts, stale sessions, last-passkey rules.
 - `tests/vaults.test.ts`: several vaults in one account, the groundwork for sharing. No screen uses it yet. The format is in [docs/vaults.md](docs/vaults.md).
 - `tests/e2e.mjs` and `tests/e2e-extension.mjs`: two devices, and the extension on stand-ins for real platform pages, in real Chrome. Then a search of everything sent and stored for readable text.
+- `tests/computers.test.ts`, `tests/computers-server.test.ts`, `tests/cli.test.ts` and `tests/e2e-agents.mjs`: keys for agents, with forged answers, other accounts, access taken back, `.env` files and Git, and a simulated agent from asking for a key to using it.
 
 It hasn't had an independent security audit.
 

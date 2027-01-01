@@ -4,7 +4,7 @@ import { cloudflare } from "@cloudflare/vite-plugin";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
 import { pages } from "./scripts/pages.ts";
-import { found, landing, trial } from "./scripts/site.ts";
+import { found, landing, terminal, trial } from "./scripts/site.ts";
 
 /** Writes sw.js with the list of files this build needs offline. */
 function offline(): Plugin {
@@ -25,7 +25,7 @@ function offline(): Plugin {
 
 // The website and its server, together. `npm run dev` runs both, with a local database.
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), cloudflare(), pages(), landing(), found(), trial(mode), offline()],
+  plugins: [react(), cloudflare(), pages(), landing(), found(), trial(mode), terminal(mode), offline()],
   server: { port: 5173, strictPort: true },
   preview: { port: 5173, strictPort: true },
   build: { target: "es2022", assetsInlineLimit: 0 },

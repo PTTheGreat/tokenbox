@@ -1,15 +1,17 @@
 /**
  * The production build on its production address, without deploying anything: npm run rehearse
+ * Or only some of it: npm run rehearse e2e-agents.mjs
  * A copy of the project is built for the real domain and served from this computer over HTTPS. Chrome
- * is told that the domain lives here, and both end-to-end suites run against it. Passkeys, the
+ * is told that the domain lives here, and the end-to-end suites run against it. Passkeys, the
  * security headers and the extension's one permission all depend on the domain, so this is where a
  * mistake in them would show.
  */
 import { execFileSync, spawn } from "node:child_process";
 import { cpSync, mkdtempSync, readFileSync, symlinkSync, writeFileSync } from "node:fs";
 import { createHash, X509Certificate } from "node:crypto";
-import { request } from "node:http";
+import { createServer as createProxy, request } from "node:http";
 import { createServer } from "node:https";
+import { connect } from "node:net";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -45,6 +47,12 @@ const tls = createServer({ cert, key: readFileSync(join(copy, "tls.key")) }, (re
   on.on("error", () => (res.writeHead(502), res.end()));
   req.pipe(on);
 }).listen(0);
+// The terminal tool, and npm installing it, go through a proxy that leads here.
+const proxy = createProxy().listen(0);
+proxy.on("connect", (_req, from) => {
+  const to = connect(tls.address().port, "localhost", () => (from.write("HTTP/1.1 200 OK\r\n\r\n"), to.pipe(from).pipe(to)));
+  for (const s of [from, to]) s.on("error", () => (from.destroy(), to.destroy()));
+});
 
 try {
   for (let i = 0; i < 60; i++) {
@@ -52,17 +60,28 @@ try {
     if (await fetch(`http://localhost:${PORT}/`).then((r) => r.ok, () => false)) break;
     await new Promise((r) => setTimeout(r, 500));
   }
+  const through = `http://localhost:${proxy.address().port}`;
   const env = {
     ...process.env,
+    HTTPS_PROXY: through,
+    https_proxy: through,
+    NO_PROXY: "",
+    no_proxy: "",
+    NODE_EXTRA_CA_CERTS: join(copy, "tls.crt"),
+    npm_config_https_proxy: through,
+    npm_config_noproxy: "",
+    npm_config_cafile: join(copy, "tls.crt"),
     BASE: `https://${host}`,
-    CHROME_ARGS: ["--no-proxy-server", `--host-resolver-rules=MAP ${host}:443 localhost:${tls.address().port}, MAP * ~NOTFOUND, EXCLUDE localhost`, `--ignore-certificate-errors-spki-list=${spki}`].join("|"),
+    CHROME_ARGS: ["--no-proxy-server", `--host-resolver-rules=MAP ${host}:443 localhost:${tls.address().port}, MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1`, `--ignore-certificate-errors-spki-list=${spki}`].join("|"),
   };
-  for (const t of ["e2e.mjs", "e2e-extension.mjs"]) {
+  const suites = process.argv.slice(2);
+  for (const t of suites.length ? suites : ["e2e.mjs", "e2e-agents.mjs", "e2e-extension.mjs"]) {
     const code = await new Promise((done) => spawn("node", [join("tests", t)], { cwd: copy, stdio: "inherit", env }).on("exit", done));
     if (code) throw new Error(`${t} failed. The copy is in ${copy}`);
   }
   console.log(`\nready for ${host}`);
 } finally {
   tls.close();
+  proxy.close();
   if (site.exitCode === null) process.kill(-site.pid);
 }

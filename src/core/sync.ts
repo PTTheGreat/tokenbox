@@ -1,6 +1,7 @@
 import { LIMITS, type PullResponse, type PushResponse } from "../shared/protocol";
 import { ApiError, OfflineError, type Api } from "./api";
 import type { Cache, OtherMeta } from "./cache";
+import { updateComputers } from "./computers";
 import type { Vault } from "./vault";
 
 export type SyncState = "idle" | "syncing" | "synced" | "offline" | "signed-out" | "error";
@@ -28,6 +29,19 @@ export async function syncOnce<M extends OtherMeta>(api: Api, cache: Cache<M>, v
     }
     if (vault.pending === 0) return;
   }
+}
+
+/** The first vault, and with it the connected computers, which get what changed in their keys. */
+export async function syncAll(api: Api, cache: Cache, vault: Vault): Promise<void> {
+  await syncOnce(api, cache, vault);
+  if (vault.locked) return;
+  const told = await updateComputers(api, vault).catch((e) => {
+    // The vault itself is in sync. What only concerns a computer waits for the next round.
+    if (!(e instanceof ApiError) || e.status === 401) throw e;
+    console.error(e);
+    return false;
+  });
+  if (told && !vault.locked) await syncOnce(api, cache, vault);
 }
 
 /** Keeps a vault in sync while it's open. */
@@ -90,7 +104,7 @@ export class Syncer {
     }
     if (this.state !== "synced") this.set("syncing");
     try {
-      await syncOnce(this.api, this.cache, this.vault);
+      await syncAll(this.api, this.cache, this.vault);
       this.lastSynced = Date.now();
       this.set("synced");
     } catch (e) {
