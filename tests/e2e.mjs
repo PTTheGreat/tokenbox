@@ -416,6 +416,32 @@ try {
     assert.deepEqual((await meta(b.page)).keyWraps, {});
   });
 
+  // No screen uses these yet, so the server is asked directly, with the sign-in that was just confirmed.
+  await check("the account can hold another vault, and deleting one takes its records and no others", async () => {
+    const seen = await a.page.evaluate(async (authorization) => {
+      const api = async (method, path, body) => {
+        const r = await fetch(`/api${path}`, { method, headers: { authorization, "content-type": "application/json" }, body: body && JSON.stringify(body) });
+        return { status: r.status, ...(await r.json()) };
+      };
+      const id = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))).replace(/\+/g, "-").replace(/\//g, "_").slice(0, 22);
+      const sealed = { iv: "AAAAAAAAAAAAAAAA", ct: "A".repeat(32) };
+      const count = async (at) => ((r) => r.records?.length ?? r.error)(await api("GET", `/sync?since=0${at}`));
+      const first = await count("");
+      const [x, y] = [id(), id()];
+      for (const v of [x, y]) {
+        await api("POST", "/vaults", { id: v, keyWrap: sealed });
+        await api("POST", `/sync?vault=${v}`, { records: [{ id: "a", rev: 1, ...sealed }] });
+      }
+      const held = [await count(`&vault=${x}`), await count(`&vault=${y}`)];
+      const left = (await api("DELETE", `/vaults/${x}`)).vaults.map((v) => v.id === y);
+      const gone = await count(`&vault=${x}`);
+      // The same id again starts empty: nothing was left behind.
+      await api("POST", "/vaults", { id: x, keyWrap: sealed });
+      return { held, left, gone, again: await count(`&vault=${x}`), kept: await count(`&vault=${y}`), same: (await count("")) === first && first > 0 };
+    }, a.token);
+    assert.deepEqual(seen, { held: [1, 1], left: [true], gone: "unknown-vault", again: 0, kept: 1, same: true });
+  });
+
   console.log("a passkey provider without PRF");
   await check("explains itself and leaves no half-made vault", async () => {
     const old = await device("no prf", { prf: false });
